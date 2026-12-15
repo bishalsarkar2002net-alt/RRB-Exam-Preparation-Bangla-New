@@ -30,6 +30,7 @@ jobs:
           mkdir -p app/src/main/assets
           python3 tools/patch_exam_structure.py
           cp data/exam_structure.json app/src/main/assets/exam_structure.json
+          python3 tools/patch_live_updates.py
       - name: Build APK
         run: gradle assembleDebug
       - uses: actions/upload-artifact@v4
