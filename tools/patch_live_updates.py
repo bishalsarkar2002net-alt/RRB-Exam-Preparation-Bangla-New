@@ -53,9 +53,9 @@ if daily_start >= 0:
     daily_end = s.find('</section>', daily_start) + len('</section>')
     daily_page = s[daily_start:daily_end]
     s = s[:daily_start] + s[daily_end:]
-    home_boundary = "</section>\\n<section id=\"examPage\""
+    home_boundary = "</section>\n<section id=\"examPage\""
     if home_boundary in s:
-        s = s.replace(home_boundary, "</section>\\n" + daily_page + "\\n<section id=\"examPage\"", 1)
+        s = s.replace(home_boundary, "</section>\n" + daily_page + "\n<section id=\"examPage\"", 1)
 
 # Keep the student greeting and local profile name functional.
 s = s.replace('<div class="welcome"><h2>Select an Exam</h2><span class="chip">Free Demo</span></div>',
@@ -137,7 +137,7 @@ extra_js += r"""
 function updateStudentGreeting(){const n=(localStorage.getItem('rrb_student_name')||'').trim();const h=document.getElementById('welcomeName');if(h)h.textContent='Hello! '+(n?n.split(/\s+/)[0]:'Student');}
 function saveStudentAccount(){const n=document.getElementById('studentFullName').value.trim();if(!n){alert('Please enter your full name.');return;}localStorage.setItem('rrb_student_name',n);updateStudentGreeting();goHome();}
 """
-s = s.replace('</script>', extra_js + '\\nupdateStudentGreeting();\\n</script>')
+s = s.replace('</script>', extra_js + '\nupdateStudentGreeting();\n</script>')
 s = s.replace("if(status)status.textContent='Online updates synced • '+data.questions.length+' exam mock questions • '+data.currentAffairs.length+' daily affairs entries';", "if(status)status.textContent='Online updates synced • '+data.questions.length+' exam mock questions • '+data.currentAffairs.length+' daily affairs entries';\n if(typeof renderNotifications==='function')renderNotifications();")
 # Fix navigation: hide every top-level and injected page before showing the selected page.
 s=s.replace(
