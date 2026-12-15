@@ -77,7 +77,7 @@ function openDailyAffairs(){
  box.innerHTML=dates.length?dates.map(d=>'<button class="subject" onclick="showAffairsDate(\''+d+'\')">'+safeLiveText(d)+'<small>Open daily current affairs →</small></button>').join(''):'<div class="notice">No current affairs published yet. Connect to the internet to check for updates.</div>';
  if(dates.length)showAffairsDate(dates[0]);
  const mockBox=document.getElementById('currentAffairsMockButtons');
- if(mockBox)mockBox.innerHTML=[10,20,75,100].map(m=>'<button class="test" onclick="startCurrentAffairsTest('+m+')"><b>'+m+' Marks</b><span>Current Affairs Mock Test</span></button>').join('');
+ if(mockBox)mockBox.innerHTML=[20].map(m=>'<button class="test" onclick="startCurrentAffairsTest('+m+')"><b>'+m+' Marks</b><span>Current Affairs Mock Test</span></button>').join('');
 }
 function showAffairsDate(date){
  const items=(liveContentData.currentAffairs||[]).filter(x=>x.date===date);
@@ -148,6 +148,30 @@ s=s.replace(
     "function hideAll(){['home','examPage','subjectPage','testPage','resultPage','profilePage'].forEach(id=>document.getElementById(id).classList.add('hidden'))}",
     "function hideAll(){['home','examPage','stagePage','subjectPage','testPage','resultPage','profilePage','dailyAffairsPage','notificationsPage','myTestsPage'].forEach(id=>{const el=document.getElementById(id);if(el)el.classList.add('hidden')})}"
 )
+
+# Requested UI cleanup: Current Affairs has only a 20-mark test; hide demo/import status cards.
+s=s.replace('<span class="chip">Free Demo</span>','')
+s=s.replace('Free Demo','')
+def remove_notice_container(html, phrase):
+    import re
+    pos=html.lower().find(phrase.lower())
+    if pos < 0: return html
+    opens=list(re.finditer(r'<(div|p|section|article|aside)\\b[^>]*>',html[:pos],re.I))
+    if not opens: return html.replace(phrase,'')
+    tag=opens[-1].group(1)
+    token=re.compile(r'<(/?)'+re.escape(tag)+r'\\b[^>]*>',re.I)
+    depth=0
+    for match in token.finditer(html,opens[-1].start()):
+        if match.group(1):
+            depth-=1
+            if depth==0:
+                return html[:opens[-1].start()]+html[match.end():]
+        elif not match.group(0).endswith('/>'):
+            depth+=1
+    return html.replace(phrase,'')
+for phrase in ('Question Bank imported:', 'Question Bank imported'):
+    s=remove_notice_container(s,phrase)
+
 html.write_text(s,encoding="utf-8")
 
 manifest=root/'app/src/main/AndroidManifest.xml'
