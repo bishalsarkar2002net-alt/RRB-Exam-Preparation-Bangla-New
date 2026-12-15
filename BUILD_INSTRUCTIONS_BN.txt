@@ -1,0 +1,20 @@
+RRB EXAM PREPARATION BANGLA — বিনামূল্যে APK Build
+
+এই প্রজেক্টে সরবরাহ করা HTML প্রশ্ন-অ্যাপ Android WebView-তে অফলাইনে চালানোর জন্য রাখা হয়েছে।
+
+সবচেয়ে সহজ বিনামূল্যের পদ্ধতি: GitHub Actions দিয়ে APK Build
+1. একটি বিনামূল্যের GitHub account খুলুন: https://github.com/
+2. GitHub-এ New repository তৈরি করুন; নাম দিন rrb-exam-preparation-bangla। Public বা Private—দুটিই চলবে।
+3. এই ZIP extract করে ভেতরের সব ফাইল ও .github ফোল্ডার repository-তে upload/commit করুন।
+4. GitHub repository-র Actions tab খুলুন। প্রথমবার workflow চালাতে চাইলে “I understand my workflows, go ahead and enable them” চাপুন।
+5. “Build installable Android APK” workflow নির্বাচন করে Run workflow চাপুন।
+6. Build সফল হলে workflow run-এর নিচের Artifacts অংশ থেকে “RRB-Exam-Preparation-Bangla-APK” ডাউনলোড করুন। ZIP extract করলে app-debug.apk পাবেন।
+7. APK ফোনে পাঠিয়ে ইনস্টল করুন। Android চাইলে Settings থেকে ওই browser/file manager-এর “Install unknown apps” অনুমতি দিতে হবে। শুধু নিজের তৈরি/বিশ্বস্ত APK ইনস্টল করবেন।
+
+APK-টি Debug-signed এবং নিজের Android ফোনে পরীক্ষা/ব্যবহারের জন্য। এটি Google Play Store-এ প্রকাশের জন্য Release-signed AAB নয়। Play Store প্রকাশের সময় আলাদা নিরাপদ upload key এবং signed AAB লাগবে।
+
+গুরুত্বপূর্ণ সীমাবদ্ধতা:
+- এই কাজের পরিবেশে Android SDK/Build Tools নেই; তাই এখানে APK compile বা ফোনে পরীক্ষা করা হয়নি। GitHub Actions-এ Build সফল হওয়ার পরই APK তৈরি হবে।
+- প্রশ্নব্যাংকের বাংলা টেক্সটে OCR/encoding ত্রুটি রয়েছে। প্রকাশের আগে প্রশ্ন ও উত্তর যাচাই/সংশোধন করা দরকার।
+- বর্তমানে HTML-এ অন্তর্ভুক্ত প্রশ্নব্যাংকটি Physics > Light থেকে আমদানি করা; সব বিষয়/সব পরীক্ষার পূর্ণ প্রশ্নব্যাংক নয়।
+- Local rank কেবল এই ডিভাইসের local history-র ভিত্তিতে; এটি global rank নয়।
