@@ -26,7 +26,9 @@ jobs:
       - name: Extract project ZIP
         run: |
           unzip -o RRB_Exam_Preparation_Bangla_FRESH_GITHUB_PROJECT.zip -d extracted
-          cp -a extracted/. .
+          cp -a extracted/RRB_Exam_Preparation_Bangla_Android_Project/. .
+          test -f settings.gradle
+          test -f app/build.gradle
 
       - name: Build APK
         run: gradle assembleDebug
