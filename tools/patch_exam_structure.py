@@ -57,13 +57,13 @@ function openExam(name){
  document.getElementById('stagePage').classList.remove('hidden');
  document.getElementById('stageExamTitle').textContent=name+' • Exam Stages';
  const stages=stageConfig[name]||[];
- document.getElementById('stageGrid').innerHTML=stages.map(st=>'<button class="subject" onclick="openStage(\''+st.id+'\')"><b>'+st.label+'</b><small>'+st.detail+' → Open subjects</small></button>').join('');
+ document.getElementById('stageGrid').innerHTML=stages.map(st=>`<button class="subject" onclick="openStage('${st.id}')"><b>${st.label}</b><small>${st.detail} → Open subjects</small></button>`).join('');
 }
 function openStage(stageId){
  currentStage=stageId;hideAll();document.getElementById('examPage').classList.remove('hidden');
  const st=(stageConfig[currentExam]||[]).find(x=>x.id===stageId);
  document.getElementById('examTitle').textContent=currentExam+' • '+(st?st.label:stageId);
- document.getElementById('subjectGrid').innerHTML=(st?st.subjects:[]).map(s=>'<button class="subject" onclick="openSubject(\''+s.replace(/'/g,"\\\\'")+'\')">'+s+'<small>Chapter-wise →</small></button>').join('');
+ document.getElementById('subjectGrid').innerHTML=(st?st.subjects:[]).map(s=>`<button class="subject" onclick="openSubject('${s.replace(/'/g,"\\'")}')">${s}<small>Chapter-wise →</small></button>`).join('');
  document.getElementById('fullTests').innerHTML='<div class="notice">Official pattern: '+(st?st.detail:'See notification')+'. Full-length mock is held back until enough stage-verified questions are available. Short practice tests will be enabled as verified question sets are added.</div>';
 }
 function backStage(){openExam(currentExam)}
