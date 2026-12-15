@@ -64,9 +64,10 @@ function openStage(stageId){
  const st=(stageConfig[currentExam]||[]).find(x=>x.id===stageId);
  document.getElementById('examTitle').textContent=currentExam+' • '+(st?st.label:stageId);
  document.getElementById('subjectGrid').innerHTML=(st?st.subjects:[]).map(s=>'<button class="subject" onclick="openSubject(\''+s.replace(/'/g,"\\\\'")+'\')">'+s+'<small>Chapter-wise →</small></button>').join('');
- document.getElementById('fullTests').innerHTML='<div class="notice">Official pattern: '+(st?st.detail:'See notification')+'. 10/20-mark practice tests are available separately. Full-length mock will unlock when enough stage-tagged questions are added.</div>';
+ document.getElementById('fullTests').innerHTML='<div class="notice">Official pattern: '+(st?st.detail:'See notification')+'. Full-length mock is held back until enough stage-verified questions are available. Short practice tests will be enabled as verified question sets are added.</div>';
 }
 function backStage(){openExam(currentExam)}
+function backExam(){backStage()}
 """
 s=s[:start]+replacement+s[end:]
 # make ALP CBT-1 exclude static GK, remove non-ALP ITI/technical subjects from legacy subject menus
