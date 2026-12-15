@@ -156,10 +156,10 @@ def remove_notice_container(html, phrase):
     import re
     pos=html.lower().find(phrase.lower())
     if pos < 0: return html
-    opens=list(re.finditer(r'<(div|p|section|article|aside)\\b[^>]*>',html[:pos],re.I))
+    opens=list(re.finditer(r'<(div|p|section|article|aside)\b[^>]*>',html[:pos],re.I))
     if not opens: return html.replace(phrase,'')
     tag=opens[-1].group(1)
-    token=re.compile(r'<(/?)'+re.escape(tag)+r'\\b[^>]*>',re.I)
+    token=re.compile(r'<(/?)'+re.escape(tag)+r'\b[^>]*>',re.I)
     depth=0
     for match in token.finditer(html,opens[-1].start()):
         if match.group(1):
