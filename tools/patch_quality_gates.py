@@ -94,7 +94,7 @@ function requireStudentAccount(){
 }
 """
 if "function requireStudentAccount()" not in s:
-    s=s.replace("</script>", account_js+"\\n</script>")
+    s=s.replace("</script>", account_js+"\n</script>")
 
 # Use Android's built-in Bengali Noto Sans glyphs with a bold weight for question text/options.
 style = """
@@ -111,7 +111,7 @@ style = """
 </style>
 """
 if 'id="rrb-bengali-font-fix"' not in s:
-    s=s.replace("</head>", style+"\\n</head>", 1)
+    s=s.replace("</head>", style+"\n</head>", 1)
 
 p.write_text(s, encoding="utf-8")
 print("Applied account gate, demo-label cleanup, and subject/chapter-specific empty-state logic.")
