@@ -80,3 +80,33 @@ s=s.replace("function getPool(){return questionBank.filter(q=>q.folders.includes
 "function getPool(){let folder=currentExam==='RPF Constable'||currentExam==='RPF SI'?'RPF':currentExam==='JE'?'JE':currentExam;return questionBank.filter(q=>q.folders.includes(folder))}")
 p.write_text(s,encoding="utf-8")
 print("Patched exam stage navigation in",p)
+
+
+# Student account name: save the full name locally and greet with first name on Home.
+s=s.replace('<div class="welcome"><h2>Select an Exam</h2><span class="chip">Free Demo</span></div>',
+'''<div class="welcome"><h2 id="welcomeName">Hello! Student</h2><span class="chip">Free Demo</span></div>
+ <p class="small" id="welcomeSub">Welcome to your preparation dashboard.</p>''')
+s=s.replace('<input class="field" placeholder="Full Name">','<input class="field" id="studentFullName" placeholder="Full Name" autocomplete="name">')
+s=s.replace('<button class="primary" onclick="alert(\'Online account registration is not enabled in this demo.\')">Create Account</button>',
+'''<button class="primary" onclick="saveStudentAccount()">Save Account</button>''')
+s=s.replace('function showProfile(){hideAll();document.getElementById(\'profilePage\').classList.remove(\'hidden\')}',
+'''function showProfile(){
+ hideAll();document.getElementById('profilePage').classList.remove('hidden');
+ const saved=localStorage.getItem('rrb_student_name')||'';
+ document.getElementById('studentFullName').value=saved;
+}
+function saveStudentAccount(){
+ const fullName=document.getElementById('studentFullName').value.trim();
+ if(!fullName){alert('Please enter your full name.');return;}
+ localStorage.setItem('rrb_student_name',fullName);
+ updateStudentGreeting();
+ goHome();
+}
+function updateStudentGreeting(){
+ const fullName=(localStorage.getItem('rrb_student_name')||'').trim();
+ const firstName=fullName?fullName.split(/\\s+/)[0]:'Student';
+ const heading=document.getElementById('welcomeName');
+ if(heading) heading.textContent='Hello! '+firstName;
+}
+''')
+s=s.replace('renderExams();','renderExams();\nupdateStudentGreeting();')
