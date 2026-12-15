@@ -1,0 +1,76 @@
+{
+  "version": 1,
+  "language": "bn",
+  "questionMetadata": [
+    "exam",
+    "stage",
+    "subject",
+    "chapter",
+    "year",
+    "date",
+    "shift",
+    "source",
+    "pyqVerified"
+  ],
+  "rules": {
+    "alp": [
+      "CBT-1",
+      "CBT-2 Part A",
+      "CBT-2 Part B (ITI Trade only)",
+      "CBAT",
+      "DV",
+      "Medical"
+    ],
+    "technician": [
+      "Grade I Signal CBT",
+      "Grade III CBT",
+      "DV",
+      "Medical"
+    ],
+    "ntpcGraduate": [
+      "CBT-1",
+      "CBT-2",
+      "Post-dependent CBAT/Typing",
+      "DV",
+      "Medical"
+    ],
+    "ntpcUndergraduate": [
+      "CBT-1",
+      "CBT-2",
+      "Post-dependent Typing",
+      "DV",
+      "Medical"
+    ],
+    "je": [
+      "CBT-1",
+      "CBT-2",
+      "DV",
+      "Medical"
+    ],
+    "rpfConstable": [
+      "CBT",
+      "PET",
+      "PMT",
+      "DV"
+    ],
+    "rpfSI": [
+      "CBT",
+      "PET",
+      "PMT",
+      "DV"
+    ],
+    "groupD": [
+      "CBT",
+      "PET",
+      "DV",
+      "Medical"
+    ]
+  },
+  "policy": [
+    "Only ALP CBT-2 Part B may contain ITI trade questions.",
+    "ALP CBT-1 must not include Static GK/History/Geography/Polity.",
+    "Do not mark a question as official PYQ unless its exam, stage and source are verified.",
+    "PET/PMT/CBAT/Typing are separate practice areas, not CBT mock tests.",
+    "Technician and Group D must not contain ITI trade sections."
+  ]
+}
