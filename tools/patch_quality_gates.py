@@ -81,44 +81,37 @@ s = s.replace(
 
 # Add account creation validation and gate. This is device-local registration;
 # no remote authentication server exists in this project.
-account_js = r"""
+# Existing profile registration stores the student's name on this device.
+# Gate every mock test on that explicit account creation; no phone/email fields
+# or remote authentication service are assumed.
+account_js = """
 function requireStudentAccount(){
- const saved=localStorage.getItem('rrb_student_account');
- if(saved){try{const a=JSON.parse(saved);if(a&&a.name&&a.phone&&a.email)return true;}catch(e){}}
+ const saved=(localStorage.getItem('rrb_student_name')||'').trim();
+ if(saved) return true;
  alert('Please create your student account before starting a mock test.');
  showProfile();
  return false;
 }
-function saveStudentAccount(){
- const name=(document.getElementById('studentFullName')?.value||'').trim();
- const phone=(document.getElementById('studentPhone')?.value||'').trim();
- const email=(document.getElementById('studentEmail')?.value||'').trim();
- const address=(document.getElementById('studentAddress')?.value||'').trim();
- if(!name||!phone||!email){alert('Please enter your full name, phone number and Gmail address.');return;}
- if(!/^[0-9+() -]{8,18}$/.test(phone)){alert('Please enter a valid phone number.');return;}
- if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){alert('Please enter a valid Gmail/email address.');return;}
- const account={name,phone,email,address,createdAt:Date.now()};
- localStorage.setItem('rrb_student_account',JSON.stringify(account));
- localStorage.setItem('rrb_student_name',name);
- updateStudentGreeting();
- alert('Student account created on this device. You can now start mock tests.');
- goHome();
-}
-function showProfile(){
- hideAll();
- document.getElementById('profilePage').classList.remove('hidden');
- let a={};try{a=JSON.parse(localStorage.getItem('rrb_student_account')||'{}')}catch(e){}
- document.getElementById('studentFullName').value=a.name||localStorage.getItem('rrb_student_name')||'';
- document.getElementById('studentPhone').value=a.phone||'';
- document.getElementById('studentEmail').value=a.email||'';
- document.getElementById('studentAddress').value=a.address||'';
-}
 """
 if "function requireStudentAccount()" not in s:
-    s=s.replace("</script>", account_js+"\n</script>")
-else:
-    # replace any earlier account helper block with the updated one
-    s=s.replace("</script>", account_js+"\n</script>")
+    s=s.replace("</script>", account_js+"\\n</script>")
+
+# Use Android's built-in Bengali Noto Sans glyphs with a bold weight for question text/options.
+style = """
+<style id="rrb-bengali-font-fix">
+@font-face { font-family: 'RRBBengali'; src: local('Noto Sans Bengali'), local('NotoSansBengali-Regular'); font-weight: 400; }
+@font-face { font-family: 'RRBBengali'; src: local('Noto Sans Bengali SemiBold'), local('NotoSansBengali-SemiBold'), local('Noto Sans Bengali'); font-weight: 600; }
+@font-face { font-family: 'RRBBengali'; src: local('Noto Sans Bengali Bold'), local('NotoSansBengali-Bold'), local('Noto Sans Bengali'); font-weight: 700; }
+#questionText, #options, #options *, .qbox, .qbox *, .review, .review *, #questionText {
+  font-family: 'RRBBengali', 'Noto Sans Bengali', sans-serif !important;
+  font-weight: 700 !important;
+  line-height: 1.8;
+}
+.brand { display:block; margin-top: 14px !important; padding-top: 6px !important; }
+</style>
+"""
+if 'id="rrb-bengali-font-fix"' not in s:
+    s=s.replace("</head>", style+"\\n</head>", 1)
 
 p.write_text(s, encoding="utf-8")
 print("Applied account gate, demo-label cleanup, and subject/chapter-specific empty-state logic.")
