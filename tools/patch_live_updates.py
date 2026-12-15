@@ -106,6 +106,43 @@ async function syncLiveContent(){
 """
 if 'function startCurrentAffairsTest(' not in s:
     s=s.replace('</script>',sync_js+'\nsyncLiveContent();\n</script>')
+
+# Student-facing bottom navigation: replace unused Resources with Notifications and My Tests.
+old_nav = """<nav class="tabbar"><button onclick="goHome()"><b>⌂</b>Home</button><button onclick="showProfile()"><b>♙</b>Profile</button><button onclick="alert('PDF question import is managed in the project update.')"><b>▤</b>Resources</button></nav>"""
+new_nav = """<nav class="tabbar"><button onclick="goHome()"><b>⌂</b>Home</button><button onclick="showNotifications()"><b>♢</b>Notifications <span id="notificationCount" class="chip" style="padding:2px 6px">0</span></button><button onclick="showMyTests()"><b>▤</b>My Tests</button><button onclick="showProfile()"><b>♙</b>Profile</button></nav>"""
+new_pages = """<section id="notificationsPage" class="hidden"><div class="row"><button class="back" onclick="goHome()">← Home</button></div><h2>Notifications</h2><p class="small">New questions, mock tests, chapters and daily current affairs.</p><div id="notificationsList" class="subject-list"></div></section>
+<section id="myTestsPage" class="hidden"><div class="row"><button class="back" onclick="goHome()">← Home</button></div><h2>My Tests</h2><p class="small">Your completed tests and scores saved on this device.</p><div class="result-grid" id="myTestSummary"></div><div class="row"><b>Test History</b><button class="secondary" onclick="clearMyTests()">Clear History</button></div><div id="myTestHistory" class="subject-list"></div></section>"""
+if old_nav in s and 'id="notificationsPage"' not in s:
+    s = s.replace(old_nav, new_pages + new_nav)
+# Add page IDs to hideAll, and store subject/chapter/marks with each test result.
+s = s.replace("['home','examPage','subjectPage','testPage','resultPage','profilePage']", "['home','examPage','subjectPage','testPage','resultPage','profilePage','dailyAffairsPage','notificationsPage','myTestsPage']")
+s = s.replace("attempt={score,total,correct,wrong,unattempted,when:Date.now(),exam:currentExam};", "attempt={score,total,correct,wrong,unattempted,when:Date.now(),exam:currentExam,subject:currentSubject,chapter:currentChapter,marks:currentTestMarks};")
+extra = r"""
+function showNotifications(){hideAll();document.getElementById('notificationsPage').classList.remove('hidden');renderNotifications();}
+function renderNotifications(){
+ const items=[...(liveContentData.notifications||[]),...(liveContentData.questions||[]).map((q,i)=>({...q,id:q.id||'q'+i,type:'New Question'})),...(liveContentData.currentAffairs||[]).map((q,i)=>({...q,id:q.id||'ca'+i,type:'Current Affairs'}))];
+ const list=document.getElementById('notificationsList'),count=document.getElementById('notificationCount');
+ if(count)count.textContent=items.length;
+ if(list)list.innerHTML=items.length?items.slice().reverse().map(n=>'<div class="notice"><div class="row"><b>'+safeLiveText(n.title||n.topic||n.type||'New update')+'</b><span class="chip">'+safeLiveText(n.type||'Update')+'</span></div><p>'+safeLiveText(n.description||n.question||n.content||'New content added')+'</p><small>'+safeLiveText(n.date||n.publishedAt||liveContentData.updatedAt||'Recently')+'</small></div>').join(''):'<div class="notice">No updates yet. New questions and current affairs will appear here.</div>';
+}
+function showMyTests(){hideAll();document.getElementById('myTestsPage').classList.remove('hidden');renderMyTests();}
+function renderMyTests(){
+ const a=JSON.parse(localStorage.getItem('rrb_attempts')||'[]').slice().reverse(),sum=document.getElementById('myTestSummary'),list=document.getElementById('myTestHistory');
+ const avg=a.length?a.reduce((v,x)=>v+(Number(x.score)||0),0)/a.length:0,best=a.length?Math.max(...a.map(x=>Number(x.score)||0)):0;
+ sum.innerHTML=[['Tests Taken',a.length],['Average Score',avg.toFixed(2)],['Best Score',best.toFixed(2)],['Latest',a.length?new Date(a[0].when).toLocaleDateString():'—']].map(x=>'<div class="metric"><span>'+x[0]+'</span><b>'+x[1]+'</b></div>').join('');
+ list.innerHTML=a.length?a.map(x=>'<div class="notice"><div class="row"><b>'+safeLiveText(x.exam||'Mock Test')+'</b><span class="chip">'+Number(x.score||0).toFixed(2)+' / '+Number(x.total||0)+'</span></div><p>'+safeLiveText(x.subject||'')+(x.chapter?' • '+safeLiveText(x.chapter):'')+'</p><p>Correct: '+(x.correct||0)+' • Wrong: '+(x.wrong||0)+' • Unattempted: '+(x.unattempted||0)+'</p><small>'+new Date(x.when).toLocaleString()+'</small></div>').join(''):'<div class="notice">No tests completed yet. Submit a mock test to see your result history here.</div>';
+}
+function clearMyTests(){if(confirm('Clear saved test history on this device?')){localStorage.removeItem('rrb_attempts');renderMyTests();}}
+"""
+s = s.replace("html.write_text(s,encoding=\"utf-8\")", "s=s.replace('</script>', " + "extra_js_placeholder" + " + '</script>')\nhtml.write_text(s,encoding=\"utf-8\")")
+# Replace placeholder with an actual Python variable so the JS is inserted into the app source at build time.
+s = s.replace("extra_js_placeholder", "extra_js")
+s = s.replace("html.write_text(s,encoding=\"utf-8\")", "html.write_text(s,encoding=\"utf-8\")")
+# Add the extra JavaScript variable before the HTML write.
+s = s.replace("s=s.replace('</script>', extra_js + '</script>')", "extra_js = " + repr(extra) + "\ns=s.replace('</script>', extra_js + '</script>')")
+# Update notification count whenever online data is applied.
+s = s.replace("html.write_text(s,encoding=\"utf-8\")", "s=s.replace(\\"if(status)status.textContent='Online updates synced • '+data.questions.length+' exam mock questions • '+data.currentAffairs.length+' daily affairs entries';\\", \\"if(status)status.textContent='Online updates synced • '+data.questions.length+' exam mock questions • '+data.currentAffairs.length+' daily affairs entries';\\\\n if(typeof renderNotifications==='function')renderNotifications();\\")\nhtml.write_text(s,encoding=\\"utf-8\\")")
+
 html.write_text(s,encoding="utf-8")
 
 manifest=root/'app/src/main/AndroidManifest.xml'
