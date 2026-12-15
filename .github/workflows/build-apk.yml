@@ -1,0 +1,38 @@
+name: Build RRB Exam Preparation APK
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'RRB_Exam_Preparation_Bangla_FRESH_GITHUB_PROJECT.zip'
+      - 'tools/**'
+      - 'data/**'
+      - '.github/workflows/build-apk.yml'
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.13'
+      - name: Extract Android project
+        run: |
+          unzip -o RRB_Exam_Preparation_Bangla_FRESH_GITHUB_PROJECT.zip -d extracted
+          cp -a extracted/RRB_Exam_Preparation_Bangla_Android_Project/. .
+          test -f settings.gradle
+          test -f app/build.gradle
+      - name: Apply exam stage navigation
+        run: |
+          mkdir -p app/src/main/assets
+          python3 tools/patch_exam_structure.py
+          cp data/exam_structure.json app/src/main/assets/exam_structure.json
+      - name: Build APK
+        run: gradle assembleDebug
+      - uses: actions/upload-artifact@v4
+        with:
+          name: RRB-Exam-Preparation-APK
+          path: app/build/outputs/apk/debug/*.apk
