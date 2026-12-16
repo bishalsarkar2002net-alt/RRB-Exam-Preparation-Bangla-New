@@ -5,18 +5,8 @@ import re
 p = Path("app/src/main/assets/index.html")
 s = p.read_text(encoding="utf-8")
 
-# Remove the imported Light PYQ bank from the APK asset itself.
-# Verified and corrected questions are served by data/live_content.json.
-decl = "let questionBank = "
-pos = s.find(decl)
-if pos < 0:
-    raise SystemExit("Expected mutable questionBank after online-sync patch")
-array_start = pos + len(decl)
-bank, array_end = json.JSONDecoder().raw_decode(s[array_start:])
-if not isinstance(bank, list):
-    raise SystemExit("questionBank is not a JSON array")
-s = s[:array_start] + "[]" + s[array_start + array_end:]
-
+# Keep the complete 422-question source bank in the APK. The online JSON only
+# supplements/replaces matching IDs; it is not a replacement for the full PDF bank.
 # Light chapters are discovered only from the online question bank.
 s = s.replace("const chapterBank={'Physics':['Light'],", "const chapterBank={'Physics':[],")
 s = s.replace('const chapterBank={"Physics":["Light"],', 'const chapterBank={"Physics":[],')
