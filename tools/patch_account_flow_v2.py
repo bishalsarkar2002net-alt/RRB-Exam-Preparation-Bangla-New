@@ -150,16 +150,9 @@ html = Path("app/src/main/assets/index.html")
 s = html.read_text(encoding="utf-8")
 if 'id="rrbAuthGate"' in s:
     start = s.find('<div id="rrbAuthGate">')
-    depth = 0
-    end = start
-    for match in re.finditer(r'<div\b|</div>', s[start:]):
-        token = match.group(0)
-        depth += 1 if token.startswith('<div') else -1
-        if depth == 0:
-            end = start + match.end()
-            break
-    if end <= start:
-        raise SystemExit("Could not safely remove previous auth overlay")
+    end = s.find('</main>', start)
+    if start < 0 or end < 0:
+        raise SystemExit("Could not safely locate previous auth overlay boundaries")
     s = s[:start] + s[end:]
 # Remove the old auth script; keep the native RRBAuth bridge.
 s = re.sub(r'<script id="rrb-firebase-auth-script">.*?</script>', '', s, count=1, flags=re.S)
