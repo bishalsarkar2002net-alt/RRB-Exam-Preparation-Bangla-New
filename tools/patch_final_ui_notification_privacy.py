@@ -51,11 +51,11 @@ script = r"""
  function sendSignupOtp(){
   draft.name=(byId('rrbSignupName').value||'').trim();
   draft.phone=digits(byId('rrbSignupPhone').value);
-  draft.gmail=(byId('rrbSignupGmail').value||'').replace(/[\\u200B-\\u200D\\uFEFF]/g,'').replace(/\\s+/g,'').toLowerCase();
+  draft.gmail=(byId('rrbSignupGmail').value||'').replace(/[\u200B-\u200D\uFEFF]/g,'').replace(/\s+/g,'').toLowerCase();
   draft.password=byId('rrbSignupPassword').value||'';
   if(draft.name.length<2){setMsg('আপনার সম্পূর্ণ নাম লিখুন।');return;}
   if(!/^[6-9]\d{9}$/.test(draft.phone)){setMsg('সঠিক ১০ সংখ্যার মোবাইল নম্বর লিখুন।');return;}
-  if(!/^[a-z0-9](?:[a-z0-9._%+-]*[a-z0-9])?@(?:gmail|googlemail)\\.com$/.test(draft.gmail)){setMsg('সঠিক Gmail address লিখুন (যেমন: example@gmail.com)।');return;}
+  if(!/^[a-z0-9](?:[a-z0-9._%+-]*[a-z0-9])?@(?:gmail|googlemail)\.com$/.test(draft.gmail)){setMsg('সঠিক Gmail address লিখুন (যেমন: example@gmail.com)।');return;}
   if(draft.password.length<6){setMsg('কমপক্ষে ৬ অক্ষরের Password তৈরি করুন।');return;}
   window.__rrbSignupDraft=draft;
   verifiedPhone='+91'+draft.phone;
