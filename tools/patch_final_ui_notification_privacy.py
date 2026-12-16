@@ -84,6 +84,11 @@ script = r"""
  window.rrbOpenAuth=function(which){window.__rrbAuthMode=which; if(oldOpen)oldOpen(which);if(which==='signup'){addSignupFields();var a=byId('rrbAccountPhoneStep'),b=byId('rrbAccountOtpStep'),d=byId('rrbSignupDetailsStep');if(a)a.style.display='none';if(b)b.style.display='none';if(d)d.style.display='block';} };
  // Login page gets a small signup link; signup gets a login link.
  function addLoginLink(){var login=byId('rrbAccountLoginStep');if(login&&!byId('rrbLoginSignupLink')){var b=document.createElement('button');b.id='rrbLoginSignupLink';b.className='rrb-auth-link';b.type='button';b.textContent='New student? Create Account';b.onclick=function(){rrbOpenAuth('signup');};login.appendChild(b);}}
+ // Exam folders remain public, but Subject and Full Mock Test entry require login.
+ var oldSubject=window.openSubject;
+ window.openSubject=function(subject){if(typeof window.requireStudentAccount==='function'&&!window.requireStudentAccount())return;if(oldSubject)oldSubject(subject);};
+ var oldFullMock=window.openFullMockFolder;
+ window.openFullMockFolder=function(){if(typeof window.requireStudentAccount==='function'&&!window.requireStudentAccount())return;if(oldFullMock)oldFullMock();};
  // Question text is never exposed in the notification list before authentication.
  window.renderNotifications=function(){
   var notices=(window.liveContentData&&Array.isArray(liveContentData.notifications))?liveContentData.notifications:[];
