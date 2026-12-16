@@ -68,60 +68,66 @@ s = s.replace("function showProfile(){hideAll();document.getElementById('profile
 
 sync_js = r"""
 const LIVE_CONTENT_URL='https://raw.githubusercontent.com/bishalsarkar2002net-alt/RRB-Exam-Preparation-Bangla-New/main/data/live_content.json';
-let liveContentData={version:0,questions:[],currentAffairs:[]};
+let liveContentData={version:0,updatedAt:'',questions:[],currentAffairs:[],notifications:[]};
+let liveSyncBusy=false;
 function safeLiveText(v){return String(v==null?'':v).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));}
+function setLiveStatus(message){const el=document.getElementById('liveUpdateStatus');if(el)el.textContent=message;}
+function readLiveCache(){try{const c=JSON.parse(localStorage.getItem('rrb_live_content_cache')||'null');if(c&&Array.isArray(c.questions)&&Array.isArray(c.currentAffairs)){applyLiveContent(c);return true;}}catch(e){}return false;}
 function openDailyAffairs(){
  hideAll();document.getElementById('dailyAffairsPage').classList.remove('hidden');
  const dates=[...new Set((liveContentData.currentAffairs||[]).map(x=>x.date).filter(Boolean))].sort().reverse();
  const box=document.getElementById('dailyAffairsDates');
- box.innerHTML=dates.length?dates.map(d=>'<button class="subject" onclick="showAffairsDate(\''+d+'\')">'+safeLiveText(d)+'<small>Open daily current affairs →</small></button>').join(''):'<div class="notice">No current affairs published yet. Connect to the internet to check for updates.</div>';
+ box.innerHTML=dates.length?dates.map(d=>'<button class="subject" onclick="showAffairsDate(\''+safeLiveText(d)+'\')">'+safeLiveText(d)+'<small>Open daily current affairs →</small></button>').join(''):'<div class="notice">No current affairs published yet. Connect to the internet to check for updates.</div>';
  if(dates.length)showAffairsDate(dates[0]);
  const mockBox=document.getElementById('currentAffairsMockButtons');
- if(mockBox)mockBox.innerHTML=[20].map(m=>'<button class="test" onclick="startCurrentAffairsTest('+m+')"><b>'+m+' Marks</b><span>Current Affairs Mock Test</span></button>').join('');
+ if(mockBox)mockBox.innerHTML='<button class="test" onclick="startCurrentAffairsTest(20)"><b>20 Marks</b><span>Current Affairs Mock Test</span></button>';
 }
 function showAffairsDate(date){
  const items=(liveContentData.currentAffairs||[]).filter(x=>x.date===date);
  document.getElementById('dailyAffairsItems').innerHTML='<h3>'+safeLiveText(date)+'</h3>'+items.map(x=>'<div class="notice"><b>'+safeLiveText(x.topic||'Current Affairs')+'</b><p>'+safeLiveText(x.question||x.title||x.content||'')+'</p>'+(x.options?'<p>'+Object.entries(x.options).map(([k,v])=>safeLiveText(k)+'. '+safeLiveText(v)).join('<br>')+'</p>':'')+(x.answer?'<p class="correct">Answer: '+safeLiveText(x.answer)+'</p>':'')+(x.explanation?'<p>'+safeLiveText(x.explanation)+'</p>':'')+'</div>').join('');
 }
-function startCurrentAffairsTest(m){
- currentExam='Current Affairs';currentSubject='Daily Current Affairs';currentChapter='';
- startTest(m,'full');
-}
+function startCurrentAffairsTest(m){currentExam='Current Affairs';currentSubject='Daily Current Affairs';currentChapter='';startTest(m,'full');}
 function applyLiveContent(data){
- if(!data||!Array.isArray(data.questions)||!Array.isArray(data.currentAffairs))return;
- liveContentData=data;
+ if(!data||!Array.isArray(data.questions)||!Array.isArray(data.currentAffairs))return false;
+ liveContentData={version:Number(data.version)||0,updatedAt:data.updatedAt||'',questions:data.questions,currentAffairs:data.currentAffairs,notifications:Array.isArray(data.notifications)?data.notifications:[]};
  if(typeof questionBank!=='undefined'&&Array.isArray(questionBank)){
-  const seen=new Set(questionBank.map(q=>String(q.id)));
-  const add=(q,id,folders)=>{
-   if(!q||!q.question||!q.options||q.answer===undefined||seen.has(String(id)))return;
-   questionBank.push({...q,id,folders,exam:q.exam||'Daily Current Affairs',source:q.source||'Online daily update'});
-   seen.add(String(id));
+  questionBank=questionBank.filter(q=>!String(q.id||'').startsWith('live-')&&!String(q.id||'').startsWith('ca-'));
+  const add=(q,id,defaultFolders)=>{
+   if(!q||!q.question||!q.options||q.answer===undefined)return;
+   const folders=Array.isArray(q.folders)&&q.folders.length?q.folders:(q.exam?[q.exam]:defaultFolders);
+   questionBank.push({...q,id,folders,exam:q.exam||folders[0]||'Online Questions',source:q.source||'Online Question Bank'});
   };
-  data.questions.forEach((q,i)=>{
-   const id='live-'+String(q.id||((data.version||'v')+'-'+i));
-   add(q,id,Array.isArray(q.folders)?q.folders:(q.exam?[q.exam]:[]));
-  });
-  data.currentAffairs.forEach((q,i)=>{
-   if(q.options&&q.answer!==undefined)add(q,'ca-'+String(q.id||((q.date||'date')+'-'+i)),['Current Affairs']);
-  });
+  data.questions.forEach((q,i)=>add(q,'live-'+String(q.id||((data.version||'v')+'-'+i)),[]));
+  data.currentAffairs.forEach((q,i)=>{if(q.options&&q.answer!==undefined)add(q,'ca-'+String(q.id||((q.date||'date')+'-'+i)),['Current Affairs']);});
  }
- const status=document.getElementById('liveUpdateStatus');
- if(status)status.textContent='Online updates synced • '+data.questions.length+' exam mock questions • '+data.currentAffairs.length+' daily affairs entries';
+ setLiveStatus('Online updates synced • '+data.questions.length+' exam questions • '+data.currentAffairs.length+' current affairs • Version '+(data.version||1));
+ if(typeof renderNotifications==='function')renderNotifications();
+ return true;
 }
 async function syncLiveContent(){
- const status=document.getElementById('liveUpdateStatus');
+ if(liveSyncBusy)return;
+ if(!navigator.onLine){setLiveStatus('Offline • Showing saved online questions');return;}
+ liveSyncBusy=true;setLiveStatus('Checking online questions…');
+ let timer;
  try{
-  if(!navigator.onLine)throw new Error('Offline');
-  const response=await fetch(LIVE_CONTENT_URL+'?t='+Date.now(),{cache:'no-store'});
-  if(!response.ok)throw new Error('Server response '+response.status);
+  const controller=new AbortController();timer=setTimeout(()=>controller.abort(),12000);
+  const response=await fetch(LIVE_CONTENT_URL+'?t='+Date.now(),{cache:'no-store',signal:controller.signal});
+  clearTimeout(timer);
+  if(!response.ok)throw new Error('HTTP '+response.status);
   const data=await response.json();
-  if(!Array.isArray(data.questions)||!Array.isArray(data.currentAffairs))throw new Error('Invalid online content format');
-  applyLiveContent(data);localStorage.setItem('rrb_live_content_cache',JSON.stringify(data));
+  if(!Number.isFinite(Number(data.version))||!Array.isArray(data.questions)||!Array.isArray(data.currentAffairs))throw new Error('Invalid online question bank');
+  if(applyLiveContent(data))localStorage.setItem('rrb_live_content_cache',JSON.stringify(data));
  }catch(err){
-  try{const cached=JSON.parse(localStorage.getItem('rrb_live_content_cache')||'null');if(cached)applyLiveContent(cached);}catch(ignore){}
-  if(status)status.textContent=localStorage.getItem('rrb_live_content_cache')?'Offline • Showing previously downloaded content':'No internet • Existing mock tests remain available';
- }
+  if(timer)clearTimeout(timer);
+  const cached=readLiveCache();
+  setLiveStatus(cached?'Internet unavailable • Showing saved questions':'Could not connect • Check internet; offline questions remain available');
+ }finally{liveSyncBusy=false;}
 }
+window.addEventListener('online',syncLiveContent);
+window.addEventListener('offline',()=>setLiveStatus('Offline • Showing saved online questions'));
+setInterval(syncLiveContent,300000);
+readLiveCache();
+syncLiveContent();
 """
 if 'function startCurrentAffairsTest(' not in s:
     s=s.replace('</script>',sync_js+'\nsyncLiveContent();\n</script>')
