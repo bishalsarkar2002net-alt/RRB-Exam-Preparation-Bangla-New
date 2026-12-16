@@ -44,14 +44,20 @@ for q in bank:
             errors.append(f"Q{qid}: answer-key artifact remains in option {key}")
 
 unassigned = [q.get("id") for q in bank if not q.get("folders")]
+verified = [q.get("id") for q in bank if q.get("pyqVerified") is True]
+unverified = [q.get("id") for q in bank if q.get("pyqVerified") is not True]
 je = [q for q in bank if "JE" in (q.get("folders") or [])]
 if len(je) < 86:
     errors.append(f"expected at least 86 explicitly tagged JE questions, found {len(je)}")
 if len(unassigned) > 8:
     errors.append(f"expected at most 8 ambiguous source labels, found {len(unassigned)}")
-print(f"Question bank: {len(bank)} records; {len(set(ids))} unique IDs; {len(je)} JE-tagged; {len(unassigned)} ambiguous/unassigned source labels.")
+if len(verified) != 122 or len(unverified) != 300:
+    errors.append(f"expected 122 visually verified and 300 pending PDF review; found {len(verified)} verified and {len(unverified)} pending")
+print(f"Question bank: {len(bank)} records; {len(set(ids))} unique IDs; {len(je)} JE-tagged; {len(unassigned)} ambiguous/unassigned source labels; {len(verified)} visually verified; {len(unverified)} still need PDF verification.")
 if unassigned:
     print("Unassigned question IDs (not guessed): " + ", ".join(map(str, unassigned)))
+if unverified:
+    print("Unverified question IDs (do not claim fully checked): " + ", ".join(map(str, unverified)))
 if errors:
     raise SystemExit("Question bank validation failed:\\n" + "\\n".join(errors))
 print("PASS: every record has question text, A-D options, a valid answer key, and an exam source label.")
