@@ -295,7 +295,7 @@ script = r"""
   currentName=name||'Student';
   try{localStorage.setItem('rrb_student_name',currentName);localStorage.setItem('rrb_student_phone',phone||'');}catch(e){}
   var greeting=document.getElementById('rrbStudentGreeting');
-  if(greeting){greeting.textContent='Hello! '+currentName.split(/\\s+/)[0];greeting.classList.remove('hidden');}
+  if(greeting){greeting.textContent='Hello! '+currentName.split(/\s+/)[0];greeting.classList.remove('hidden');}
   el('rrbAccountAccessBar').style.display='none';window.rrbCloseAuth();
   if(typeof goHome==='function')goHome();
  };
