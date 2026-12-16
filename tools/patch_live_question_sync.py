@@ -17,6 +17,26 @@ s = s.replace(
     "function startCurrentAffairsTest(m){currentExam='Current Affairs';currentStage='';currentSubject='';currentChapter='';startTest(m,'full')}"
 )
 
+# Apply exam, stage, subject and chapter filters to every question pool.
+pool_patch = """function getPool(){
+ const folder=currentExam==='RPF Constable'||currentExam==='RPF SI'?'RPF':currentExam==='JE'?'JE':currentExam;
+ return questionBank.filter(q=>{
+  const folders=Array.isArray(q.folders)?q.folders:[];
+  if(!folders.includes(folder)) return false;
+  if(currentExam!=='Current Affairs' && currentSubject && String(q.subject||'').toLowerCase()!==String(currentSubject).toLowerCase()) return false;
+  if(currentExam!=='Current Affairs' && currentChapter && String(q.chapter||'').toLowerCase()!==String(currentChapter).toLowerCase()) return false;
+  if(currentStage && q.stage && String(q.stage).toLowerCase()!==String(currentStage).toLowerCase()) return false;
+  return true;
+ });
+}"""
+a=s.find("function getPool(){")
+b=s.find("\\nfunction startTest(",a)
+if a<0 or b<0:
+    raise SystemExit("Could not safely locate getPool()")
+s=s[:a]+pool_patch+s[b:]
+s=s.replace("if(kind==='full' && currentSubject==='') {currentSubject='Physics';currentChapter='Light'}",
+            "if(kind==='full' && currentSubject==='' && currentExam!=='Current Affairs') {currentSubject='Physics';currentChapter='Light'}")
+
 # Add chapter folders supplied by online questions to the existing chapter list.
 old = "let chapters=chapterBank[s]||[];"
 new = """let chapters=[...(chapterBank[s]||[])];
