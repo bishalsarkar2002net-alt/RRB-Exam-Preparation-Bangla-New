@@ -104,7 +104,7 @@ function saveStudentAccount(){
 }
 function updateStudentGreeting(){
  const fullName=(localStorage.getItem('rrb_student_name')||'').trim();
- const firstName=fullName?fullName.split(/\\s+/)[0]:'Student';
+ const firstName=fullName?fullName.split(/\s+/)[0]:'Student';
  const heading=document.getElementById('welcomeName');
  if(heading) heading.textContent='Hello! '+firstName;
 }
