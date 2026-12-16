@@ -100,6 +100,7 @@ jobs:
           python3 tools/patch_fcm_and_otp_resend.py
           python3 tools/patch_offline_notifications.py
           python3 tools/validate_question_bank.py
+          python3 tools/validate_html_javascript.py
       - name: Build APK
         run: gradle assembleDebug
       - name: Print APK signing fingerprints
