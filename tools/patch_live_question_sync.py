@@ -71,7 +71,7 @@ s = s.replace(
 # Add chapters from the online bank to the subject's chapter list.
 old = "let chapters=chapterBank[s]||[];"
 new = """let chapters=[...(chapterBank[s]||[])];
- const liveChapters=[...new Set(questionBank.filter(q=>(q.folders||[]).includes(currentExam)&&String(q.subject||'').toLowerCase()===String(s).toLowerCase()&&q.chapter).map(q=>String(q.chapter)))];
+ const liveFolder=currentExam==='RPF Constable'||currentExam==='RPF SI'?'RPF':currentExam==='JE'?'JE':currentExam;\n const liveChapters=[...new Set(questionBank.filter(q=>(q.folders||[]).includes(liveFolder)&&String(q.subject||'').toLowerCase()===String(s).toLowerCase()&&q.chapter).map(q=>String(q.chapter)))];
  liveChapters.forEach(c=>{if(!chapters.includes(c))chapters.push(c)});"""
 if old in s:
     s = s.replace(old, new, 1)
