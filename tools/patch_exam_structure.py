@@ -74,7 +74,7 @@ s=s[:start]+replacement+s[end:]
 s=s.replace("'ALP':['Mathematics','Physics','Chemistry','Biology','GI / Reasoning','Static GK','Current Affairs']","'ALP':['Mathematics','Physics','Chemistry','Biology','GI / Reasoning']")
 # Include new exam cards while preserving legacy question-folder IDs for existing content
 s=s.replace("const exams=[['ALP','🚆'],['Technician','🛠️'],['NTPC G','🚉'],['NTPC UG','🚆'],['Group D','🛤️'],['RPF','🛡️']];",
-"const exams=[['ALP','🚆'],['Technician','🛠️'],['NTPC G','🚉'],['NTPC UG','🚆'],['Group D','🛤️'],['JE','⚙️'],['RPF Constable','🛡️'],['RPF SI','👮']];")
+"const exams=[['ALP','🚆'],['Technician','🛠️'],['NTPC G','🚉'],['NTPC UG','🚆'],['Group D','🛤️'],['JE','⚙️'],['RPF','🛡️']];")
 # route old question folders for JE/RPF split without falsely merging SI/Constable labels
 s=s.replace("function getPool(){return questionBank.filter(q=>q.folders.includes(currentExam))}",
 "function getPool(){let folder=currentExam==='RPF Constable'||currentExam==='RPF SI'?'RPF':currentExam==='JE'?'JE':currentExam;return questionBank.filter(q=>q.folders.includes(folder))}")
