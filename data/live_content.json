@@ -1,5 +1,5 @@
 {
-  "version": 2,
+  "version": 3,
   "updatedAt": "2026-12-16",
   "questions": [
     {
@@ -168,7 +168,7 @@
       "folders": [
         "RPF"
       ],
-      "subject": "General Awareness",
+      "subject": "General Science",
       "chapter": "Light",
       "stage": "CBT",
       "pyqVerified": true
@@ -263,7 +263,7 @@
       "folders": [
         "RPF"
       ],
-      "subject": "General Awareness",
+      "subject": "General Science",
       "chapter": "Light",
       "stage": "CBT",
       "pyqVerified": true
@@ -339,7 +339,7 @@
       "folders": [
         "RPF"
       ],
-      "subject": "General Awareness",
+      "subject": "General Science",
       "chapter": "Light",
       "stage": "CBT",
       "pyqVerified": true
@@ -358,7 +358,7 @@
       "folders": [
         "RPF"
       ],
-      "subject": "General Awareness",
+      "subject": "General Science",
       "chapter": "Light",
       "stage": "CBT",
       "pyqVerified": true
@@ -377,7 +377,7 @@
       "folders": [
         "RPF"
       ],
-      "subject": "General Awareness",
+      "subject": "General Science",
       "chapter": "Light",
       "stage": "CBT",
       "pyqVerified": true
@@ -434,7 +434,7 @@
       "folders": [
         "RPF"
       ],
-      "subject": "General Awareness",
+      "subject": "General Science",
       "chapter": "Light",
       "stage": "CBT",
       "pyqVerified": true
@@ -443,9 +443,9 @@
   "currentAffairs": [],
   "notifications": [
     {
-      "type": "Verified Question Update",
-      "title": "Light PYQ: pages 1–2",
-      "description": "23 questions and Bengali options are available online under the correct exam subjects and chapters. Q17 is still under visual verification."
+      "type": "Online Question Bank",
+      "title": "Physics → Light moved online",
+      "description": "The Light chapter is now served from the online question bank. New verified questions and notices appear without APK replacement."
     }
   ]
 }
