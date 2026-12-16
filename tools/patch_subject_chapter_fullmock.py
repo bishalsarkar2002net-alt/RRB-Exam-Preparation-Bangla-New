@@ -8,13 +8,6 @@ s = p.read_text(encoding="utf-8")
 # the old imported copy from the APK so content can be maintained remotely.
 if "let questionBank = [" not in s:
     raise SystemExit("Expected mutable questionBank after online-sync patch")
-s = re.sub(
-    r"questionBank\s*=\s*questionBank\.filter\(q\s*=>\s*!String\(q\.id\|\|''\)\.startsWith\('live-'\).*?\);",
-    "",
-    s,
-    count=1,
-    flags=re.S
-)
 s += ""
 remove_local = """
 // RRB_ONLINE_ONLY_LIGHT_CHAPTER
