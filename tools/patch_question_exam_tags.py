@@ -17,11 +17,11 @@ for q in bank:
     if q.get("folders"):
         continue
     # Assign only where the source label explicitly identifies RRB JE.
-    if re.search(r"\\bRRB\\s+JE\\b", exam, re.I):
+    if re.search(r"\bRRB\s+JE\b", exam, re.I):
         q["folders"] = ["JE"]
         q["subject"] = q.get("subject") or "Physics"
         q["chapter"] = q.get("chapter") or "Light"
-        q["stage"] = "CBT-2" if re.search(r"CBT\\s*[- ]?II|CBT\\s*[- ]?2", exam, re.I) else "CBT-1"
+        q["stage"] = "CBT-2" if re.search(r"CBT\s*[- ]?II|CBT\s*[- ]?2", exam, re.I) else "CBT-1"
         assigned += 1
 
 html = html[:start] + json.dumps(bank, ensure_ascii=False, separators=(",", ":")) + html[start + end:]
