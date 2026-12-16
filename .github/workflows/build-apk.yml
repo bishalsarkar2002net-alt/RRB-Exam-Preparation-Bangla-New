@@ -103,3 +103,5 @@ jobs:
         with:
           name: RRB-Exam-Preparation-APK
           path: app/build/outputs/apk/debug/*.apk
+
+# Include student login gates before opening subjects and mock tests.
