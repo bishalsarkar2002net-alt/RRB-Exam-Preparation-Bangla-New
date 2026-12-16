@@ -81,7 +81,7 @@ bridge_methods = r"""
                             profile.put("gmail", gmail.trim());
                             profile.put("createdAt", FieldValue.serverTimestamp());
                             firestore.collection("students").document(u.getUid()).set(profile)
-                                .addOnSuccessListener(v -> callJs("window.rrbAccountLoggedIn(" + JSONObject.quote(name.trim()) + "," + JSONObject.quote(verifiedPhone) + ");"))
+                                .addOnSuccessListener(v -> { u.updateProfile(new UserProfileChangeRequest.Builder().setDisplayName(name.trim()).build()); callJs("window.rrbAccountLoggedIn(" + JSONObject.quote(name.trim()) + "," + JSONObject.quote(verifiedPhone) + ");"); })
                                 .addOnFailureListener(e -> callJs("window.rrbAccountError(" + JSONObject.quote("Account created but profile save failed: " + e.getLocalizedMessage()) + ");"));
                         });
                     }).addOnFailureListener(e -> callJs("window.rrbAccountError(" + JSONObject.quote("Could not check existing account: " + e.getLocalizedMessage()) + ");"));
