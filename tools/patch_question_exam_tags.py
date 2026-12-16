@@ -55,9 +55,9 @@ for q in bank:
     elif "JE" in folders:
         q["stage"] = "CBT-2" if re.search(r"CBT\s*[- ]?(?:II|2)\b", exam, re.I) else "CBT-1"
     elif "NTPC G" in folders or "NTPC UG" in folders:
-        if re.search(r"CBT\s*[- ]?2\b", exam, re.I):
+        if re.search(r"CBT\s*[- ]?(?:II|2)\b", exam, re.I):
             q["stage"] = "CBT-2"
-        elif re.search(r"CBT\s*[- ]?1\b|Tier\s*I\b", exam, re.I):
+        elif re.search(r"CBT\s*[- ]?(?:I|1)\b|Tier\s*I\b", exam, re.I):
             q["stage"] = "CBT-1"
 
 html = html[:start] + json.dumps(bank, ensure_ascii=False, separators=(",", ":")) + html[start + end:]
