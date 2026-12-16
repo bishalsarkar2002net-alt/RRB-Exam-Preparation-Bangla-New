@@ -174,7 +174,7 @@ if 'id="rrbAccountAccessBar"' not in s:
   </div>
   <div id="rrbAccountSignupStep" style="display:none">
    <input class="field" id="rrbAccountName" placeholder="Full Name">
-   <input class="field" id="rrbAccountGmail" type="email" placeholder="Gmail">
+   <input class="field" id="rrbAccountGmail" type="text" inputmode="email" autocomplete="email" autocapitalize="none" spellcheck="false" placeholder="Gmail (example@gmail.com)">
    <input class="field" id="rrbAccountPassword" type="password" placeholder="Create Password (min 6 characters)">
    <button class="primary" onclick="rrbCreateAccount()">Create Account</button>
   </div>
@@ -242,8 +242,9 @@ script = r"""
   msg('Phone verified.');
  };
  window.rrbCreateAccount=function(){
-  var n=el('rrbAccountName').value.trim(),g=el('rrbAccountGmail').value.trim(),p=el('rrbAccountPassword').value;
-  if(n.length<2||!/^[^\s@]+@gmail\.com$/i.test(g)||p.length<6){msg('Enter name, a valid Gmail address, and password of at least 6 characters.');return;}
+  var n=el('rrbAccountName').value.trim(),g=(el('rrbAccountGmail').value||'').replace(/[\\u200B-\\u200D\\uFEFF]/g,'').replace(/\\s+/g,'').toLowerCase(),p=el('rrbAccountPassword').value;
+  if(n.length<2||!/^[a-z0-9](?:[a-z0-9._%+\\-]*[a-z0-9])?@(?:gmail|googlemail)\\.com$/.test(g)||p.length<6){msg('সঠিক Gmail দিন (যেমন: example@gmail.com), নাম লিখুন এবং অন্তত ৬ অক্ষরের পাসওয়ার্ড দিন।');return;}
+  el('rrbAccountGmail').value=g;
   msg('Creating secure account…');RRBAuth.createStudentAccount(n,verifiedPhone,g,p);
  };
  window.rrbLogin=function(){
