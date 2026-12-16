@@ -3,8 +3,11 @@ import json
 
 path = Path("app/src/main/assets/index.html")
 html = path.read_text(encoding="utf-8")
-marker = "const questionBank = "
+marker = "let questionBank = "
 start = html.find(marker)
+if start < 0:
+    marker = "const questionBank = "
+    start = html.find(marker)
 if start < 0:
     raise SystemExit("FAIL: questionBank declaration missing")
 start += len(marker)
