@@ -160,7 +160,7 @@ if "public void loginWithPassword(" not in java:
                 break
     if class_close < 0:
         raise SystemExit("Could not match FirebaseBridge class boundary")
-    java = java[:class_close] + "\\n" + bridge_methods + "\\n    " + java[class_close:]
+    java = java[:class_close] + bridge_methods + java[class_close:]
 main.write_text(java, encoding="utf-8")
 
 # Add Firestore dependency to Gradle app module.
