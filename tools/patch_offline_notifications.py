@@ -53,10 +53,17 @@ script = r"""
     const count=document.getElementById('notificationCount');
     if(count)count.textContent=String(items.length);
     if(!list)return;
-    const existing=(window.liveContentData&&Array.isArray(liveContentData.notifications))?liveContentData.notifications:[];
-    const combined=items.slice().reverse().map(x=>'<div class="notice" style="margin-bottom:10px"><b>'+escapeHtml(x.title)+'</b><p>'+escapeHtml(x.body)+'</p><small>৩০ মিনিট পর স্বয়ংক্রিয়ভাবে মুছে যাবে</small></div>');
-    if(!combined.length && !existing.length){list.innerHTML='<div class="notice">এখনো কোনো নতুন আপডেট নেই। নতুন আপডেট জানতে অ্যাপ খুলে ইন্টারনেট সংযোগ রাখুন।</div>';return;}
-    list.innerHTML=combined.join('')+existing.map(n=>'<div class="notice"><b>'+escapeHtml(n.title||'Update')+'</b><p>'+escapeHtml(n.description||'New content added')+'</p></div>').join('');
+    const data=window.liveContentData||{};
+    const existing=Array.isArray(data.notifications)?data.notifications:[];
+    const questions=Array.isArray(data.questions)?data.questions:[];
+    const affairs=Array.isArray(data.currentAffairs)?data.currentAffairs:[];
+    const alerts=items.slice().reverse().map(x=>'<div class="notice" style="margin-bottom:10px"><b>'+escapeHtml(x.title)+'</b><p>'+escapeHtml(x.body)+'</p><small>৩০ মিনিট পর স্বয়ংক্রিয়ভাবে মুছে যাবে</small></div>');
+    const updates=existing.slice().reverse().map(n=>'<div class="notice"><b>'+escapeHtml(n.title||'Update')+'</b><p>'+escapeHtml(n.description||'New content added')+'</p></div>');
+    const questionCards=questions.slice().reverse().slice(0,50).map(q=>'<div class="notice"><b>'+escapeHtml(q.exam||q.title||'নতুন প্রশ্ন')+'</b><p>'+escapeHtml(q.question||q.title||'প্রশ্নের বিবরণ নেই')+'</p><small>প্রশ্ন ব্যাংক • '+escapeHtml(q.subject||q.topic||'Exam Question')+'</small></div>');
+    const affairCards=affairs.slice().reverse().slice(0,20).map(q=>'<div class="notice"><b>'+escapeHtml(q.topic||q.title||'Current Affairs')+'</b><p>'+escapeHtml(q.question||q.content||q.title||'')+'</p><small>'+escapeHtml(q.date||'Current Affairs')+'</small></div>');
+    const all=alerts.concat(updates,questionCards,affairCards);
+    if(!all.length){list.innerHTML='<div class="notice">এখনো কোনো নতুন আপডেট নেই। নতুন প্রশ্ন দেখতে ইন্টারনেট সংযোগ দিয়ে অ্যাপ খুলুন।</div>';return;}
+    list.innerHTML=all.join('');
   }
   const original=window.applyLiveContent;
   if(typeof original==='function'){
