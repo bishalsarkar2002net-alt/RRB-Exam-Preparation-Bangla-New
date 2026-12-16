@@ -152,7 +152,7 @@ if 'id="rrbAuthGate"' in s:
     start = s.find('<div id="rrbAuthGate">')
     depth = 0
     end = start
-    for match in re.finditer(r'<div\\b|</div>', s[start:]):
+    for match in re.finditer(r'<div\b|</div>', s[start:]):
         token = match.group(0)
         depth += 1 if token.startswith('<div') else -1
         if depth == 0:
