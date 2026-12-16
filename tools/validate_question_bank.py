@@ -30,9 +30,16 @@ for q in bank:
         errors.append(f"Q{qid}: invalid answer key")
     if not str(q.get("exam", "")).strip():
         errors.append(f"Q{qid}: missing exam tag")
+    for key, value in (options or {}).items():
+        if "Ans." in str(value) or "©" in str(value):
+            errors.append(f"Q{qid}: answer-key artifact remains in option {key}")
 
 unassigned = [q.get("id") for q in bank if not q.get("folders")]
 je = [q for q in bank if "JE" in (q.get("folders") or [])]
+if len(je) < 86:
+    errors.append(f"expected at least 86 explicitly tagged JE questions, found {len(je)}")
+if len(unassigned) > 8:
+    errors.append(f"expected at most 8 ambiguous source labels, found {len(unassigned)}")
 print(f"Question bank: {len(bank)} records; {len(set(ids))} unique IDs; {len(je)} JE-tagged; {len(unassigned)} ambiguous/unassigned source labels.")
 if unassigned:
     print("Unassigned question IDs (not guessed): " + ", ".join(map(str, unassigned)))
