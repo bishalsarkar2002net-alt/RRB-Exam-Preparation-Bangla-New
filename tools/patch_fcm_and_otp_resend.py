@@ -56,10 +56,21 @@ if "public void resendOtp(String phone)" not in j:
     pos=j.find("        @JavascriptInterface\n        public void verifyOtp(")
     if pos<0: raise SystemExit("verifyOtp insertion point missing")
     j=j[:pos]+method+"\n"+j[pos:]
+# Android 13+ requires runtime notification permission.
+if "POST_NOTIFICATIONS" not in j:
+    j=j.replace("super.onCreate(savedInstanceState);",
+        """super.onCreate(savedInstanceState);
+        if (android.os.Build.VERSION.SDK_INT >= 33 &&
+            checkSelfPermission("android.permission.POST_NOTIFICATIONS") != android.content.pm.PackageManager.PERMISSION_GRANTED) {
+            requestPermissions(new String[]{"android.permission.POST_NOTIFICATIONS"}, 701);
+        }""",1)
 main.write_text(j,encoding="utf-8")
 
 manifest=Path("app/src/main/AndroidManifest.xml")
 m=manifest.read_text(encoding="utf-8")
+if "android.permission.POST_NOTIFICATIONS" not in m:
+    m=m.replace("<application", '<uses-permission android:name="android.permission.POST_NOTIFICATIONS" />\\n    <application',1)
+    manifest.write_text(m,encoding="utf-8")
 if "RRBMessagingService" not in m:
     service=r'''
         <service
