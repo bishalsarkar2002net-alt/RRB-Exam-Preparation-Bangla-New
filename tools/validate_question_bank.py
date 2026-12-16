@@ -1,0 +1,38 @@
+from pathlib import Path
+import json
+
+path = Path("app/src/main/assets/index.html")
+html = path.read_text(encoding="utf-8")
+marker = "const questionBank = "
+start = html.find(marker)
+if start < 0:
+    raise SystemExit("FAIL: questionBank declaration missing")
+start += len(marker)
+bank, _ = json.JSONDecoder().raw_decode(html[start:])
+
+errors = []
+if len(bank) != 422:
+    errors.append(f"expected 422 questions, found {len(bank)}")
+ids = [str(q.get("id")) for q in bank]
+if len(set(ids)) != len(ids):
+    errors.append("duplicate question IDs found")
+for q in bank:
+    qid = q.get("id")
+    if not str(q.get("question", "")).strip():
+        errors.append(f"Q{qid}: blank question")
+    options = q.get("options")
+    if not isinstance(options, dict) or set(options.keys()) != {"A", "B", "C", "D"}:
+        errors.append(f"Q{qid}: options must contain A/B/C/D")
+    if q.get("answer") not in {"A", "B", "C", "D"}:
+        errors.append(f"Q{qid}: invalid answer key")
+    if not str(q.get("exam", "")).strip():
+        errors.append(f"Q{qid}: missing exam tag")
+
+unassigned = [q.get("id") for q in bank if not q.get("folders")]
+je = [q for q in bank if "JE" in (q.get("folders") or [])]
+print(f"Question bank: {len(bank)} records; {len(set(ids))} unique IDs; {len(je)} JE-tagged; {len(unassigned)} ambiguous/unassigned source labels.")
+if unassigned:
+    print("Unassigned question IDs (not guessed): " + ", ".join(map(str, unassigned)))
+if errors:
+    raise SystemExit("Question bank validation failed:\\n" + "\\n".join(errors))
+print("PASS: every record has question text, A-D options, a valid answer key, and an exam source label.")
