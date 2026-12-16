@@ -104,6 +104,7 @@ jobs:
           python3 tools/patch_final_result_gates.py
           python3 tools/validate_question_bank.py
           python3 tools/validate_html_javascript.py
+          python3 tools/validate_app_configuration.py
       - name: Build APK
         run: gradle assembleDebug
       - name: Build persistent-signed release APK
