@@ -11,6 +11,11 @@ start = i + len(marker)
 bank, end = json.JSONDecoder().raw_decode(s[start:])
 
 verified = {
+268: ("রশ্মি চিত্র ব্যবহার করে গোলীয় দর্পণ দ্বারা গঠিত একটি বর্ধিত (enlarged) প্রতিবিম্ব সঠিকভাবে নির্ণয় করতে, কমপক্ষে কতগুলি প্রতিফলিত রশ্মির ছেদবিন্দু প্রয়োজন?",
+     {"A":"একটি","B":"দুটি","C":"তিনটি","D":"চারটি"},"B"),
+270: ("একটি আলোক রশ্মি একটি উত্তল দর্পণের বক্রতা কেন্দ্রের মধ্য দিয়ে যায়। প্রতিফলনের পর এটির কী হয়?",
+     {"A":"এটি শোষিত হয়","B":"এটি প্রধান অক্ষের সমান্তরাল হয়ে যায়","C":"এটি তার নিজস্ব পথ ধরে ফিরে যায়","D":"এটি ফোকাসে মিলিত হয়"},"C"),
+
 261: ("নিচের কোনটি বস্তুর চেয়ে বড় অসদ প্রতিবিম্ব তৈরি করতে পারে?",
      {"A":"অবতল দর্পণ","B":"সমতল দর্পণ","C":"অবতল লেন্স","D":"উত্তল দর্পণ"},"A"),
 262: ("একটি গোলীয় দর্পণের উন্মেষ (aperture) হলো:",
@@ -39,4 +44,4 @@ for qid, (question, options, answer) in verified.items():
 
 s = s[:start] + json.dumps(bank, ensure_ascii=False, separators=(",", ":")) + s[start + end:]
 p.write_text(s, encoding="utf-8")
-print("Corrected and visually checked Bengali question/options/answer text for Q261-Q267 and Q272 against PDF page 23.")
+print("Corrected and visually checked Bengali question/options/answer text for Q261-Q268, Q270 and Q272 against PDF page 23.")
