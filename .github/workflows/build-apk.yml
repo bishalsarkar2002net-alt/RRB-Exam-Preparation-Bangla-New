@@ -88,6 +88,7 @@ jobs:
           python3 tools/patch_live_question_sync.py
           python3 tools/patch_subject_chapter_fullmock.py
           python3 tools/patch_interactive_test.py
+          python3 tools/patch_firebase_otp.py
       - name: Build APK
         run: gradle assembleDebug
       - name: Print APK signing fingerprints
