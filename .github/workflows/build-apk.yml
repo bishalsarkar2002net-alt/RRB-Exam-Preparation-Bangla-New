@@ -103,11 +103,24 @@ jobs:
           python3 tools/validate_html_javascript.py
       - name: Build APK
         run: gradle assembleDebug
+      - name: Build persistent-signed release APK
+        if: ${{ secrets.ANDROID_KEYSTORE_BASE64 != '' && secrets.ANDROID_KEY_ALIAS != '' && secrets.ANDROID_STORE_PASSWORD != '' && secrets.ANDROID_KEY_PASSWORD != '' }}
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_STORE_PASSWORD: ${{ secrets.ANDROID_STORE_PASSWORD }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+          ANDROID_KEYSTORE_PATH: ${{ runner.temp }}/rrb-release-key.jks
+        run: |
+          echo "$ANDROID_KEYSTORE_BASE64" | base64 --decode > "$ANDROID_KEYSTORE_PATH"
+          python3 tools/patch_release_signing.py
+          gradle assembleRelease
+          gradle :app:signingReport
       - name: Print APK signing fingerprints
         run: gradle :app:signingReport
       - uses: actions/upload-artifact@v4
         with:
           name: RRB-Exam-Preparation-APK
-          path: app/build/outputs/apk/debug/*.apk
+          path: app/build/outputs/apk/**/*.apk
 
 # Include student login gates before opening subjects and mock tests.
