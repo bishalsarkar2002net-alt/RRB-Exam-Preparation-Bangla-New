@@ -32,14 +32,14 @@ s = s.replace(
 
 # Direct exam -> subject navigation. Full Mock Test appears as a separate folder.
 subject_map = {
-    "ALP": ["Mathematics","Physics","Chemistry","Biology","GI / Reasoning","Basic Science & Engineering","General Awareness","ITI Trade (ALP CBT-2 Part B)"],
-    "Technician": ["Mathematics","GI / Reasoning","General Science","General Awareness","Basic Science & Engineering","Computer Basics"],
-    "NTPC G": ["Mathematics","GI / Reasoning","General Awareness","Current Affairs"],
-    "NTPC UG": ["Mathematics","GI / Reasoning","General Awareness","Current Affairs"],
-    "Group D": ["Mathematics","General Science","GI / Reasoning","General Awareness & Current Affairs"],
-    "JE": ["Mathematics","GI / Reasoning","General Awareness","General Science","Physics & Chemistry","Basics of Computers","Environment","Technical Subject"],
-    "RPF Constable": ["Arithmetic","GI / Reasoning","General Awareness","General Science"],
-    "RPF SI": ["Arithmetic","GI / Reasoning","General Awareness","General Science"]
+    "ALP": ["Mathematics", "Physics", "Chemistry", "Biology", "GI / Reasoning", "Basic Science & Engineering", "General Awareness", "ITI Trade (ALP CBT-2 Part B)"],
+    "Technician": ["Mathematics", "Physics", "Chemistry", "Biology", "GI / Reasoning", "General Awareness", "Basic Science & Engineering", "Computer Basics"],
+    "NTPC G": ["Mathematics", "GI / Reasoning", "General Awareness", "Current Affairs", "Physics", "Chemistry", "Biology"],
+    "NTPC UG": ["Mathematics", "GI / Reasoning", "General Awareness", "Current Affairs", "Physics", "Chemistry", "Biology"],
+    "Group D": ["Mathematics", "Physics", "Chemistry", "Biology", "GI / Reasoning", "General Awareness & Current Affairs"],
+    "JE": ["Mathematics", "GI / Reasoning", "General Awareness", "Physics", "Chemistry", "Basics of Computers", "Environment", "Technical Subject"],
+    "RPF Constable": ["Arithmetic", "GI / Reasoning", "General Awareness", "Physics", "Chemistry", "Biology"],
+    "RPF SI": ["Arithmetic", "GI / Reasoning", "General Awareness", "Physics", "Chemistry", "Biology"]
 }
 subject_js = repr(subject_map).replace("'", '"')
 script = r"""
