@@ -123,6 +123,11 @@ function getPool(){
  return questionBank.filter(q=>{
   const folders=Array.isArray(q.folders)?q.folders:[];
   if(!folders.includes(folder))return false;
+  const source=String(q.exam||'');
+  if(currentExam==='RPF Constable' && !/RPF\s+Constable/i.test(source))return false;
+  if(currentExam==='RPF SI' && !/RPF\s+SI/i.test(source))return false;
+  if(currentExam==='NTPC G' && /NTPC\s+UG/i.test(source))return false;
+  if(currentExam==='NTPC UG' && /NTPC\s+GRADUATE/i.test(source))return false;
   if(currentStage && String(q.stage||'')!==String(currentStage))return false;
   if(currentSubject && String(q.subject||'').toLowerCase()!==String(currentSubject).toLowerCase())return false;
   if(currentChapter && String(q.chapter||'').toLowerCase()!==String(currentChapter).toLowerCase())return false;
