@@ -329,7 +329,7 @@
       "id": 19,
       "question": "কোন আলোক যন্ত্র ক্যালসাইট স্ফটিক দ্বারা তৈরি এবং সমতল সমবর্তিত (flat polarized) আলো পর্যবেক্ষণ ও উৎপাদনের জন্য ব্যবহৃত হয়? [RPF Constable 2018 11 Feb 2019]",
       "options": {
-        "A": "ত্রিভুজাকার প্রিজম",
+        "A": "প্রিজম",
         "B": "নিকোল প্রিজম",
         "C": "অপটিক্যাল প্রিজম",
         "D": "প্রতিসারক প্রিজম"
@@ -445,7 +445,7 @@
     {
       "type": "Verified Question Update",
       "title": "Light PYQ: pages 1–2",
-      "description": "22 questions and Bengali options are available online under the correct exam subjects and chapters. Q17 is still under visual verification."
+      "description": "23 questions and Bengali options are available online under the correct exam subjects and chapters. Q17 is still under visual verification."
     }
   ]
 }
