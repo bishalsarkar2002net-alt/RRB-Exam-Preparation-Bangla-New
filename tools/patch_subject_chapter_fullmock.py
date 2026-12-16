@@ -28,6 +28,7 @@ subject_map = {
     "NTPC UG": ["Mathematics", "GI / Reasoning", "General Awareness", "Current Affairs", "Physics", "Chemistry", "Biology"],
     "Group D": ["Mathematics", "Physics", "Chemistry", "Biology", "GI / Reasoning", "General Awareness & Current Affairs"],
     "JE": ["Mathematics", "GI / Reasoning", "General Awareness", "Physics", "Chemistry", "Basics of Computers", "Environment", "Technical Subject"],
+    "RPF": ["Arithmetic", "GI / Reasoning", "General Awareness", "Physics", "Chemistry", "Biology"],
     "RPF Constable": ["Arithmetic", "GI / Reasoning", "General Awareness", "Physics", "Chemistry", "Biology"],
     "RPF SI": ["Arithmetic", "GI / Reasoning", "General Awareness", "Physics", "Chemistry", "Biology"]
 }
@@ -56,6 +57,12 @@ const rrbFullMockPatterns = {
  'JE':[
   {stage:'CBT-1',label:'CBT-1 Full Mock',marks:100,minutes:90},
   {stage:'CBT-2',label:'CBT-2 Full Mock',marks:150,minutes:120}
+ ],
+ 'RPF':[
+  {stage:'CBT',label:'RPF CBT Practice • 10 Marks',marks:10,minutes:15},
+  {stage:'CBT',label:'RPF CBT Practice • 20 Marks',marks:20,minutes:25},
+  {stage:'CBT',label:'RPF CBT Practice • 75 Marks',marks:75,minutes:60},
+  {stage:'CBT',label:'RPF CBT Practice • 100 Marks',marks:100,minutes:90}
  ],
  'RPF Constable':[{stage:'CBT',label:'Constable CBT Full Mock',marks:120,minutes:90}],
  'RPF SI':[{stage:'CBT',label:'Sub-Inspector CBT Full Mock',marks:120,minutes:90}]
