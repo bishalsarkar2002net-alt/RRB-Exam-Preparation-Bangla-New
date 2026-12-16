@@ -1,0 +1,211 @@
+from pathlib import Path
+import re
+
+p = Path("app/src/main/assets/index.html")
+s = p.read_text(encoding="utf-8")
+
+# The Light PYQ chapter is now online-only. Keep live/cache entries; remove
+# the old imported copy from the APK so content can be maintained remotely.
+if "let questionBank = [" not in s:
+    raise SystemExit("Expected mutable questionBank after online-sync patch")
+s = re.sub(
+    r"questionBank\s*=\s*questionBank\.filter\(q\s*=>\s*!String\(q\.id\|\|''\)\.startsWith\('live-'\).*?\);",
+    "",
+    s,
+    count=1,
+    flags=re.S
+)
+s += ""
+remove_local = """
+// RRB_ONLINE_ONLY_LIGHT_CHAPTER
+questionBank = questionBank.filter(q => {
+  const id = String(q.id || '');
+  const isLive = id.startsWith('live-') || id.startsWith('ca-');
+  return isLive || !(String(q.subject || '') === 'Physics' && String(q.chapter || '') === 'Light');
+});
+if (typeof chapterBank !== 'undefined' && chapterBank.Physics) chapterBank.Physics = [];
+"""
+if "RRB_ONLINE_ONLY_LIGHT_CHAPTER" not in s:
+    s = s.replace("</script>", remove_local + "\n</script>", 1)
+
+# Remove the old in-APK Light import notice; the online Question Bank owns it now.
+s = re.sub(r'<div class="notice">Question bank imported:.*?</div>', '', s, count=1, flags=re.S)
+s = s.replace("Question bank imported: Science → Physics → Light.", "")
+
+# Expand available practice durations without changing the existing timer engine.
+s = s.replace(
+    "const durations={10:15,20:25,75:60,100:90};",
+    "const durations={10:15,20:25,75:60,100:90,120:90,150:120};"
+)
+
+# Direct exam -> subject navigation. Full Mock Test appears as a separate folder.
+subject_map = {
+    "ALP": ["Mathematics","Physics","Chemistry","Biology","GI / Reasoning","Basic Science & Engineering","General Awareness","ITI Trade (ALP CBT-2 Part B)"],
+    "Technician": ["Mathematics","GI / Reasoning","General Science","General Awareness","Basic Science & Engineering","Computer Basics"],
+    "NTPC G": ["Mathematics","GI / Reasoning","General Awareness","Current Affairs"],
+    "NTPC UG": ["Mathematics","GI / Reasoning","General Awareness","Current Affairs"],
+    "Group D": ["Mathematics","General Science","GI / Reasoning","General Awareness & Current Affairs"],
+    "JE": ["Mathematics","GI / Reasoning","General Awareness","General Science","Physics & Chemistry","Basics of Computers","Environment","Technical Subject"],
+    "RPF Constable": ["Arithmetic","GI / Reasoning","General Awareness","General Science"],
+    "RPF SI": ["Arithmetic","GI / Reasoning","General Awareness","General Science"]
+}
+subject_js = repr(subject_map).replace("'", '"')
+script = r"""
+const rrbSubjectMap = __SUBJECT_MAP__;
+const rrbFullMockPatterns = {
+ 'ALP':[
+  {stage:'CBT-1',label:'CBT-1 Full Mock',marks:75,minutes:60},
+  {stage:'CBT-2 Part A',label:'CBT-2 Part A Full Mock',marks:100,minutes:90},
+  {stage:'CBT-2 Part B',label:'CBT-2 Part B • ITI Trade only',marks:75,minutes:60}
+ ],
+ 'Technician':[
+  {stage:'Grade I Signal CBT',label:'Grade I Signal Full Mock',marks:100,minutes:90},
+  {stage:'Grade III CBT',label:'Grade III Full Mock',marks:100,minutes:90}
+ ],
+ 'NTPC G':[
+  {stage:'CBT-1',label:'CBT-1 Full Mock',marks:100,minutes:90},
+  {stage:'CBT-2',label:'CBT-2 Full Mock',marks:120,minutes:90}
+ ],
+ 'NTPC UG':[
+  {stage:'CBT-1',label:'CBT-1 Full Mock',marks:100,minutes:90},
+  {stage:'CBT-2',label:'CBT-2 Full Mock',marks:120,minutes:90}
+ ],
+ 'Group D':[{stage:'CBT',label:'CBT Full Mock',marks:100,minutes:90}],
+ 'JE':[
+  {stage:'CBT-1',label:'CBT-1 Full Mock',marks:100,minutes:90},
+  {stage:'CBT-2',label:'CBT-2 Full Mock',marks:150,minutes:120}
+ ],
+ 'RPF Constable':[{stage:'CBT',label:'Constable CBT Full Mock',marks:120,minutes:90}],
+ 'RPF SI':[{stage:'CBT',label:'Sub-Inspector CBT Full Mock',marks:120,minutes:90}]
+};
+function rrbFolderForExam(){
+ return currentExam==='RPF Constable'||currentExam==='RPF SI'?'RPF':currentExam;
+}
+function openExam(name){
+ currentExam=name;currentStage='';currentSubject='';currentChapter='';
+ hideAll();document.getElementById('examPage').classList.remove('hidden');
+ document.getElementById('examTitle').textContent=name;
+ const subjects=rrbSubjectMap[name]||[];
+ document.getElementById('subjectGrid').innerHTML=subjects.map((s,i)=>
+  '<button class="subject" onclick="openSubject('+JSON.stringify(s)+')"><b>📁 '+s+'</b><small>Subject '+(i+1)+' → Chapters</small></button>'
+ ).join('');
+ document.getElementById('fullTests').innerHTML=
+  '<button class="subject" onclick="openFullMockFolder()"><b>📝 Full Mock Test</b><small>All syllabus subjects together → Select exam pattern</small></button>';
+}
+function openFullMockFolder(){
+ currentSubject='';currentChapter='';
+ const box=document.getElementById('fullTests');
+ const patterns=rrbFullMockPatterns[currentExam]||[];
+ box.innerHTML='<button class="back" onclick="openExam(currentExam)">← Back to subjects</button>'+
+  '<p class="small">Choose the official exam stage and full-test length. Questions will be mixed from all subjects in this exam syllabus.</p>'+
+  patterns.map(p=>'<button class="test" onclick="startFullMock('+JSON.stringify(p.stage)+','+p.marks+','+p.minutes+')"><b>'+p.label+'</b><span>'+p.marks+' Questions • '+p.minutes+' Minutes</span></button>').join('');
+}
+function startFullMock(stage,marks,minutes){
+ currentStage=stage;currentSubject='';currentChapter='';
+ startTest(marks,'full',minutes);
+}
+function backExam(){openExam(currentExam);}
+function openStage(stageId){currentStage=stageId;openExam(currentExam);}
+function openSubject(s){
+ currentSubject=s;currentChapter='';currentStage='';
+ hideAll();document.getElementById('subjectPage').classList.remove('hidden');
+ document.getElementById('subjectTitle').textContent=currentExam+' • '+s;
+ const folder=rrbFolderForExam();
+ let chapters=[...(chapterBank[s]||[])];
+ const liveChapters=questionBank.filter(q=>
+  (Array.isArray(q.folders)?q.folders:[]).includes(folder) &&
+  String(q.subject||'').toLowerCase()===String(s).toLowerCase() && q.chapter
+ ).map(q=>String(q.chapter));
+ chapters=[...new Set([...chapters,...liveChapters])];
+ document.getElementById('chapterGrid').innerHTML=chapters.map((c,i)=>
+  '<button class="subject" onclick="selectChapter('+JSON.stringify(c)+')"><b>📁 '+c+'</b><small>Chapter '+(i+1)+' → Mock Tests</small></button>'
+ ).join('');
+ document.getElementById('subjectTests').innerHTML='';
+ document.getElementById('chapterNotice').textContent=chapters.length?'Select a chapter folder first.':'No chapter content is online for this subject yet. New chapters appear automatically after online sync.';
+}
+function selectChapter(c){
+ currentChapter=c;currentStage='';
+ const pool=getPool();
+ const tests=document.getElementById('subjectTests');
+ const notice=document.getElementById('chapterNotice');
+ tests.innerHTML=[10,20,75,100,120].map(m=>
+  '<button class="test" onclick="startTest('+m+',\'chapter\')"><b>'+m+' Marks</b><span>'+durationLabel(m)+' • Chapter Mock Test</span></button>'
+ ).join('');
+ notice.textContent=pool.length+' matching questions available for '+currentExam+' → '+currentSubject+' → '+c+'. A test starts only when enough questions are available.';
+}
+function durationLabel(m){
+ return ({10:'15 Minutes',20:'25 Minutes',75:'60 Minutes',100:'90 Minutes',120:'90 Minutes',150:'120 Minutes'})[m]||'Timed Mock Test';
+}
+function getPool(){
+ const folder=rrbFolderForExam();
+ return questionBank.filter(q=>{
+  const folders=Array.isArray(q.folders)?q.folders:[];
+  if(!folders.includes(folder))return false;
+  if(currentStage && String(q.stage||'')!==String(currentStage))return false;
+  if(currentSubject && String(q.subject||'').toLowerCase()!==String(currentSubject).toLowerCase())return false;
+  if(currentChapter && String(q.chapter||'').toLowerCase()!==String(currentChapter).toLowerCase())return false;
+  return true;
+ });
+}
+function startTest(m,kind,minutesOverride){
+ if(kind==='full'){currentSubject='';currentChapter='';}
+ const pool=getPool();
+ if(pool.length<m){
+  alert('এই নির্বাচিত টেস্টের জন্য '+m+'টি প্রশ্ন দরকার। বর্তমানে পাওয়া গেছে '+pool.length+'টি। প্রশ্ন যোগ হলে এই টেস্ট চালু হবে।');
+  return;
+ }
+ testQuestions=[...pool].sort(()=>Math.random()-.5).slice(0,m);
+ answers={};questionIndex=0;currentTestMarks=m;
+ remaining=(Number(minutesOverride)||({10:15,20:25,75:60,100:90,120:90,150:120}[m]||90))*60;
+ hideAll();document.getElementById('testPage').classList.remove('hidden');
+ document.getElementById('testTitle').textContent=kind==='full'?
+  currentExam+' • '+currentStage+' • Full Mock Test':
+  currentExam+' • '+currentSubject+' • '+currentChapter+' Mock Test';
+ document.getElementById('testMarks').textContent=m+' Marks';
+ document.getElementById('testCount').textContent=m+' Questions';
+ renderQuestion();updateTimer();stopTimer();
+ timerId=setInterval(()=>{remaining--;updateTimer();if(remaining<=0)submitTest(true)},1000);
+}
+"""
+script = script.replace("__SUBJECT_MAP__", subject_js)
+# Replace only named function declarations, retaining all unrelated profile, timer,
+# results, notifications, and navigation features.
+def replace_function(src, name, new_text):
+    start = src.find("function " + name + "(")
+    if start < 0:
+        raise SystemExit("Missing function " + name)
+    next_match = re.search(r"\nfunction\s+[A-Za-z_$][\w$]*\s*\(", src[start+1:])
+    end = start+1+next_match.start() if next_match else src.find("</script>", start)
+    if end < 0: raise SystemExit("Could not locate end of " + name)
+    return src[:start] + new_text.rstrip() + "\n" + src[end:]
+
+# Remove the prior stage-first routing; direct subject navigation is the new requested flow.
+for name in ["openExam","openStage","backExam","openSubject","selectChapter","durationLabel","getPool","startTest"]:
+    if name == "openExam": new = script[script.index("function openExam("):script.index("function openFullMockFolder(")]
+    elif name == "openStage": new = script[script.index("function openStage("):script.index("function openSubject(")]
+    elif name == "backExam": new = script[script.index("function backExam("):script.index("function openStage(")]
+    elif name == "openSubject": new = script[script.index("function openSubject("):script.index("function selectChapter(")]
+    elif name == "selectChapter": new = script[script.index("function selectChapter("):script.index("function durationLabel(")]
+    elif name == "durationLabel": new = script[script.index("function durationLabel("):script.index("function getPool(")]
+    elif name == "getPool": new = script[script.index("function getPool("):script.index("function startTest(")]
+    else: new = script[script.index("function startTest("):]
+    s = replace_function(s, name, new)
+
+# Insert Full Mock folder handlers immediately before the openSubject function.
+if "function openFullMockFolder()" not in s:
+    pos=s.find("function openSubject(")
+    if pos<0: raise SystemExit("Could not locate openSubject for full mock folder insertion")
+    extra=script[script.index("function openFullMockFolder("):script.index("function backExam(")]
+    s=s[:pos]+extra+s[pos:]
+
+# The old stage page is retained but never shown in the new direct flow.
+s=s.replace("function backStage(){openExam(currentExam)}","function backStage(){openExam(currentExam)}")
+s=s.replace("function backExam(){backStage()}","function backExam(){openExam(currentExam)}")
+
+# Keep the subject folder's Physics/Light chapter absent from the packaged APK.
+s=s.replace("const chapterBank={'Physics':['Light'],", "const chapterBank={'Physics':[],")
+s=s.replace("const chapterBank={\"Physics\":[\"Light\"],", "const chapterBank={\"Physics\":[],")
+s=s.replace("renderExams();", "renderExams();\nupdateStudentGreeting();", 1) if "function updateStudentGreeting()" in s else s
+
+p.write_text(s, encoding="utf-8")
+print("Added direct Exam → Subject → Chapter → 10/20/75/100/120 tests and separate syllabus-based Full Mock folder; moved Physics/Light out of APK.")
