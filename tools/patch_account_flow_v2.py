@@ -267,7 +267,7 @@ script = r"""
  };
  window.rrbForgotVerifyOtp=function(){
   var c=(el('rrbForgotOtp').value||'').trim();if(!/^[0-9]{6}$/.test(c)){msg('Enter the 6-digit OTP.');return;}
-  mode='forgot-verified';msg('Verifying OTP…');RRBAuth.verifyOtp(c);
+  mode='forgot-verified';window.__rrbAuthMode='forgot-verified';msg('Verifying OTP…');RRBAuth.verifyOtp(c);
  };
  window.rrbAuthSuccess=function(phone,name){
   verifiedPhone=phone||verifiedPhone;
@@ -303,7 +303,7 @@ script = r"""
  window.rrbOtpError=window.rrbAccountError;
  window.rrbLogout=function(){if(window.RRBAuth)RRBAuth.logout();};
  window.rrbPasswordResetDone=function(){msg('Password reset successful. You can now log in with your new password.');mode='login';setTimeout(function(){window.rrbOpenAuth('login');},900);};
- window.rrbLoggedOut=function(){currentName='';el('rrbAccountAccessBar').style.display='flex';window.rrbOpenAuth('login');};
+ window.rrbLoggedOut=function(){currentName='';try{['rrb_student_name','rrb_student_phone','rrb_student_email','rrb_student_address'].forEach(function(k){localStorage.removeItem(k);});}catch(e){}var greeting=document.getElementById('rrbStudentGreeting');if(greeting){greeting.textContent='Hello!';greeting.classList.add('hidden');}el('rrbAccountAccessBar').style.display='flex';window.rrbOpenAuth('login');};
  window.requireStudentAccount=function(){
   if(currentName)return true;
   window.rrbOpenAuth('login');return false;
