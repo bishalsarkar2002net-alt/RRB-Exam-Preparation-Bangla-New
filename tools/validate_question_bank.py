@@ -43,6 +43,13 @@ for q in bank:
         if "Ans." in str(value) or "©" in str(value):
             errors.append(f"Q{qid}: answer-key artifact remains in option {key}")
 
+for q in bank:
+    is_iti = "ITI" in str(q.get("subject") or "").upper() or "TRADE" in str(q.get("subject") or "").upper()
+    if is_iti and (q.get("folders") != ["ALP"] or q.get("stage") != "CBT-2 Part B"):
+        errors.append(f"Q{q.get('id')}: ITI Trade must be only ALP CBT-2 Part B")
+    if "Technician" in (q.get("folders") or []) and is_iti:
+        errors.append(f"Q{q.get('id')}: ITI Trade question incorrectly placed in Technician")
+
 unassigned = [q.get("id") for q in bank if not q.get("folders")]
 verified = [q.get("id") for q in bank if q.get("pyqVerified") is True]
 unverified = [q.get("id") for q in bank if q.get("pyqVerified") is not True]
