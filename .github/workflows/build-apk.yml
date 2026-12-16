@@ -90,7 +90,6 @@ jobs:
           python3 tools/patch_verified_bengali_pages07_08.py
           python3 tools/patch_verified_bengali_pages09_10.py
           python3 tools/patch_question_exam_tags.py
-          python3 tools/validate_question_bank.py
           python3 tools/patch_live_question_sync.py
           python3 tools/patch_subject_chapter_fullmock.py
           python3 tools/patch_interactive_test.py
@@ -100,6 +99,7 @@ jobs:
           python3 tools/patch_final_ui_notification_privacy.py
           python3 tools/patch_fcm_and_otp_resend.py
           python3 tools/patch_offline_notifications.py
+          python3 tools/validate_question_bank.py
       - name: Build APK
         run: gradle assembleDebug
       - name: Print APK signing fingerprints
