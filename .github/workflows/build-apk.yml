@@ -33,6 +33,7 @@ jobs:
           python3 tools/patch_live_updates.py
           python3 tools/patch_quality_gates.py
           python3 tools/patch_verified_bengali.py
+          python3 tools/patch_verified_bengali_page02.py
       - name: Build APK
         run: gradle assembleDebug
       - uses: actions/upload-artifact@v4
