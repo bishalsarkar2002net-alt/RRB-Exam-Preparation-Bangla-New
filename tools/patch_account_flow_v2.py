@@ -233,7 +233,7 @@ script = r"""
   if(!/^[6-9][0-9]{9}$/.test(p)){msg('Enter the registered 10-digit mobile number.');return;}
   verifiedPhone='+91'+p;msg('Sending OTP…');RRBAuth.sendOtp(verifiedPhone);
  };
- window.rrbOtpSent=function(){show('rrbAccountOtpStep');msg('OTP sent. Enter the 6-digit code.');};
+ window.rrbOtpSent=function(){if(mode==='forgot')show('rrbAccountForgotStep');else show('rrbAccountOtpStep');msg('OTP sent. Enter the 6-digit code.');};
  window.rrbAccountVerifyOtp=function(){
   var c=(el('rrbAccountOtp').value||'').trim();if(!/^[0-9]{6}$/.test(c)){msg('Enter the 6-digit OTP.');return;}
   msg('Verifying OTP…');RRBAuth.verifyOtp(c);
