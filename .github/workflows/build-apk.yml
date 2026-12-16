@@ -93,6 +93,7 @@ jobs:
           python3 tools/patch_subject_chapter_fullmock.py
           python3 tools/patch_interactive_test.py
           python3 tools/patch_firebase_otp.py
+          python3 tools/patch_account_flow_v2.py
           python3 tools/patch_dark_light_theme.py
       - name: Build APK
         run: gradle assembleDebug
