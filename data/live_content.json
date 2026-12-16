@@ -1,6 +1,451 @@
 {
-  "version": 1,
+  "version": 2,
   "updatedAt": "2026-12-16",
-  "questions": [],
-  "currentAffairs": []
+  "questions": [
+    {
+      "id": 1,
+      "question": "যখন আলোর সমান্তরাল রশ্মিগুচ্ছ একটি উত্তল লেন্সের মধ্য দিয়ে যায়, প্রতিসরণের পর এটি:",
+      "options": {
+        "A": "প্রধান অক্ষের একটি বিন্দুতে মিলিত হয়",
+        "B": "অক্ষ থেকে দূরে অপসারিত হয়",
+        "C": "অসীমে একটি অসদ বিম্ব গঠন করে",
+        "D": "কোনো বিচ্যুতি ছাড়াই অতিক্রম করে"
+      },
+      "answer": "A",
+      "exam": "RRB Level 01 Stage I 27/12/2025",
+      "folders": [
+        "Group D"
+      ],
+      "subject": "Physics",
+      "chapter": "Light",
+      "stage": "CBT",
+      "pyqVerified": true
+    },
+    {
+      "id": 2,
+      "question": "পিচ্ছিলকারক পদার্থ (lubricant) দ্বারা কী কমানো হয়?",
+      "options": {
+        "A": "তলের মসৃণতা",
+        "B": "তলের উজ্জ্বল রং",
+        "C": "তলের চকচকে প্রকৃতি",
+        "D": "তলের অসমতল অংশগুলির আন্তঃসংযোগ (interlocking)"
+      },
+      "answer": "D",
+      "exam": "RRB JE 26 May 2019 Shift 3 CBT 1",
+      "folders": [
+        "JE"
+      ],
+      "subject": "Physics",
+      "chapter": "Light",
+      "stage": "CBT-1",
+      "pyqVerified": true
+    },
+    {
+      "id": 3,
+      "question": "অবতল দর্পণ থেকে আলোর প্রতিফলনের ক্ষেত্রে, যখন একটি সমান্তরাল আলোক রশ্মি প্রতিফলক তলের উপর আপতিত হয়, প্রতিফলিত রশ্মি ________।",
+      "options": {
+        "A": "বক্রতা কেন্দ্রে মিলিত হচ্ছে বলে মনে হয়",
+        "B": "প্রধান ফোকাস থেকে অপসারিত হচ্ছে বলে মনে হয়",
+        "C": "বক্রতা কেন্দ্র থেকে অপসারিত হচ্ছে বলে মনে হয়",
+        "D": "প্রধান ফোকাসে মিলিত হচ্ছে বলে মনে হয়"
+      },
+      "answer": "D",
+      "exam": "RRB ALP CBT-I 2024 : 27 Nov, 2024 Shift 2",
+      "folders": [
+        "ALP"
+      ],
+      "subject": "Physics",
+      "chapter": "Light",
+      "stage": "CBT-1",
+      "pyqVerified": true
+    },
+    {
+      "id": 4,
+      "question": "উত্তল দর্পণ দ্বারা গঠিত প্রতিবিম্ব সম্পর্কে নিচের কোন বিবৃতিটি সঠিক?",
+      "options": {
+        "A": "বিবর্ধিত প্রতিবিম্ব",
+        "B": "অসদ এবং সমশীর্ষ প্রতিবিম্ব",
+        "C": "সদ এবং অবশীর্ষ প্রতিবিম্ব",
+        "D": "সদ এবং সমশীর্ষ প্রতিবিম্ব"
+      },
+      "answer": "B",
+      "exam": "RRB Level 01 Stage I 02/12/2025",
+      "folders": [
+        "Group D"
+      ],
+      "subject": "Physics",
+      "chapter": "Light",
+      "stage": "CBT",
+      "pyqVerified": true
+    },
+    {
+      "id": 5,
+      "question": "যদি বিবর্ধন ধনাত্মক হয়, গঠিত প্রতিবিম্বটি হবে:",
+      "options": {
+        "A": "পর্দায়",
+        "B": "সদ",
+        "C": "অবশীর্ষ",
+        "D": "অসদ এবং সমশীর্ষ"
+      },
+      "answer": "D",
+      "exam": "RRB Level 01 Stage I 30/12/2025",
+      "folders": [
+        "Group D"
+      ],
+      "subject": "Physics",
+      "chapter": "Light",
+      "stage": "CBT",
+      "pyqVerified": true
+    },
+    {
+      "id": 6,
+      "question": "পাতলা লেন্সের ক্ষেত্রে, একটি লেন্সের উন্মেষ (aperture) এবং এর বক্রতা ব্যাসার্ধের মধ্যে সম্পর্কটি নিচের কোনটি বর্ণনা করে?",
+      "options": {
+        "A": "উন্মেষ বক্রতা ব্যাসার্ধের উপর নির্ভরশীল নয়।",
+        "B": "উন্মেষ বক্রতা ব্যাসার্ধের চেয়ে অনেক বড়।",
+        "C": "উন্মেষ বক্রতা ব্যাসার্ধের চেয়ে অনেক ছোট।",
+        "D": "উন্মেষ বক্রতা ব্যাসার্ধের সমান।"
+      },
+      "answer": "C",
+      "exam": "RRB JE CBT-I 2024 17 Dec 2024 Shift 1",
+      "folders": [
+        "JE"
+      ],
+      "subject": "Physics",
+      "chapter": "Light",
+      "stage": "CBT-1",
+      "pyqVerified": true
+    },
+    {
+      "id": 7,
+      "question": "অবতল লেন্সের ক্ষেত্রে নিচের কোন বিবৃতিটি সত্য?",
+      "options": {
+        "A": "প্রতিবিম্ব বস্তুর চেয়ে অনেক বড় হয়",
+        "B": "প্রতিবিম্ব সর্বদা সদ হয়",
+        "C": "প্রতিবিম্ব সর্বদা অসদ, সমশীর্ষ এবং বস্তুর একই দিকে থাকে",
+        "D": "প্রতিবিম্ব সর্বদা অসদ এবং বিপরীত দিকে থাকে"
+      },
+      "answer": "C",
+      "exam": "RRB Level 01 Stage I 02/12/2025",
+      "folders": [
+        "Group D"
+      ],
+      "subject": "Physics",
+      "chapter": "Light",
+      "stage": "CBT",
+      "pyqVerified": true
+    },
+    {
+      "id": 8,
+      "question": "বিপদের সংকেতগুলি সাধারণত লাল রঙের কেন হয়?",
+      "options": {
+        "A": "লাল আলোর তরঙ্গদৈর্ঘ্য বেশি এবং সবচেয়ে কম বিক্ষিপ্ত হয়, যা এটিকে দূর থেকে দৃশ্যমান করে তোলে।",
+        "B": "লাল আলো অন্যান্য রঙের চেয়ে বেশি প্রতিফলিত হয়।",
+        "C": "লাল আলো কৃত্রিমভাবে তৈরি করা সহজ।",
+        "D": "লাল রঙটি নান্দনিকভাবে আনন্দদায়ক।"
+      },
+      "answer": "A",
+      "exam": "RRB JE CBT-I 2024 17 Dec 2024 Shift 1",
+      "folders": [
+        "JE"
+      ],
+      "subject": "Physics",
+      "chapter": "Light",
+      "stage": "CBT-1",
+      "pyqVerified": true
+    },
+    {
+      "id": 9,
+      "question": "লেন্সের ক্ষমতা এর ________ এর বিপরীত রাশি হিসেবে সংজ্ঞায়িত করা হয়।",
+      "options": {
+        "A": "ফোকাস দৈর্ঘ্য",
+        "B": "বক্রতা ব্যাসার্ধ",
+        "C": "প্রধান অক্ষ",
+        "D": "বক্রতা"
+      },
+      "answer": "A",
+      "exam": "RPF Constable 2018 08 Feb 2019",
+      "folders": [
+        "RPF"
+      ],
+      "subject": "Physics",
+      "chapter": "Light",
+      "stage": "CBT",
+      "pyqVerified": true
+    },
+    {
+      "id": 10,
+      "question": "একটি মাধ্যমের পরম প্রতিসরাঙ্ককে ________ এর অনুপাত হিসেবে সংজ্ঞায়িত করা হয়।",
+      "options": {
+        "A": "মাধ্যমে আলোর বেগ এবং শূন্যস্থানে আলোর বেগের",
+        "B": "শূন্যস্থানে আলোর বেগ এবং মাধ্যমে আলোর বেগের",
+        "C": "কাঁচে আলোর বেগ এবং জলে আলোর বেগের",
+        "D": "জলে আলোর বেগ এবং মাধ্যমে আলোর বেগের"
+      },
+      "answer": "B",
+      "exam": "RRB Level 01 Stage I 12/12/2025",
+      "folders": [
+        "Group D"
+      ],
+      "subject": "Physics",
+      "chapter": "Light",
+      "stage": "CBT",
+      "pyqVerified": true
+    },
+    {
+      "id": 11,
+      "question": "উত্তল দর্পণ দ্বারা গঠিত প্রতিবিম্ব সর্বদা ________।",
+      "options": {
+        "A": "সদ এবং অবশীর্ষ",
+        "B": "অসদ এবং সমশীর্ষ",
+        "C": "সদ এবং সমশীর্ষ",
+        "D": "অসদ এবং অবশীর্ষ"
+      },
+      "answer": "B",
+      "exam": "RRB Level 01 Stage I 09/12/2025",
+      "folders": [
+        "Group D"
+      ],
+      "subject": "Physics",
+      "chapter": "Light",
+      "stage": "CBT",
+      "pyqVerified": true
+    },
+    {
+      "id": 12,
+      "question": "একটি গোলাকার লেন্সের বৃত্তাকার সীমানার কার্যকর ব্যাসকে কী বলা হয়?",
+      "options": {
+        "A": "ফোকাস দৈর্ঘ্য",
+        "B": "উন্মেষ (Aperture)",
+        "C": "বক্রতা ব্যাসার্ধ",
+        "D": "আলোক কেন্দ্র"
+      },
+      "answer": "B",
+      "exam": "RRB Level 01 Stage I 28/11/2025",
+      "folders": [
+        "Group D"
+      ],
+      "subject": "Physics",
+      "chapter": "Light",
+      "stage": "CBT",
+      "pyqVerified": true
+    },
+    {
+      "id": 13,
+      "question": "অবতল দর্পণের প্রধান ফোকাস দিয়ে যাওয়া কিন্তু প্রধান অক্ষের সমান্তরাল নয় এমন একটি রশ্মি প্রতিফলনের পর:",
+      "options": {
+        "A": "প্রধান অক্ষের সমান্তরালে নির্গত হবে",
+        "B": "প্রধান ফোকাসের মধ্য দিয়ে যাবে",
+        "C": "বক্রতা কেন্দ্রের মধ্য দিয়ে যাবে",
+        "D": "প্রধান অক্ষের সঙ্গে তীর্যকভাবে নির্গত হবে"
+      },
+      "answer": "A",
+      "exam": "RRB Technician Grade III : 28 Dec, 2024 Shift 2",
+      "folders": [
+        "Technician"
+      ],
+      "subject": "Physics",
+      "chapter": "Light",
+      "stage": "Grade III CBT",
+      "pyqVerified": true
+    },
+    {
+      "id": 14,
+      "question": "নিচের কোন আলোক যন্ত্রটি সমতল দর্পণে একাধিক প্রতিফলনের কারণে রঙিন সুন্দর নকশা তৈরি করে? [RRB SI CBT-I 2024 : 12 Dec, 2024 Shift 2]",
+      "options": {
+        "A": "টেলিস্কোপ",
+        "B": "ম্যাগনিফাইং গ্লাস",
+        "C": "স্টেরিওমাইক্রোস্কোপ",
+        "D": "ক্যালাইডোস্কোপ"
+      },
+      "answer": "D",
+      "exam": "RPF SI CBT-I 2024 : 12 Dec, 2024 Shift 2",
+      "folders": [
+        "RPF"
+      ],
+      "subject": "Physics",
+      "chapter": "Light",
+      "stage": "CBT",
+      "pyqVerified": true
+    },
+    {
+      "id": 15,
+      "question": "যদি কোনো দর্পণের বিবর্ধন +2.3 হয়, তবে এটি কোন ধরনের দর্পণ? [RRB Technician Grade III : 27 Dec, 2024 Shift 2]",
+      "options": {
+        "A": "উত্তল দর্পণ",
+        "B": "সমতল দর্পণ",
+        "C": "অবতল দর্পণ",
+        "D": "সমতল-উত্তল দর্পণ"
+      },
+      "answer": "C",
+      "exam": "RRB Technician Grade III : 27 Dec, 2024 Shift 2",
+      "folders": [
+        "Technician"
+      ],
+      "subject": "Physics",
+      "chapter": "Light",
+      "stage": "Grade III CBT",
+      "pyqVerified": true
+    },
+    {
+      "id": 16,
+      "question": "একটি প্রিজমের মধ্য দিয়ে যাওয়ার সময় পর্দায় প্রাপ্ত সাদা আলোর উপাদান রঙগুলির সঠিক ক্রম নিচের কোনটি? [RRB Level 01 Stage I 05/02/2026 9:00 AM - 10:30 AM]",
+      "options": {
+        "A": "ROYGBIV",
+        "B": "BYVROIG",
+        "C": "VIBGYOR",
+        "D": "GYORVIB"
+      },
+      "answer": "C",
+      "exam": "RRB Level 01 Stage I 05/02/2026",
+      "folders": [
+        "Group D"
+      ],
+      "subject": "Physics",
+      "chapter": "Light",
+      "stage": "CBT",
+      "pyqVerified": true
+    },
+    {
+      "id": 18,
+      "question": "একটি উত্তল দর্পণ অত্যন্ত ক্ষুদ্র, বিন্দু-আকৃতির অসদ বিম্ব তৈরি করে, তাহলে প্রতিবিম্বের অবস্থান হলো: [RRB Technician Grade III : 27 Dec, 2024 Shift 2]",
+      "options": {
+        "A": "দর্পণের সামনে বক্রতা কেন্দ্র C-তে",
+        "B": "দর্পণের পিছনে ফোকাস F-এ",
+        "C": "দর্পণের পিছনে বক্রতা কেন্দ্র C-তে",
+        "D": "দর্পণের সামনে ফোকাস F-এ"
+      },
+      "answer": "B",
+      "exam": "RRB Technician Grade III : 27 Dec, 2024 Shift 2",
+      "folders": [
+        "Technician"
+      ],
+      "subject": "Physics",
+      "chapter": "Light",
+      "stage": "Grade III CBT",
+      "pyqVerified": true
+    },
+    {
+      "id": 19,
+      "question": "কোন আলোক যন্ত্র ক্যালসাইট স্ফটিক দ্বারা তৈরি এবং সমতল সমবর্তিত (flat polarized) আলো পর্যবেক্ষণ ও উৎপাদনের জন্য ব্যবহৃত হয়? [RPF Constable 2018 11 Feb 2019]",
+      "options": {
+        "A": "ত্রিভুজাকার প্রিজম",
+        "B": "নিকোল প্রিজম",
+        "C": "অপটিক্যাল প্রিজম",
+        "D": "প্রতিসারক প্রিজম"
+      },
+      "answer": "B",
+      "exam": "RPF Constable 2018 11 Feb 2019",
+      "folders": [
+        "RPF"
+      ],
+      "subject": "Physics",
+      "chapter": "Light",
+      "stage": "CBT",
+      "pyqVerified": true
+    },
+    {
+      "id": 20,
+      "question": "নিচের কোনটি ডাইকোটমির (dichotomy) উদাহরণ? [RPF Constable 2018 11 Feb 2019]",
+      "options": {
+        "A": "টিউলিপ",
+        "B": "পোলারয়েড",
+        "C": "টুরমালিন",
+        "D": "লেন্স"
+      },
+      "answer": "C",
+      "exam": "RPF Constable 2018 11 Feb 2019",
+      "folders": [
+        "RPF"
+      ],
+      "subject": "Physics",
+      "chapter": "Light",
+      "stage": "CBT",
+      "pyqVerified": true
+    },
+    {
+      "id": 21,
+      "question": "নিচের মধ্যে থেকে প্রতিসরণ সম্পর্কে সঠিক বিবৃতিটি নির্বাচন করুন। [RPF SI CBT-I 2024 : 13 Dec, 2024 Shift 3]",
+      "options": {
+        "A": "প্রতিসরণ এবং প্রতিফলন একই ঘটনা।",
+        "B": "শূন্যস্থানে আলোর গতিবেগ এবং একটি নির্দিষ্ট মাধ্যমে আলোর গতিবেগের অনুপাতকে প্রতিসরাঙ্ক বলা হয়।",
+        "C": "একটি নির্দিষ্ট মাধ্যমে আলোর গতিবেগ এবং শূন্যস্থানে আলোর গতিবেগের অনুপাতকে প্রতিসরাঙ্ক বলা হয়।",
+        "D": "প্রতিসরণ হলে আপতন কোণ এবং প্রতিসরণ কোণ সমান হয়।"
+      },
+      "answer": "B",
+      "exam": "RPF SI CBT-I 2024 : 13 Dec, 2024 Shift 3",
+      "folders": [
+        "RPF"
+      ],
+      "subject": "Physics",
+      "chapter": "Light",
+      "stage": "CBT",
+      "pyqVerified": true
+    },
+    {
+      "id": 22,
+      "question": "একটি গোলীয় দর্পণ দ্বারা উৎপন্ন বিবর্ধন +0.75। প্রতিবিম্বটি হলো: [RRB ALP CBT-I 2024 : 28 Nov, 2024 Shift 3]",
+      "options": {
+        "A": "অসদ, সমশীর্ষ এবং খর্বকায় (ছোট)",
+        "B": "অসদ, সমশীর্ষ এবং বিবর্ধিত",
+        "C": "সদ, অবশীর্ষ এবং খর্বকায় (ছোট)",
+        "D": "সদ, অবশীর্ষ এবং বিবর্ধিত"
+      },
+      "answer": "A",
+      "exam": "RRB ALP CBT-I 2024 : 28 Nov, 2024 Shift 3",
+      "folders": [
+        "ALP"
+      ],
+      "subject": "Physics",
+      "chapter": "Light",
+      "stage": "CBT-1",
+      "pyqVerified": true
+    },
+    {
+      "id": 23,
+      "question": "বিচ্ছুরণের কারণে পর্দায় প্রাপ্ত সাতটি রঙের ব্যান্ডকে ______ বলা হয়। [RRB Level 01 Stage I 01/12/2025 12:45 PM - 2:15 PM]",
+      "options": {
+        "A": "ছায়া",
+        "B": "বর্ণালী",
+        "C": "প্রতিফলন প্যাটার্ন",
+        "D": "প্রতিবিম্ব"
+      },
+      "answer": "B",
+      "exam": "RRB Level 01 Stage I 01/12/2025",
+      "folders": [
+        "Group D"
+      ],
+      "subject": "Physics",
+      "chapter": "Light",
+      "stage": "CBT",
+      "pyqVerified": true
+    },
+    {
+      "id": 24,
+      "question": "সাদা আলোকে তার উপাদান রঙে বিভক্ত করাকে কোন শব্দ দ্বারা বর্ণনা করা হয়? [RPF Constable 2018 05 Feb 2019]",
+      "options": {
+        "A": "প্রতিসরণ",
+        "B": "প্রতিফলন",
+        "C": "প্রতিসারক",
+        "D": "বিচ্ছুরণ (Dispersion)"
+      },
+      "answer": "D",
+      "exam": "RPF Constable 2018 05 Feb 2019",
+      "folders": [
+        "RPF"
+      ],
+      "subject": "Physics",
+      "chapter": "Light",
+      "stage": "CBT",
+      "pyqVerified": true
+    }
+  ],
+  "currentAffairs": [],
+  "notifications": [
+    {
+      "type": "Verified Question Update",
+      "title": "Light PYQ: pages 1–2",
+      "description": "22 questions and their Bengali options have been added or corrected online. Q17 is still under visual verification."
+    }
+  ]
 }
