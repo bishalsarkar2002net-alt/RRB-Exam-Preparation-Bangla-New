@@ -32,6 +32,7 @@ jobs:
           cp data/exam_structure.json app/src/main/assets/exam_structure.json
           python3 tools/patch_live_updates.py
           python3 tools/patch_quality_gates.py
+          python3 tools/patch_verified_bengali.py
       - name: Build APK
         run: gradle assembleDebug
       - uses: actions/upload-artifact@v4
