@@ -30,6 +30,36 @@ for q in bank:
         q["stage"] = "CBT-2" if re.search(r"CBT\s*[- ]?II|CBT\s*[- ]?2", exam, re.I) else "CBT-1"
         assigned += 1
 
+
+# Add explicit stage tags to all source-labeled questions. Trade content is
+# isolated to ALP CBT-2 Part B and never assigned to Technician.
+for q in bank:
+    exam = str(q.get("exam") or "").strip()
+    folders = q.get("folders") or []
+    if "ALP" in folders:
+        if re.search(r"Electronics\s+Mechanic", exam, re.I):
+            q["stage"] = "CBT-2 Part B"
+            q["subject"] = "ITI Trade (ALP CBT-2 Part B)"
+            q["chapter"] = "Electronics Mechanic"
+        elif re.search(r"CBT\s*[- ]?(?:I|1)\b", exam, re.I):
+            q["stage"] = "CBT-1"
+    elif "Technician" in folders:
+        if re.search(r"Grade\s*I\b", exam, re.I):
+            q["stage"] = "Grade I Signal CBT"
+        elif re.search(r"Grade\s*III\b", exam, re.I):
+            q["stage"] = "Grade III CBT"
+    elif "Group D" in folders:
+        q["stage"] = "CBT"
+    elif "RPF" in folders:
+        q["stage"] = "CBT"
+    elif "JE" in folders:
+        q["stage"] = "CBT-2" if re.search(r"CBT\s*[- ]?(?:II|2)\b", exam, re.I) else "CBT-1"
+    elif "NTPC G" in folders or "NTPC UG" in folders:
+        if re.search(r"CBT\s*[- ]?2\b", exam, re.I):
+            q["stage"] = "CBT-2"
+        elif re.search(r"CBT\s*[- ]?1\b|Tier\s*I\b", exam, re.I):
+            q["stage"] = "CBT-1"
+
 html = html[:start] + json.dumps(bank, ensure_ascii=False, separators=(",", ":")) + html[start + end:]
 path.write_text(html, encoding="utf-8")
-print(f"Assigned {assigned} explicitly tagged RRB JE questions to JE; cleaned {cleaned_options} answer-key artifacts from options; ambiguous source labels remain unassigned.")
+print(f"Assigned {assigned} explicitly tagged RRB JE questions to JE; cleaned {cleaned_options} answer-key artifacts from options; stage tags normalized; ambiguous source labels remain unassigned.")
