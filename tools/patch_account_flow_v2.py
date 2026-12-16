@@ -267,7 +267,7 @@ script = r"""
   currentName=name||'Student';
   try{localStorage.setItem('rrb_student_name',currentName);localStorage.setItem('rrb_student_phone',phone||'');}catch(e){}
   var greeting=document.getElementById('rrbStudentGreeting');
-  if(greeting){greeting.textContent='Hello! '+currentName;greeting.classList.remove('hidden');}
+  if(greeting){greeting.textContent='Hello! '+currentName.split(/\\s+/)[0];greeting.classList.remove('hidden');}
   el('rrbAccountAccessBar').style.display='none';window.rrbCloseAuth();
   if(typeof goHome==='function')goHome();
  };
@@ -282,7 +282,7 @@ script = r"""
  function init(){
   try{
    var u=JSON.parse(RRBAuth.getCurrentUserInfo()||'{}');
-   if(u.phone && u.name){currentName=u.name;window.rrbAccountLoggedIn(u.name,u.phone);}
+   var cachedName='';try{cachedName=localStorage.getItem('rrb_student_name')||'';}catch(e){} if(u.phone && (u.name||cachedName)){currentName=u.name||cachedName;window.rrbAccountLoggedIn(currentName,u.phone);}
   }catch(e){}
  }
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();
