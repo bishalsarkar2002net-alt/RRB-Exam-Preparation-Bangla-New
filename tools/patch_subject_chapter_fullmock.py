@@ -203,5 +203,10 @@ s=s.replace("renderExams();", "renderExams();\nupdateStudentGreeting();", 1) if 
 pdf = Path("app/src/main/assets/SOURCE_PDF.pdf")
 if pdf.exists():
     pdf.unlink()
+# Refresh an open chapter list immediately when new online content arrives.
+s = s.replace(
+    "if(typeof renderNotifications==='function')renderNotifications();\\n return true;",
+    "if(typeof renderNotifications==='function')renderNotifications();\\n if(currentSubject && document.getElementById('subjectPage') && !document.getElementById('subjectPage').classList.contains('hidden')) openSubject(currentSubject);\\n return true;"
+)
 p.write_text(s, encoding="utf-8")
 print("Added direct Exam → Subject → Chapter → 10/20/75/100/120 tests and separate syllabus-based Full Mock folder; moved Physics/Light out of APK.")
