@@ -130,9 +130,12 @@ bridge_methods = r"""
         }
 """
 if "public void loginWithPassword(" not in java:
-    pos = java.rfind("\n}")
-    if pos < 0: raise SystemExit("MainActivity class closing brace not found")
-    java = java[:pos] + "\n" + bridge_methods + java[pos:]
+    # FirebaseBridge is the object exposed to JavaScript as window.RRBAuth.
+    # Keep these methods inside it; methods on MainActivity are not exposed.
+    marker = "\\n    }\\n}"
+    pos = java.rfind(marker)
+    if pos < 0: raise SystemExit("FirebaseBridge closing brace not found")
+    java = java[:pos] + "\\n" + bridge_methods + java[pos:]
 main.write_text(java, encoding="utf-8")
 
 # Add Firestore dependency to Gradle app module.
