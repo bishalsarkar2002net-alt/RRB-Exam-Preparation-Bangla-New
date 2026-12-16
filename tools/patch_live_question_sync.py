@@ -65,16 +65,14 @@ manifest=Path("app/src/main/AndroidManifest.xml")
 m=manifest.read_text(encoding="utf-8")
 if "android.permission.INTERNET" not in m:
     m=m.replace('<manifest xmlns:android="http://schemas.android.com/apk/res/android">',
-                '<manifest xmlns:android="http://schemas.android.com/apk/res/android">
-    <uses-permission android:name="android.permission.INTERNET" />',1)
+                '<manifest xmlns:android="http://schemas.android.com/apk/res/android">'+chr(10)+'    <uses-permission android:name="android.permission.INTERNET" />',1)
 manifest.write_text(m,encoding="utf-8")
 
 java=Path("app/src/main/java/com/rrbexam/bangla/MainActivity.java")
 j=java.read_text(encoding="utf-8")
 if "setAllowUniversalAccessFromFileURLs" not in j:
     j=j.replace("settings.setAllowContentAccess(true);",
-                "settings.setAllowContentAccess(true);
-        settings.setAllowUniversalAccessFromFileURLs(true);",1)
+                "settings.setAllowContentAccess(true);"+chr(10)+"        settings.setAllowUniversalAccessFromFileURLs(true);",1)
 java.write_text(j,encoding="utf-8")
 
 print("Enabled mutable online question merge, automatic live chapters, Current Affairs mock pool, and Android internet access.")
