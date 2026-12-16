@@ -74,6 +74,8 @@ jobs:
                   app_text = app_text[:i-1] + addition + app_text[i-1:]
           app.write_text(app_text)
           PY
+      - name: Set unique Android version
+        run: python3 tools/patch_version_code.py
       - name: Inspect Android source for OTP integration
         run: python3 tools/inspect_project.py
       - name: Apply exam stage navigation
