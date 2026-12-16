@@ -199,6 +199,7 @@ if 'id="rrbAccountAccessBar"' not in s:
   <div id="rrbAccountOtpStep" style="display:none">
    <input class="field" id="rrbAccountOtp" inputmode="numeric" maxlength="6" placeholder="6-digit OTP">
    <button class="primary" onclick="rrbAccountVerifyOtp()">Verify OTP</button>
+   <button type="button" onclick="rrbAccountResendOtp()">Resend OTP</button>
   </div>
   <div id="rrbAccountSignupStep" style="display:none">
    <input class="field" id="rrbAccountName" placeholder="Full Name">
@@ -217,6 +218,7 @@ if 'id="rrbAccountAccessBar"' not in s:
    <button class="primary" onclick="rrbForgotSendOtp()">Send OTP</button>
    <input class="field" id="rrbForgotOtp" inputmode="numeric" maxlength="6" placeholder="6-digit OTP">
    <button class="primary" onclick="rrbForgotVerifyOtp()">Verify OTP</button>
+   <button type="button" onclick="rrbForgotResendOtp()">Resend OTP</button>
    <input class="field" id="rrbForgotPassword" type="password" placeholder="New password (min 6 characters)">
    <button class="primary" onclick="rrbForgotReset()">Reset Password</button>
    <small>Password reset is allowed once in 30 days.</small>
@@ -254,7 +256,11 @@ script = r"""
   if(!/^[6-9][0-9]{9}$/.test(p)){msg('Enter the registered 10-digit mobile number.');return;}
   verifiedPhone='+91'+p;msg('Sending OTP…');RRBAuth.sendOtp(verifiedPhone);
  };
- window.rrbOtpSent=function(){if(mode==='forgot')show('rrbAccountForgotStep');else show('rrbAccountOtpStep');msg('OTP sent. Enter the 6-digit code.');};
+ var resendAllowedAt=0;
+ window.rrbOtpSent=function(){resendAllowedAt=Date.now()+30000;if(mode==='forgot'||mode==='forgot-verified')show('rrbAccountForgotStep');else show('rrbAccountOtpStep');msg('OTP sent. Enter the 6-digit code. You can request another OTP after 30 seconds.');};
+ function resend(phone){if(Date.now()<resendAllowedAt){msg('Please wait before requesting another OTP.');return;}msg('Resending OTP…');RRBAuth.resendOtp(phone);}
+ window.rrbAccountResendOtp=function(){resend(verifiedPhone);};
+ window.rrbForgotResendOtp=function(){resend(verifiedPhone);};
  window.rrbAccountVerifyOtp=function(){
   var c=(el('rrbAccountOtp').value||'').trim();if(!/^[0-9]{6}$/.test(c)){msg('Enter the 6-digit OTP.');return;}
   msg('Verifying OTP…');RRBAuth.verifyOtp(c);
@@ -294,6 +300,8 @@ script = r"""
   if(typeof goHome==='function')goHome();
  };
  window.rrbAccountError=function(t){msg(t||'Something went wrong. Please try again.');};
+ window.rrbOtpError=window.rrbAccountError;
+ window.rrbLogout=function(){if(window.RRBAuth)RRBAuth.logout();};
  window.rrbPasswordResetDone=function(){msg('Password reset successful. You can now log in with your new password.');mode='login';setTimeout(function(){window.rrbOpenAuth('login');},900);};
  window.rrbLoggedOut=function(){currentName='';el('rrbAccountAccessBar').style.display='flex';window.rrbOpenAuth('login');};
  window.requireStudentAccount=function(){
