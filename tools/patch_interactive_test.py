@@ -14,7 +14,7 @@ function openExam(name){
  document.getElementById('examTitle').textContent=name;
  var subjects=(rrbSubjectMap&&rrbSubjectMap[name])||[];
  document.getElementById('subjectGrid').innerHTML=subjects.map(function(subject,i){
-  return '<button class="subject" onclick=\\'openSubject('+JSON.stringify(subject)+')\\'><b>📁 '+subject+'</b><small>Chapter-wise • '+(i+1)+'</small></button>';
+  return '<button class="subject" onclick=\'openSubject('+JSON.stringify(subject)+')\'><b>📁 '+subject+'</b><small>Chapter-wise • '+(i+1)+'</small></button>';
  }).join('');
  document.getElementById('fullTests').innerHTML='<button class="subject" onclick="openFullMockFolder()"><b>📝 Full Mock Test</b><small>Open exam-wise full-length tests</small></button>';
 }
@@ -22,8 +22,8 @@ function openFullMockFolder(){
  currentSubject='';currentChapter='';
  var box=document.getElementById('fullTests');
  var patterns=(rrbFullMockPatterns&&rrbFullMockPatterns[currentExam])||[];
- box.innerHTML='<button class="back" onclick=\\'openExam('+JSON.stringify(currentExam)+')\\'>← Back to folders</button><p class="small">পরীক্ষার নির্দিষ্ট ধাপ অনুযায়ী সম্পূর্ণ সিলেবাসের Full Mock Test নির্বাচন করুন।</p>'+
- patterns.map(function(p){return '<button class="test" onclick=\\'startFullMock('+JSON.stringify(p.stage)+','+p.marks+','+p.minutes+')\\'><b>'+p.label+'</b><span>'+p.marks+' Questions • '+p.minutes+' Minutes</span></button>';}).join('');
+ box.innerHTML='<button class="back" onclick=\'openExam('+JSON.stringify(currentExam)+')\'>← Back to folders</button><p class="small">পরীক্ষার নির্দিষ্ট ধাপ অনুযায়ী সম্পূর্ণ সিলেবাসের Full Mock Test নির্বাচন করুন।</p>'+
+ patterns.map(function(p){return '<button class="test" onclick=\'startFullMock('+JSON.stringify(p.stage)+','+p.marks+','+p.minutes+')\'><b>'+p.label+'</b><span>'+p.marks+' Questions • '+p.minutes+' Minutes</span></button>';}).join('');
 }
 function openSubject(subject){
  currentSubject=subject;currentChapter='';currentStage='';
@@ -36,7 +36,7 @@ function openSubject(subject){
  }).map(function(q){return String(q.chapter).trim();});
  var chapters=Array.from(new Set(fromBank.concat(fromOnline)));
  document.getElementById('chapterGrid').innerHTML=chapters.map(function(chapter,i){
-  return '<button class="subject" onclick=\\'selectChapter('+JSON.stringify(chapter)+')\\'><b>📁 '+chapter+'</b><small>Chapter '+(i+1)+' • Open Mock Tests</small></button>';
+  return '<button class="subject" onclick=\'selectChapter('+JSON.stringify(chapter)+')\'><b>📁 '+chapter+'</b><small>Chapter '+(i+1)+' • Open Mock Tests</small></button>';
  }).join('');
  document.getElementById('subjectTests').innerHTML='';
  document.getElementById('chapterNotice').textContent=chapters.length?'একটি অধ্যায় নির্বাচন করুন। নতুন প্রশ্নের সঙ্গে নতুন অধ্যায়ও এখানে যুক্ত হবে।':'এই বিষয়ে এখনো অধ্যায়ের প্রশ্ন অনলাইনে যোগ হয়নি। নতুন প্রশ্ন এলে অধ্যায়ের ফোল্ডার স্বয়ংক্রিয়ভাবে দেখা যাবে।';
@@ -45,7 +45,7 @@ function selectChapter(chapter){
  currentChapter=chapter;
  var n=(typeof getPool==='function')?getPool().length:0;
  document.getElementById('subjectTests').innerHTML=[10,20,75,100,120].map(function(m){
-  return '<button class="test" onclick="startTest('+m+',\\'chapter\\')"><b>'+m+' Marks</b><span>'+durationLabel(m)+' • Mock Test</span></button>';
+  return '<button class="test" onclick="startTest('+m+',\'chapter\')"><b>'+m+' Marks</b><span>'+durationLabel(m)+' • Mock Test</span></button>';
  }).join('');
  document.getElementById('chapterNotice').textContent=n+'টি মিল থাকা প্রশ্ন পাওয়া গেছে • '+currentExam+' → '+currentSubject+' → '+chapter;
 }
@@ -123,7 +123,7 @@ function renderNotifications(){
  if(count)count.textContent=items.length;
  if(!list)return;
  list.innerHTML=items.length?items.slice().reverse().map(function(n){
-  if(n._kind==='question')return '<button type="button" class="notice" style="width:100%;text-align:left;cursor:pointer" onclick=\\'openSingleQuestion('+JSON.stringify(n._id)+')\\'><div class="row"><b>'+safeLiveText(n.title||('Question '+(n.number||n.id||'')))+'</b><span class="chip">Question</span></div><p>'+safeLiveText(n.question||n.description||'প্রশ্নটি খুলতে চাপ দিন')+'</p><small>প্রশ্ন ও চারটি অপশন দেখতে চাপ দিন →</small></button>';
+  if(n._kind==='question')return '<button type="button" class="notice" style="width:100%;text-align:left;cursor:pointer" onclick=\'openSingleQuestion('+JSON.stringify(n._id)+')\'><div class="row"><b>'+safeLiveText(n.title||('Question '+(n.number||n.id||'')))+'</b><span class="chip">Question</span></div><p>'+safeLiveText(n.question||n.description||'প্রশ্নটি খুলতে চাপ দিন')+'</p><small>প্রশ্ন ও চারটি অপশন দেখতে চাপ দিন →</small></button>';
   return '<div class="notice"><div class="row"><b>'+safeLiveText(n.title||n.type||'New update')+'</b><span class="chip">'+safeLiveText(n.type||'Update')+'</span></div><p>'+safeLiveText(n.description||'New content added')+'</p></div>';
  }).join(''):'<div class="notice">এখনো কোনো নতুন প্রশ্ন নেই।</div>';
 }
@@ -136,7 +136,7 @@ function openSingleQuestion(id){
  document.getElementById('singleQuestionText').textContent=rrbSingleQuestion.question||'';
  document.getElementById('singleQuestionFeedback').textContent='একটি অপশন নির্বাচন করুন।';
  document.getElementById('singleQuestionOptions').innerHTML=['A','B','C','D'].map(function(k){
-  return '<button type="button" class="option" style="display:block;width:100%;text-align:left;margin:8px 0" onclick="answerSingleQuestion(\\''+k+'\\')"><b>'+k+'.</b> '+safeLiveText((rrbSingleQuestion.options||{})[k]||'')+'</button>';
+  return '<button type="button" class="option" style="display:block;width:100%;text-align:left;margin:8px 0" onclick="answerSingleQuestion(\''+k+'\')"><b>'+k+'.</b> '+safeLiveText((rrbSingleQuestion.options||{})[k]||'')+'</button>';
  }).join('');
 }
 function answerSingleQuestion(k){
