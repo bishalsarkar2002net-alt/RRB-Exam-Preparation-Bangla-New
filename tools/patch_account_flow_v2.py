@@ -242,8 +242,8 @@ script = r"""
   msg('Phone verified.');
  };
  window.rrbCreateAccount=function(){
-  var n=el('rrbAccountName').value.trim(),g=(el('rrbAccountGmail').value||'').replace(/[\\u200B-\\u200D\\uFEFF]/g,'').replace(/\\s+/g,'').toLowerCase(),p=el('rrbAccountPassword').value;
-  if(n.length<2||!/^[a-z0-9](?:[a-z0-9._%+\\-]*[a-z0-9])?@(?:gmail|googlemail)\\.com$/.test(g)||p.length<6){msg('সঠিক Gmail দিন (যেমন: example@gmail.com), নাম লিখুন এবং অন্তত ৬ অক্ষরের পাসওয়ার্ড দিন।');return;}
+  var n=el('rrbAccountName').value.trim(),g=(el('rrbAccountGmail').value||'').replace(/[\u200B-\u200D\uFEFF]/g,'').replace(/\s+/g,'').toLowerCase(),p=el('rrbAccountPassword').value;
+  if(n.length<2||!/^[a-z0-9](?:[a-z0-9._%+-]*[a-z0-9])?@(?:gmail|googlemail)\.com$/.test(g)||p.length<6){msg('সঠিক Gmail দিন (যেমন: example@gmail.com), নাম লিখুন এবং অন্তত ৬ অক্ষরের পাসওয়ার্ড দিন।');return;}
   el('rrbAccountGmail').value=g;
   msg('Creating secure account…');RRBAuth.createStudentAccount(n,verifiedPhone,g,p);
  };
