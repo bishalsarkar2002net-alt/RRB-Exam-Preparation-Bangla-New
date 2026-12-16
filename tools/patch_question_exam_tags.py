@@ -63,7 +63,7 @@ for q in bank:
 # Mark only the first ten PDF pages (Q1-Q122) as visually reviewed.
 # Remaining items stay explicitly unverified until their PDF pages are checked.
 for q in bank:
-    q["pyqVerified"] = int(q.get("id") or 0) <= 122 and int(q.get("id") or 0) != 17
+    q["pyqVerified"] = int(q.get("id") or 0) <= 122
 
 html = html[:start] + json.dumps(bank, ensure_ascii=False, separators=(",", ":")) + html[start + end:]
 path.write_text(html, encoding="utf-8")
