@@ -58,19 +58,20 @@ jobs:
               marker = "dependencies {"
               start = app_text.find(marker)
               if start < 0:
-                  raise SystemExit("app/build.gradle has no dependencies block")
-              i = start + len(marker)
-              depth = 1
-              while i < len(app_text) and depth:
-                  if app_text[i] == "{":
-                      depth += 1
-                  elif app_text[i] == "}":
-                      depth -= 1
-                  i += 1
-              if depth:
-                  raise SystemExit("Unclosed dependencies block")
-              addition = "\n    implementation platform('com.google.firebase:firebase-bom:34.7.0')\n    implementation 'com.google.firebase:firebase-auth'\n"
-              app_text = app_text[:i-1] + addition + app_text[i-1:]
+                  app_text += "\n\ndependencies {\n    implementation platform('com.google.firebase:firebase-bom:34.7.0')\n    implementation 'com.google.firebase:firebase-auth'\n}\n"
+              else:
+                  i = start + len(marker)
+                  depth = 1
+                  while i < len(app_text) and depth:
+                      if app_text[i] == "{":
+                          depth += 1
+                      elif app_text[i] == "}":
+                          depth -= 1
+                      i += 1
+                  if depth:
+                      raise SystemExit("Unclosed dependencies block")
+                  addition = "\n    implementation platform('com.google.firebase:firebase-bom:34.7.0')\n    implementation 'com.google.firebase:firebase-auth'\n"
+                  app_text = app_text[:i-1] + addition + app_text[i-1:]
           app.write_text(app_text)
           PY
       - name: Apply exam stage navigation
