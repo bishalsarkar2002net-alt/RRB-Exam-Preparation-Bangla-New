@@ -9,6 +9,36 @@ if "const questionBank = [" in s:
 if "let questionBank = [" not in s:
     raise SystemExit("Question bank declaration not found")
 
+# Preserve the original local bank and merge server entries by their stable IDs.
+s=s.replace("let liveSyncBusy=false;", "let liveSyncBusy=false;"+chr(10)+"let localQuestionBankSnapshot=null;", 1)
+apply_patch = """function applyLiveContent(data){
+ if(!data||!Array.isArray(data.questions)||!Array.isArray(data.currentAffairs))return false;
+ liveContentData={version:Number(data.version)||0,updatedAt:data.updatedAt||'',questions:data.questions,currentAffairs:data.currentAffairs,notifications:Array.isArray(data.notifications)?data.notifications:[]};
+ if(typeof questionBank!=='undefined'&&Array.isArray(questionBank)){
+  if(!localQuestionBankSnapshot)localQuestionBankSnapshot=questionBank.map(q=>({...q}));
+  questionBank=localQuestionBankSnapshot.map(q=>({...q}));
+  const add=(q,id,defaultFolders)=>{
+   if(!q||!q.question||!q.options||q.answer===undefined)return;
+   const folders=Array.isArray(q.folders)&&q.folders.length?q.folders:(q.exam?[q.exam]:defaultFolders);
+   const incomingId=q.id!==undefined&&q.id!==null?q.id:id;
+   const item={...q,id:incomingId,folders,exam:q.exam||folders[0]||'Online Questions',source:q.source||'Online Question Bank'};
+   const index=questionBank.findIndex(existing=>String(existing.id)===String(incomingId));
+   if(index>=0)questionBank[index]={...questionBank[index],...item,id:questionBank[index].id};
+   else questionBank.push(item);
+  };
+  data.questions.forEach((q,i)=>add(q,'live-'+String((data.version||'v')+'-'+i),[]));
+  data.currentAffairs.forEach((q,i)=>{if(q.options&&q.answer!==undefined)add(q,'ca-'+String(q.id||((q.date||'date')+'-'+i)),['Current Affairs']);});
+ }
+ setLiveStatus('New questions ready • '+data.questions.length+' online exam questions • '+data.currentAffairs.length+' current affairs • Version '+(data.version||1));
+ if(typeof renderNotifications==='function')renderNotifications();
+ return true;
+}"""
+a=s.find("function applyLiveContent(data){")
+b=s.find("async function syncLiveContent()",a)
+if a<0 or b<0:
+    raise SystemExit("Could not safely locate applyLiveContent() in the generated app")
+s=s[:a]+apply_patch+chr(10)+s[b:]
+
 # Replace the question-pool function as a whole. This prevents one subject's
 # questions from leaking into another subject or chapter's mock test.
 a = s.find("function getPool(){")
