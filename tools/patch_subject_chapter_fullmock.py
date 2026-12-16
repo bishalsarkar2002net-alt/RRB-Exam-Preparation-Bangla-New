@@ -146,7 +146,19 @@ function startTest(m,kind,minutesOverride){
   alert('এই নির্বাচিত টেস্টের জন্য '+m+'টি প্রশ্ন দরকার। বর্তমানে পাওয়া গেছে '+pool.length+'টি। প্রশ্ন যোগ হলে এই টেস্ট চালু হবে।');
   return;
  }
- testQuestions=[...pool].sort(()=>Math.random()-.5).slice(0,m);
+ // Fisher-Yates shuffle: every mock gets a fresh randomized question order.
+ const shuffled=[...pool];
+ for(let i=shuffled.length-1;i>0;i--){
+  const j=Math.floor(Math.random()*(i+1));
+  [shuffled[i],shuffled[j]]=[shuffled[j],shuffled[i]];
+ }
+ testQuestions=shuffled.slice(0,m);
+ // Prevent two consecutive tests in this app session from using the exact same sequence.
+ const orderKey=testQuestions.map(q=>String(q.id??q.question??'')).join('|');
+ if(window.__rrbLastTestOrder===orderKey && testQuestions.length>1){
+  testQuestions.push(testQuestions.shift());
+ }
+ window.__rrbLastTestOrder=testQuestions.map(q=>String(q.id??q.question??'')).join('|');
  answers={};questionIndex=0;currentTestMarks=m;
  remaining=(Number(minutesOverride)||({10:15,20:25,75:60,100:90,120:90,150:120}[m]||90))*60;
  hideAll();document.getElementById('testPage').classList.remove('hidden');
