@@ -7,7 +7,7 @@ start = html.index("const questionBank = ") + len("const questionBank = ")
 bank, end = json.JSONDecoder().raw_decode(html[start:])
 
 # Page 2 transcription from the rendered source PDF.
-# Q17 is deliberately excluded pending a sharper crop verification.
+
 verified = {
 13: ("অবতল দর্পণের প্রধান ফোকাস দিয়ে যাওয়া কিন্তু প্রধান অক্ষের সমান্তরাল নয় এমন একটি রশ্মি প্রতিফলনের পর:", {
 "A":"প্রধান অক্ষের সমান্তরালে নির্গত হবে",
@@ -20,6 +20,8 @@ verified = {
 "A":"উত্তল দর্পণ","B":"সমতল দর্পণ","C":"অবতল দর্পণ","D":"সমতল-উত্তল দর্পণ"}),
 16: ("একটি প্রিজমের মধ্য দিয়ে যাওয়ার সময় পর্দায় প্রাপ্ত সাদা আলোর উপাদান রঙগুলির সঠিক ক্রম নিচের কোনটি? [RRB Level 01 Stage I 05/02/2026 9:00 AM - 10:30 AM]", {
 "A":"ROYGBIV","B":"BYVROIG","C":"VIBGYOR","D":"GYORVIB"}),
+17: ("নিচের কোন নীতিটি সৌর বিদ্যুৎ ব্যবস্থার সঙ্গে সম্পর্কিত? [RRB NTPC CBT-1 : 13 Jan 2021 Shift 1]", {
+"A":"সালোকসংশ্লেষ প্রভাব","B":"ফটোকাইনেটিক প্রভাব","C":"ফটোভোল্টাইক প্রভাব","D":"ফটোইলেকট্রিক প্রভাব"}),
 18: ("একটি উত্তল দর্পণ অত্যন্ত ক্ষুদ্র, বিন্দু-আকৃতির অসদ বিম্ব তৈরি করে, তাহলে প্রতিবিম্বের অবস্থান হলো: [RRB Technician Grade III : 27 Dec, 2024 Shift 2]", {
 "A":"দর্পণের সামনে বক্রতা কেন্দ্র C-তে",
 "B":"দর্পণের পিছনে ফোকাস F-এ",
@@ -48,7 +50,9 @@ updated = 0
 for item in bank:
     if item.get("id") in verified:
         item["question"], item["options"] = verified[item["id"]]
+        if item["id"] == 17:
+            item["pyqVerified"] = True
         updated += 1
 html = html[:start] + json.dumps(bank, ensure_ascii=False, separators=(",", ":")) + html[start + end:]
 path.write_text(html, encoding="utf-8")
-print(f"Page 2: updated {updated} verified questions; Q17 remains for sharper visual verification; Q25 continues on next page.")
+print(f"Page 2: updated {updated} visually verified questions; Q25 continues on next page.")
