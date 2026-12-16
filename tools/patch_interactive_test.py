@@ -67,6 +67,8 @@ if 'id="singleQuestionPage"' not in s:
 
 interaction = r"""
 let rrbQuestionStatus={};
+const rrbOriginalStartTest=startTest;
+startTest=function(){rrbQuestionStatus={};return rrbOriginalStartTest.apply(this,arguments);};
 let rrbSingleQuestion=null;
 let rrbSingleAnswered=false;
 let rrbOriginalRenderQuestion=renderQuestion;
@@ -78,7 +80,7 @@ renderQuestion=function(){
 };
 function renderQuestionPalette(){
  var el=document.getElementById('questionPalette');if(!el||!testQuestions.length)return;
- var attempted=testQuestions.filter(function(q){return !!answers[q.id];}).length;
+ var attempted=testQuestions.filter(function(q){return (rrbQuestionStatus[q.id]||'unattempted')==='attempted';}).length;
  var marked=testQuestions.filter(function(q){return String(rrbQuestionStatus[q.id]||'').indexOf('marked')===0;}).length;
  var skipped=testQuestions.length-attempted-marked;
  el.innerHTML='<div style="grid-column:1/-1;font-size:12px;margin-bottom:4px">Attempted: '+attempted+' • Marked: '+marked+' • Unattempted: '+skipped+'</div>'+
