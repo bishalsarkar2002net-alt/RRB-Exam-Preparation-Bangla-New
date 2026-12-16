@@ -1,26 +1,25 @@
 from pathlib import Path
+import json
 import re
 
 p = Path("app/src/main/assets/index.html")
 s = p.read_text(encoding="utf-8")
 
-# The Light PYQ chapter is now online-only. Keep live/cache entries; remove
-# the old imported copy from the APK so content can be maintained remotely.
-if "let questionBank = [" not in s:
+# Remove the imported Light PYQ bank from the APK asset itself.
+# Verified and corrected questions are served by data/live_content.json.
+decl = "let questionBank = "
+pos = s.find(decl)
+if pos < 0:
     raise SystemExit("Expected mutable questionBank after online-sync patch")
-s += ""
-remove_local = """
-// RRB_ONLINE_ONLY_LIGHT_CHAPTER
-questionBank = questionBank.filter(q => {
-  const id = String(q.id || '');
-  const isLive = id.startsWith('live-') || id.startsWith('ca-');
-  return isLive || !(String(q.subject || '') === 'Physics' && String(q.chapter || '') === 'Light');
-});
-if (typeof chapterBank !== 'undefined' && chapterBank.Physics) chapterBank.Physics = [];
-"""
-if "RRB_ONLINE_ONLY_LIGHT_CHAPTER" not in s:
-    s = s.replace("</script>", remove_local + "\n</script>", 1)
+array_start = pos + len(decl)
+bank, array_end = json.JSONDecoder().raw_decode(s[array_start:])
+if not isinstance(bank, list):
+    raise SystemExit("questionBank is not a JSON array")
+s = s[:array_start] + "[]" + s[array_start + array_end:]
 
+# Light chapters are discovered only from the online question bank.
+s = s.replace("const chapterBank={'Physics':['Light'],", "const chapterBank={'Physics':[],")
+s = s.replace('const chapterBank={"Physics":["Light"],', 'const chapterBank={"Physics":[],')
 # Remove the old in-APK Light import notice; the online Question Bank owns it now.
 s = re.sub(r'<div class="notice">Question bank imported:.*?</div>', '', s, count=1, flags=re.S)
 s = s.replace("Question bank imported: Science → Physics → Light.", "")
@@ -200,5 +199,9 @@ s=s.replace("const chapterBank={'Physics':['Light'],", "const chapterBank={'Phys
 s=s.replace("const chapterBank={\"Physics\":[\"Light\"],", "const chapterBank={\"Physics\":[],")
 s=s.replace("renderExams();", "renderExams();\nupdateStudentGreeting();", 1) if "function updateStudentGreeting()" in s else s
 
+# The source PDF is not used by the app at runtime; keep it out of the APK.
+pdf = Path("app/src/main/assets/SOURCE_PDF.pdf")
+if pdf.exists():
+    pdf.unlink()
 p.write_text(s, encoding="utf-8")
 print("Added direct Exam → Subject → Chapter → 10/20/75/100/120 tests and separate syllabus-based Full Mock folder; moved Physics/Light out of APK.")
