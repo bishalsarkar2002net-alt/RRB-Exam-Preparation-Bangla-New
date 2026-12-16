@@ -55,6 +55,10 @@ bridge = r'''
 
         @JavascriptInterface
         public void sendOtp(String phone) {
+            // JavaScriptInterface methods run on a WebView worker thread.
+            // Firebase PhoneAuth must be initiated on the Android UI thread.
+            runOnUiThread(() -> {
+              try {
             String normalized = phone == null ? "" : phone.trim().replace(" ", "").replace("-", "");
             if (normalized.matches("^[6-9][0-9]{9}$")) normalized = "+91" + normalized;
             if (!normalized.matches("^\\+[1-9][0-9]{7,14}$")) {
@@ -86,16 +90,28 @@ bridge = r'''
                 })
                 .build();
             PhoneAuthProvider.verifyPhoneNumber(options);
+              } catch (Exception e) {
+                  String message = e.getLocalizedMessage() == null ? "Could not start OTP verification." : e.getLocalizedMessage();
+                  callJs("window.rrbOtpError(" + JSONObject.quote(message) + ");");
+              }
+            });
         }
 
         @JavascriptInterface
         public void verifyOtp(String code) {
+            runOnUiThread(() -> {
+              try {
             if (verificationId == null || code == null || !code.trim().matches("[0-9]{6}")) {
                 callJs("window.rrbOtpError('Enter the 6-digit OTP sent to your phone.');");
                 return;
             }
             PhoneAuthCredential credential = PhoneAuthProvider.getCredential(verificationId, code.trim());
             signInWithPhoneCredential(credential);
+              } catch (Exception e) {
+                  String message = e.getLocalizedMessage() == null ? "Could not verify OTP." : e.getLocalizedMessage();
+                  callJs("window.rrbOtpError(" + JSONObject.quote(message) + ");");
+              }
+            });
         }
 
         private void signInWithPhoneCredential(PhoneAuthCredential credential) {
@@ -115,6 +131,8 @@ bridge = r'''
 
         @JavascriptInterface
         public void saveProfile(String name) {
+            runOnUiThread(() -> {
+              try {
             FirebaseUser user = firebaseAuth.getCurrentUser();
             String cleanName = name == null ? "" : name.trim();
             if (user == null || cleanName.length() < 2) {
@@ -132,12 +150,19 @@ bridge = r'''
                     callJs("window.rrbOtpError(" + JSONObject.quote(message == null ? "Could not save profile." : message) + ");");
                 }
             });
+              } catch (Exception e) {
+                  String message = e.getLocalizedMessage() == null ? "Could not save profile." : e.getLocalizedMessage();
+                  callJs("window.rrbOtpError(" + JSONObject.quote(message) + ");");
+              }
+            });
         }
 
         @JavascriptInterface
         public void logout() {
-            firebaseAuth.signOut();
-            callJs("window.rrbLoggedOut();");
+            runOnUiThread(() -> {
+                firebaseAuth.signOut();
+                callJs("window.rrbLoggedOut();");
+            });
         }
     }
 '''
