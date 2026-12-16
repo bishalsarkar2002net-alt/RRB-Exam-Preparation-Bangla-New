@@ -12,17 +12,17 @@ on:
 jobs:
   notify-students:
     runs-on: ubuntu-latest
+    env:
+      FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
     steps:
       - name: Check Firebase sender credential
-        env:
-          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
         run: |
           if [ -z "$FIREBASE_SERVICE_ACCOUNT" ]; then
             echo "FIREBASE_SERVICE_ACCOUNT repository secret is not configured; no push was sent." >> "$GITHUB_STEP_SUMMARY"
             exit 0
           fi
       - name: Authenticate with Firebase
-        if: ${{ secrets.FIREBASE_SERVICE_ACCOUNT != '' }}
+        if: env.FIREBASE_SERVICE_ACCOUNT != ''
         id: auth
         uses: google-github-actions/auth@v2
         with:
