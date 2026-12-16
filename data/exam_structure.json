@@ -47,23 +47,18 @@
       "DV",
       "Medical"
     ],
-    "rpfConstable": [
-      "CBT",
-      "PET",
-      "PMT",
-      "DV"
-    ],
-    "rpfSI": [
-      "CBT",
-      "PET",
-      "PMT",
-      "DV"
-    ],
     "groupD": [
       "CBT",
       "PET",
       "DV",
       "Medical"
+    ],
+    "rpf": [
+      "Constable CBT",
+      "Sub-Inspector CBT",
+      "PET",
+      "PMT",
+      "DV"
     ]
   },
   "policy": [
