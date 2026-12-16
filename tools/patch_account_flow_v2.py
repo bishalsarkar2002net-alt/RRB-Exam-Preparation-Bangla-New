@@ -148,7 +148,19 @@ if "firebase-firestore" not in g:
 # Replace the previous OTP-only account gate with the requested home-first account UI.
 html = Path("app/src/main/assets/index.html")
 s = html.read_text(encoding="utf-8")
-s = re.sub(r'<div id="rrbAuthGate">.*?</div>\s*</div>\s*</div>', '', s, count=1, flags=re.S) if 'id="rrbAuthGate"' in s else s
+if 'id="rrbAuthGate"' in s:
+    start = s.find('<div id="rrbAuthGate">')
+    depth = 0
+    end = start
+    for match in re.finditer(r'<div\\b|</div>', s[start:]):
+        token = match.group(0)
+        depth += 1 if token.startswith('<div') else -1
+        if depth == 0:
+            end = start + match.end()
+            break
+    if end <= start:
+        raise SystemExit("Could not safely remove previous auth overlay")
+    s = s[:start] + s[end:]
 # Remove the old auth script; keep the native RRBAuth bridge.
 s = re.sub(r'<script id="rrb-firebase-auth-script">.*?</script>', '', s, count=1, flags=re.S)
 if 'id="rrbAccountAccessBar"' not in s:
