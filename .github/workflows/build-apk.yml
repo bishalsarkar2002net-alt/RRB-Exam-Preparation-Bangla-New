@@ -88,6 +88,8 @@ jobs:
           python3 tools/patch_interactive_test.py
       - name: Build APK
         run: gradle assembleDebug
+      - name: Print APK signing fingerprints
+        run: gradle :app:signingReport
       - uses: actions/upload-artifact@v4
         with:
           name: RRB-Exam-Preparation-APK
