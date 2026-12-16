@@ -78,7 +78,9 @@ script = r"""
   var mode=window.__rrbAuthMode||'signup';
   if(mode==='forgot'){var f=byId('rrbAccountForgotStep');if(f)f.style.display='block';}
   else {var a=byId('rrbAccountPhoneStep'),b=byId('rrbAccountOtpStep');if(a)a.style.display='none';if(b)b.style.display='block';}
-  var old=byId('rrbOtpCountdown');if(!old){old=document.createElement('p');old.id='rrbOtpCountdown';byId('rrbAccountOtpStep').appendChild(old);}
+  var target=(mode==='forgot'||mode==='forgot-verified')?byId('rrbAccountForgotStep'):byId('rrbAccountOtpStep');
+  var old=byId('rrbOtpCountdown');if(!old){old=document.createElement('p');old.id='rrbOtpCountdown';target.appendChild(old);}else if(old.parentNode!==target){old.parentNode.removeChild(old);target.appendChild(old);}
+  var prior=byId('rrbResendOtp');if(prior)prior.remove();
   seconds=60;clearInterval(countdown);
   function tick(){old.textContent=seconds>0?'Resend OTP available in '+seconds+'s':'OTP না এলে Resend OTP চাপুন।';if(seconds<=0){clearInterval(countdown);if(!byId('rrbResendOtp')){var btn=document.createElement('button');btn.id='rrbResendOtp';btn.type='button';btn.className='primary';btn.textContent='Resend OTP';btn.onclick=function(){btn.disabled=true;setMsg('আবার OTP পাঠানো হচ্ছে…');try{RRBAuth.resendOtp(verifiedPhone);}catch(e){setMsg('Resend সুবিধা এখনও সক্রিয় নয়।');btn.disabled=false;}};old.after(btn);}}seconds--;}
   tick();countdown=setInterval(tick,1000);setMsg('OTP পাঠানো হয়েছে। ৬ সংখ্যার OTP লিখুন।');
