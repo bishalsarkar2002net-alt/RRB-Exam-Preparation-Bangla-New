@@ -135,6 +135,7 @@ function getPool(){
  });
 }
 function startTest(m,kind,minutesOverride){
+ if(typeof window.requireStudentAccount==='function'&&!window.requireStudentAccount())return;
  if(kind==='full'){currentSubject='';currentChapter='';}
  const pool=getPool();
  if(pool.length<m){
