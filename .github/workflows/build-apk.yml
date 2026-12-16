@@ -86,6 +86,7 @@ jobs:
           python3 tools/patch_verified_bengali.py
           python3 tools/patch_verified_bengali_page02.py
           python3 tools/patch_verified_bengali_pages03_04.py
+          python3 tools/patch_verified_bengali_pages05_06.py
           python3 tools/patch_live_question_sync.py
           python3 tools/patch_subject_chapter_fullmock.py
           python3 tools/patch_interactive_test.py
