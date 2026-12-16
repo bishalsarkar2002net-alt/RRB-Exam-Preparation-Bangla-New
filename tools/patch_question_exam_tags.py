@@ -60,6 +60,11 @@ for q in bank:
         elif re.search(r"CBT\s*[- ]?(?:I|1)\b|Tier\s*I\b", exam, re.I):
             q["stage"] = "CBT-1"
 
+# Mark only the first ten PDF pages (Q1-Q122) as visually reviewed.
+# Remaining items stay explicitly unverified until their PDF pages are checked.
+for q in bank:
+    q["pyqVerified"] = int(q.get("id") or 0) <= 122
+
 html = html[:start] + json.dumps(bank, ensure_ascii=False, separators=(",", ":")) + html[start + end:]
 path.write_text(html, encoding="utf-8")
 print(f"Assigned {assigned} explicitly tagged RRB JE questions to JE; cleaned {cleaned_options} answer-key artifacts from options; stage tags normalized; ambiguous source labels remain unassigned.")
