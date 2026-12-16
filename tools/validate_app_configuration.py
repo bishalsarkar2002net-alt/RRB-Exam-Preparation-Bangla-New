@@ -19,7 +19,7 @@ checks = {
     "Firebase account creation bridge": "public void createStudentAccount(" in java,
     "Firebase logout bridge": "public void logout()" in java,
     "local-only notification expiry": "const TTL=30*60*1000" in html,
-    "single RPF folder": " 'RPF':[" in html,
+    "single RPF folder": re.search(r"\\[\\s*['\"]RPF['\"]\\s*,", html) is not None,
     "mock-test account gate": "if(typeof window.requireStudentAccount==='function'&&!window.requireStudentAccount())return;" in html,
     "result explanation support": "Explanation:</b>" in html,
     "dark/light theme": "rrb-theme-script" in html,
