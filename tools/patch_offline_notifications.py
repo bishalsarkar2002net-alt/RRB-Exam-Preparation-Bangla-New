@@ -59,8 +59,10 @@ script = r"""
     const affairs=Array.isArray(data.currentAffairs)?data.currentAffairs:[];
     const alerts=items.slice().reverse().map(x=>'<div class="notice" style="margin-bottom:10px"><b>'+escapeHtml(x.title)+'</b><p>'+escapeHtml(x.body)+'</p><small>৩০ মিনিট পর স্বয়ংক্রিয়ভাবে মুছে যাবে</small></div>');
     const updates=existing.slice().reverse().map(n=>'<div class="notice"><b>'+escapeHtml(n.title||'Update')+'</b><p>'+escapeHtml(n.description||'New content added')+'</p></div>');
-    const questionCards=questions.slice().reverse().slice(0,50).map(q=>'<div class="notice"><b>'+escapeHtml(q.exam||q.title||'নতুন প্রশ্ন')+'</b><p>'+escapeHtml(q.question||q.title||'প্রশ্নের বিবরণ নেই')+'</p><small>প্রশ্ন ব্যাংক • '+escapeHtml(q.subject||q.topic||'Exam Question')+'</small></div>');
-    const affairCards=affairs.slice().reverse().slice(0,20).map(q=>'<div class="notice"><b>'+escapeHtml(q.topic||q.title||'Current Affairs')+'</b><p>'+escapeHtml(q.question||q.content||q.title||'')+'</p><small>'+escapeHtml(q.date||'Current Affairs')+'</small></div>');
+    // Never reveal question text/options in the public notification list.
+    // Opening a question goes through the Firebase student-account gate.
+    const questionCards=questions.slice().reverse().slice(0,50).map((q,i)=>'<button type="button" class="notice" style="width:100%;text-align:left" onclick="openSingleQuestion('+JSON.stringify(String(q.id===undefined?i:q.id))+')"><b>💥🔥 NEW QUESTIONS ADDED!</b><p>নতুন প্রশ্ন যোগ হয়েছে। প্রশ্নটি দেখতে Login / Create Account করুন।</p><small>'+escapeHtml(q.exam||q.subject||'Exam Question')+' • Tap to view</small></button>');
+    const affairCards=affairs.slice().reverse().slice(0,20).map(q=>'<div class="notice"><b>'+escapeHtml(q.topic||q.title||'Current Affairs')+'</b><p>নতুন Current Affairs আপডেট যোগ হয়েছে।</p><small>'+escapeHtml(q.date||'Current Affairs')+'</small></div>');
     const all=alerts.concat(updates,questionCards,affairCards);
     if(!all.length){list.innerHTML='<div class="notice">এখনো কোনো নতুন আপডেট নেই। নতুন প্রশ্ন দেখতে ইন্টারনেট সংযোগ দিয়ে অ্যাপ খুলুন।</div>';return;}
     list.innerHTML=all.join('');
