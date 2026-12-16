@@ -30,6 +30,15 @@ for q in bank:
         errors.append(f"Q{qid}: invalid answer key")
     if not str(q.get("exam", "")).strip():
         errors.append(f"Q{qid}: missing exam tag")
+    folders = q.get("folders") or []
+    if folders and not q.get("stage"):
+        errors.append(f"Q{qid}: exam stage missing")
+    if q.get("stage") == "CBT-2 Part B" and "ALP" not in folders:
+        errors.append(f"Q{qid}: CBT-2 Part B content must be ALP-only")
+    if "ITI Trade" in str(q.get("subject", "")) and (folders != ["ALP"] or q.get("stage") != "CBT-2 Part B"):
+        errors.append(f"Q{qid}: ITI Trade must be ALP CBT-2 Part B only")
+    if "Technician" in folders and q.get("stage") == "CBT-2 Part B":
+        errors.append(f"Q{qid}: ITI trade content leaked into Technician")
     for key, value in (options or {}).items():
         if "Ans." in str(value) or "©" in str(value):
             errors.append(f"Q{qid}: answer-key artifact remains in option {key}")
