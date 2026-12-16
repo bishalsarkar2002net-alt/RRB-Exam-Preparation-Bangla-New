@@ -12,6 +12,18 @@ html[data-rrb-theme="dark"] body * { box-sizing:border-box; }
 html[data-rrb-theme="dark"] .tabbar button,
 html[data-rrb-theme="dark"] nav button { color:#f8fafc!important; background:transparent!important; border:0!important; box-shadow:none!important; }
 html[data-rrb-theme="dark"] .chip { background:#263750!important;color:#f1f5f9!important;border:1px solid #52647e!important; }
+html[data-rrb-theme="dark"] .subject,
+html[data-rrb-theme="dark"] .subject b,
+html[data-rrb-theme="dark"] .subject small,
+html[data-rrb-theme="dark"] .test,
+html[data-rrb-theme="dark"] .test b,
+html[data-rrb-theme="dark"] .test span,
+html[data-rrb-theme="dark"] #subjectGrid button,
+html[data-rrb-theme="dark"] #subjectGrid button *,
+html[data-rrb-theme="dark"] #fullTests button,
+html[data-rrb-theme="dark"] #fullTests button * {
+ color:#ffffff!important;
+}
 html[data-rrb-theme="dark"] .subject,html[data-rrb-theme="dark"] .test,
 html[data-rrb-theme="dark"] .notice,html[data-rrb-theme="dark"] .card,
 html[data-rrb-theme="dark"] .panel,html[data-rrb-theme="dark"] .qbox,
