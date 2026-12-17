@@ -16,17 +16,17 @@ cleaned_options = 0
 for q in bank:
     exam = str(q.get("exam") or "").strip()
     for key, value in list((q.get("options") or {}).items()):
-        cleaned = re.sub(r"\\s*Ans\\.\\s*©?\\s*$", "", str(value)).strip()
+        cleaned = re.sub(r"\s*Ans\.\s*©?\s*$", "", str(value)).strip()
         if cleaned != value:
             q["options"][key] = cleaned
             cleaned_options += 1
     if q.get("folders"):
         continue
-    if re.search(r"\\bRRB\\s+JE\\b", exam, re.I):
+    if re.search(r"\bRRB\s+JE\b", exam, re.I):
         q["folders"] = ["JE"]
         q["subject"] = q.get("subject") or "Physics"
         q["chapter"] = q.get("chapter") or "Light"
-        q["stage"] = "CBT-2" if re.search(r"CBT\\s*[- ]?II|CBT\\s*[- ]?2", exam, re.I) else "CBT-1"
+        q["stage"] = "CBT-2" if re.search(r"CBT\s*[- ]?II|CBT\s*[- ]?2", exam, re.I) else "CBT-1"
         assigned += 1
 
 # Apply the user's confirmed source tags to the eight disputed records.
@@ -59,27 +59,27 @@ for q in bank:
     if int(q.get("id") or 0) in confirmed:
         continue
     if "ALP" in folders:
-        if re.search(r"Electronics\\s+Mechanic", exam, re.I):
+        if re.search(r"Electronics\s+Mechanic", exam, re.I):
             q["stage"] = "CBT-2 Part B"
             q["subject"] = "ITI Trade (ALP CBT-2 Part B)"
             q["chapter"] = "Electronics Mechanic"
-        elif re.search(r"CBT\\s*[- ]?(?:I|1)\\b", exam, re.I):
+        elif re.search(r"CBT\s*[- ]?(?:I|1)\b", exam, re.I):
             q["stage"] = "CBT-1"
     elif "Technician" in folders:
-        if re.search(r"Grade\\s*I\\b", exam, re.I):
+        if re.search(r"Grade\s*I\b", exam, re.I):
             q["stage"] = "Grade I Signal CBT"
-        elif re.search(r"Grade\\s*III\\b", exam, re.I):
+        elif re.search(r"Grade\s*III\b", exam, re.I):
             q["stage"] = "Grade III CBT"
     elif "Group D" in folders:
         q["stage"] = "CBT"
     elif "RPF" in folders:
         q["stage"] = "CBT"
     elif "JE" in folders:
-        q["stage"] = "CBT-2" if re.search(r"CBT\\s*[- ]?(?:II|2)\\b", exam, re.I) else "CBT-1"
+        q["stage"] = "CBT-2" if re.search(r"CBT\s*[- ]?(?:II|2)\b", exam, re.I) else "CBT-1"
     elif "NTPC G" in folders or "NTPC UG" in folders:
-        if re.search(r"CBT\\s*[- ]?(?:II|2)\\b", exam, re.I):
+        if re.search(r"CBT\s*[- ]?(?:II|2)\b", exam, re.I):
             q["stage"] = "CBT-2"
-        elif re.search(r"CBT\\s*[- ]?(?:I|1)\\b|Tier\\s*I\\b", exam, re.I):
+        elif re.search(r"CBT\s*[- ]?(?:I|1)\b|Tier\s*I\b", exam, re.I):
             q["stage"] = "CBT-1"
 
 # Mark only the first ten PDF pages (Q1-Q122) as visually reviewed.
