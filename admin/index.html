@@ -46,7 +46,7 @@ button.secondary{background:#edf3fc;color:#174b91;border:1px solid #d5e0ef}butto
 <label id="newExamLabel" class="hidden">New Exam Name</label><input id="newExamName" class="hidden" placeholder="Enter new exam name">
 <label id="subjectLabel">Subject Name</label><input id="folderSubject" placeholder="Enter subject name">
 <label id="chapterLabel" class="hidden">Chapter Name</label><input id="folderChapter" class="hidden" placeholder="Enter chapter name">
-<label id="chapterParentLabel" class="hidden">Chapter Parent</label><select id="chapterParent" class="hidden"><option value="subject">Subject</option><option value="fullMock">Full Mock Test</option></select>
+<label id="chapterParentLabel" class="hidden">Chapter Parent</label><select id="chapterParent" class="hidden" onchange="folderParentChanged()"><option value="subject">Subject</option><option value="fullMock">Full Mock Test</option></select>
 <input type="hidden" id="editingFolderId">
 <button id="saveFolderButton" onclick="saveFolder()">Create Folder</button> <button class="secondary" onclick="resetFolderForm()">Clear</button>
 <div id="folderStatus" class="status"></div>
@@ -115,9 +115,13 @@ window.folderTypeChanged=function(){
  $('subjectLabel').classList.toggle('hidden',examMode);$('folderSubject').classList.toggle('hidden',examMode);
  $('chapterLabel').classList.toggle('hidden',!chapterMode);$('folderChapter').classList.toggle('hidden',!chapterMode);
  $('chapterParentLabel').classList.toggle('hidden',!chapterMode);$('chapterParent').classList.toggle('hidden',!chapterMode);
- if(t==='fullMock'){$('folderSubject').value='Full Mock Test';$('folderSubject').disabled=true;}else{$('folderSubject').disabled=false;if(t==='exam')$('folderSubject').value='';}
+ $('folderSubject').disabled=false;
+ if(t==='fullMock'){$('subjectLabel').textContent='Full Mock Test Name';$('folderSubject').placeholder='e.g. Full Mock Test - Set 1';}
+ else if(t==='chapter'&&$('chapterParent').value==='fullMock'){$('subjectLabel').textContent='Full Mock Test Name';$('folderSubject').placeholder='Select or enter Full Mock Test name';}
+ else{$('subjectLabel').textContent='Subject Name';$('folderSubject').placeholder='Enter subject name';if(t==='exam')$('folderSubject').value='';}
 };
 folderTypeChanged();
+window.folderParentChanged=function(){folderTypeChanged()};
 window.resetFolderForm=function(){
  $('editingFolderId').value='';$('folderType').value='exam';$('newExamName').value='';$('folderSubject').value='';$('folderChapter').value='';$('folderExam').selectedIndex=0;$('chapterParent').value='subject';$('saveFolderButton').textContent='Create Folder';folderTypeChanged();
 };
@@ -145,7 +149,7 @@ async function commitBatchOps(ops){
 window.saveFolder=async function(){
  const type=$('folderType').value,oldId=$('editingFolderId').value;
  const exam=type==='exam'?$('newExamName').value.trim():$('folderExam').value;
- const subject=type==='exam'?'':type==='fullMock'?'Full Mock Test':$('folderSubject').value.trim();
+ const subject=type==='exam'?'':$('folderSubject').value.trim();
  const chapter=type==='chapter'?$('folderChapter').value.trim():'';
  const parentType=type==='chapter'?$('chapterParent').value:'';
  if(!exam||(type!=='exam'&&!subject)||(type==='chapter'&&!chapter)){status('folderStatus','সব প্রয়োজনীয় ফোল্ডারের নাম পূরণ করুন।');return;}
@@ -179,7 +183,9 @@ window.saveFolder=async function(){
 async function loadFolders(){
  $('folderList').innerHTML='<p class="muted">Loading folders…</p>';
  try{
-  const snap=await getDocs(collection(db,'questionFolders')),folders=snap.docs.map(d=>normalizedFolder({id:d.id,...d.data()}));
+  const snap=await getDocs(collection(db,'questionFolders'));let folders=snap.docs.map(d=>normalizedFolder({id:d.id,...d.data()}));
+  const knownExams=[...new Set(folders.map(f=>f.exam).filter(Boolean))];
+  for(const ex of knownExams){if(!folders.some(f=>f.type==='exam'&&f.exam===ex)){const id=folderId('exam',ex),node={id,type:'exam',exam:ex,subject:'',chapter:'',updatedBy:auth.currentUser.email,updatedAt:serverTimestamp()};await setDoc(doc(db,'questionFolders',id),node,{merge:true});folders.push(node);}}
   folders.sort((a,b)=>(a.exam||'').localeCompare(b.exam||'')||(a.subject||'').localeCompare(b.subject||'')||(a.chapter||'').localeCompare(b.chapter||''));
   const exams=[...new Set([...EXAMS,...folders.map(f=>f.exam).filter(Boolean)])];
   $('folderExam').innerHTML=exams.map(ex=>'<option value="'+esc(ex)+'">'+esc(ex)+'</option>').join('');
@@ -190,7 +196,7 @@ async function loadFolders(){
    const nodeButtons=f=>'<button class="secondary" onclick="editFolder(\\''+encodeURIComponent(f.id)+'\\')">Edit</button><button class="danger" onclick="deleteFolder(\\''+encodeURIComponent(f.id)+'\\')">Delete</button>';
    return '<div class="item"><b>📁 '+esc(ex)+'</b> '+(examNode?nodeButtons(examNode):'<span class="muted">Legacy exam</span>')+
     subjects.map(s=>{const sf=folders.find(f=>f.exam===ex&&f.type==='subject'&&f.subject===s),chs=folders.filter(f=>f.exam===ex&&f.type==='chapter'&&f.subject===s&&f.parentType!=='fullMock');return '<div class="path">📂 '+esc(s)+' '+(sf?nodeButtons(sf):'')+chs.map(c=>'<div class="path">📄 '+esc(c.chapter)+' '+nodeButtons(c)+'</div>').join('')+'</div>'}).join('')+
-    mocks.map(m=>{const chs=folders.filter(f=>f.exam===ex&&f.type==='chapter'&&f.parentType==='fullMock');return '<div class="path">📝 Full Mock Test '+nodeButtons(m)+chs.map(c=>'<div class="path">📄 '+esc(c.chapter)+' '+nodeButtons(c)+'</div>').join('')+'</div>'}).join('')+'</div>';
+    mocks.map(m=>{const chs=folders.filter(f=>f.exam===ex&&f.type==='chapter'&&f.parentType==='fullMock');return '<div class="path">📝 '+esc(m.subject)+' '+nodeButtons(m)+chs.map(c=>'<div class="path">📄 '+esc(c.chapter)+' '+nodeButtons(c)+'</div>').join('')+'</div>'}).join('')+'</div>';
   }).join('')||'<p class="muted">No saved folders yet.</p>';
  }catch(e){$('folderList').innerHTML='<p class="muted">Folder loading failed: '+esc(e.code||'unknown')+' — '+esc(e.message||e)+'</p>';throw e;}
 }
