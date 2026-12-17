@@ -54,7 +54,7 @@ function selectChapter(chapter){
  }
  tests.innerHTML='<button class="test" onclick="startPracticeMode()"><b>Practice Mode</b><span>No Timer • No Marks • One question at a time</span></button>'+
   [10,20,75,100,120].map(function(m){
-   return '<button class="test" onclick="startTest('+m+',\\'chapter\\')"><b>'+m+' Marks</b><span>'+durationLabel(m)+' • Mock Test</span></button>';
+   return '<button class="test" onclick="startTest('+m+',\'chapter\')"><b>'+m+' Marks</b><span>'+durationLabel(m)+' • Mock Test</span></button>';
   }).join('');
  document.getElementById('chapterNotice').textContent=n+'টি মিল থাকা প্রশ্ন পাওয়া গেছে • '+currentExam+' → '+currentSubject+' → '+chapter+'। Practice Mode-এ টাইমার বা মার্কস নেই।';
 }
