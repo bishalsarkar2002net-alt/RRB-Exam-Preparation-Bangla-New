@@ -72,7 +72,13 @@ native_methods = r"""
                     return;
                 }
                 if (!u.isEmailVerified()) {
-                    callJs("window.onQuestionAdminState({owner:false,admin:false,verified:false,email:" + JSONObject.quote(email) + "});");
+                    if ("bishalsarkar2002.net@gmail.com".equals(email)) {
+                        callJs("window.onQuestionAdminState({owner:false,admin:false,invited:false,verified:false,email:" + JSONObject.quote(email) + "});");
+                    } else {
+                        firestore.collection("admins").document(email).get()
+                            .addOnSuccessListener(doc -> callJs("window.onQuestionAdminState({owner:false,admin:false,invited:" + doc.exists() + ",verified:false,email:" + JSONObject.quote(email) + "});"))
+                            .addOnFailureListener(e -> callJs("window.onQuestionAdminState({owner:false,admin:false,invited:false,verified:false,email:" + JSONObject.quote(email) + "});"));
+                    }
                     return;
                 }
                 if (isOwnerAccount()) {
@@ -422,13 +428,13 @@ admin_js = r"""
  window.onQuestionAdminState=function(v){
   role=v||{owner:false,admin:false};
   const notice=$('rrbAdminVerificationNotice');
-  if(notice){notice.style.display=(role.email&&!role.verified)?'block':'none';}
+  if(notice){notice.style.display=((role.email==='bishalsarkar2002.net@gmail.com'||role.invited)&&!role.verified)?'block':'none';}
   $('rrbQuestionAdminHomeButton').style.display=role.admin?'block':'none';
   $('admManageAdminsTab').style.display=role.owner?'block':'none';
   $('admRoleLabel').textContent=role.owner?'Super Admin':(role.admin?'Question Admin':'');
   if(role.admin){native().loadQuestionBank();native().loadQuestionFolders();if(role.owner)native().listQuestionAdmins();}
  };
- window.onQuestionAdminVerificationSent=function(m){const n=$('rrbAdminVerificationNotice');if(n){n.style.display='block';n.textContent=m||'Verification email sent. Check Gmail.';}};
+ window.onQuestionAdminVerificationSent=function(m){const n=$('rrbAdminVerificationNotice');if(n){n.style.display='block';n.innerHTML=esc(m||'Verification email sent. Check Gmail.')+' <button class="adm-btn" onclick="adminRefreshVerification()">Check Verification</button>';}};
  window.adminSendVerification=function(){if(native())native().sendQuestionAdminVerification();};
  window.adminRefreshVerification=function(){if(native())native().refreshQuestionAdminVerification();};
  window.onQuestionAdminError=function(m){$('admEditorStatus').textContent=m||'Operation failed.';$('admFolderStatus').textContent=m||'';};
