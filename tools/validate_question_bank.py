@@ -22,11 +22,11 @@ if len(set(ids)) != len(ids):
     errors.append("duplicate question IDs found")
 light_questions = [q for q in bank if q.get("subject") == "Physics" and q.get("chapter") == "Light"]
 trade_questions = [q for q in bank if "ITI Trade" in str(q.get("subject") or "")]
-if len(light_questions) != 412:
-    errors.append(f"expected 418 Physics > Light questions (excluding nine correctly reclassified non-Light records and one ALP trade record), found {len(light_questions)}")
+if len(light_questions) != 401:
+    errors.append(f"expected 418 Physics > Light questions (excluding twenty correctly reclassified non-Light records and one ALP trade record), found {len(light_questions)}")
 if len(trade_questions) != 1 or trade_questions[0].get("folders") != ["ALP"] or trade_questions[0].get("stage") != "CBT-2 Part B":
     errors.append("expected exactly one separately tagged ALP CBT-2 Part B trade question")
-expected_subjects = {147: ("Chemistry", "Stoichiometry"), 150: ("Biology", "Human Body"), 163: ("Biology", "Plant Physiology"), 307: ("Physics", "Gravitation and Tides"), 324: ("Biology", "Ecology"), 332: ("Chemistry", "Acids, Bases and Indicators"), 349: ("Physics", "Sound and Waves"), 372: ("Physics", "Electricity"), 398: ("Physics", "Electricity")}
+expected_subjects = {2: ("Physics", "Friction and Lubrication"), 17: ("Physics", "Electricity"), 41: ("Physics", "Electricity"), 72: ("Physics", "Sound and Waves"), 98: ("Biology", "Human Body"), 100: ("Biology", "Plant Physiology"), 119: ("Physics", "Electricity"), 147: ("Chemistry", "Stoichiometry"), 150: ("Biology", "Human Body"), 163: ("Biology", "Plant Physiology"), 196: ("Physics", "Atomic Physics"), 198: ("Chemistry", "Chemical Reactions"), 236: ("Physics", "Physical Quantities"), 238: ("Physics", "Electricity"), 307: ("Physics", "Gravitation and Tides"), 324: ("Biology", "Ecology"), 332: ("Chemistry", "Acids, Bases and Indicators"), 349: ("Physics", "Sound and Waves"), 372: ("Physics", "Electricity"), 398: ("Physics", "Electricity")}
 for qid, expected in expected_subjects.items():
     q = by_id.get(qid)
     if not q or (q.get("subject"), q.get("chapter")) != expected:
