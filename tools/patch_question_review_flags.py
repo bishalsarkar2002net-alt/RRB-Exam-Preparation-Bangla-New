@@ -14,7 +14,6 @@ start = i + len(marker)
 bank, end = json.JSONDecoder().raw_decode(s[start:])
 
 reasons = {
-    290: "PDF page 25 answer-key/source inconsistency: the listed sign-convention statements appear all correct although the question asks which is incorrect.",
     378: "PDF page 32 answer-key/source inconsistency: +1 magnification with a spherical mirror is not consistent with the listed virtual, same-size image description."
 }
 for qid, reason in reasons.items():
@@ -24,6 +23,10 @@ for qid, reason in reasons.items():
     q["reviewRequired"] = True
     q["reviewReason"] = reason
     q["pyqVerified"] = False
+q290 = next(q for q in bank if int(q["id"]) == 290)
+q290.pop("reviewRequired", None)
+q290.pop("reviewReason", None)
+q290["pyqVerified"] = True
 
 s = s[:start] + json.dumps(bank, ensure_ascii=False, separators=(",", ":")) + s[start + end:]
 p.write_text(s, encoding="utf-8")
