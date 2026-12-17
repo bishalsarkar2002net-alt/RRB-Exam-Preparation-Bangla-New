@@ -10,6 +10,8 @@ s = p.read_text(encoding="utf-8")
 # Light chapters are discovered only from the online question bank.
 s = s.replace("const chapterBank={'Physics':['Light'],", "const chapterBank={'Physics':[],")
 s = s.replace('const chapterBank={"Physics":["Light"],', 'const chapterBank={"Physics":[],')
+# Ensure every exam subject has a chapter folder, even before its question bank is imported.
+s = re.sub(r"const chapterBank=\{.*?\};", "const chapterBank={'Physics':[],'Mathematics':['Number System','Percentage','Ratio & Proportion'],'Chemistry':['Matter','Atoms & Molecules'],'Biology':['Cell','Human Body'],'GI / Reasoning':['Analogy','Series'],'Polity':['Indian Constitution','Fundamental Rights'],'History':['Ancient History','Medieval History','Modern History'],'Geography':['Indian Geography','Physical Geography'],'Static GK':['Indian Railways','Important Days','Awards & Honours'],'Computer':['Computer Fundamentals','MS Office','Internet'],'Computer Basics':['Computer Fundamentals','MS Office','Internet'],'Economy':['Basic Economics','Banking','Budget'],'General Awareness':['General Knowledge','Current Affairs'],'General Awareness & Current Affairs':['General Knowledge','Current Affairs'],'Current Affairs':['Daily Current Affairs'],'Basic Science & Engineering':['Basic Science','Engineering'],'Basics of Computers':['Computer Fundamentals','MS Office','Internet'],'Environment':['Environmental Science'],'Technical Subject':['Technical Fundamentals'],'ITI Trade (ALP CBT-2 Part B)':['Electronics Mechanic'],'Arithmetic':['Number System','Percentage','Ratio & Proportion']};", s, count=1, flags=re.S)
 # Remove the old in-APK Light import notice; the online Question Bank owns it now.
 s = re.sub(r'<div class="notice">Question bank imported:.*?</div>', '', s, count=1, flags=re.S)
 s = s.replace("Question bank imported: Science → Physics → Light.", "")
@@ -22,15 +24,15 @@ s = s.replace(
 
 # Direct exam -> subject navigation. Full Mock Test appears as a separate folder.
 subject_map = {
-    "ALP": ["Mathematics", "Physics", "Chemistry", "Biology", "GI / Reasoning", "Basic Science & Engineering", "General Awareness", "ITI Trade (ALP CBT-2 Part B)"],
-    "Technician": ["Mathematics", "Physics", "Chemistry", "Biology", "GI / Reasoning", "General Awareness", "Basic Science & Engineering", "Computer Basics"],
-    "NTPC G": ["Mathematics", "GI / Reasoning", "General Awareness", "Current Affairs", "Physics", "Chemistry", "Biology"],
-    "NTPC UG": ["Mathematics", "GI / Reasoning", "General Awareness", "Current Affairs", "Physics", "Chemistry", "Biology"],
-    "Group D": ["Mathematics", "Physics", "Chemistry", "Biology", "GI / Reasoning", "General Awareness & Current Affairs"],
-    "JE": ["Mathematics", "GI / Reasoning", "General Awareness", "Physics", "Chemistry", "Basics of Computers", "Environment", "Technical Subject"],
-    "RPF": ["Arithmetic", "GI / Reasoning", "General Awareness", "Physics", "Chemistry", "Biology"],
-    "RPF Constable": ["Arithmetic", "GI / Reasoning", "General Awareness", "Physics", "Chemistry", "Biology"],
-    "RPF SI": ["Arithmetic", "GI / Reasoning", "General Awareness", "Physics", "Chemistry", "Biology"]
+    "ALP": ["Mathematics", "GI / Reasoning", "Physics", "Chemistry", "Biology", "Basic Science & Engineering", "General Awareness", "ITI Trade (ALP CBT-2 Part B)"],
+    "Technician": ["Mathematics", "GI / Reasoning", "Physics", "Chemistry", "Biology", "Computer", "Computer Basics", "Economy", "General Awareness", "Basic Science & Engineering"],
+    "NTPC G": ["Mathematics", "GI / Reasoning", "Physics", "Chemistry", "Biology", "Polity", "History", "Geography", "Static GK", "Computer", "Economy", "Current Affairs", "General Awareness"],
+    "NTPC UG": ["Mathematics", "GI / Reasoning", "Physics", "Chemistry", "Biology", "Polity", "History", "Geography", "Static GK", "Computer", "Economy", "Current Affairs", "General Awareness"],
+    "Group D": ["Mathematics", "GI / Reasoning", "Physics", "Chemistry", "Biology", "Static GK", "Economy", "General Awareness & Current Affairs"],
+    "JE": ["Mathematics", "GI / Reasoning", "Physics", "Chemistry", "Biology", "Polity", "History", "Geography", "Static GK", "Computer", "Economy", "Environment", "Technical Subject"],
+    "RPF": ["Mathematics", "GI / Reasoning", "Physics", "Chemistry", "Biology", "Polity", "History", "Geography", "Static GK", "Economy", "General Awareness"],
+    "RPF Constable": ["Mathematics", "GI / Reasoning", "Physics", "Chemistry", "Biology", "Polity", "History", "Geography", "Static GK", "Economy", "General Awareness"],
+    "RPF SI": ["Mathematics", "GI / Reasoning", "Physics", "Chemistry", "Biology", "Polity", "History", "Geography", "Static GK", "Economy", "General Awareness"]
 }
 subject_js = repr(subject_map).replace("'", '"')
 script = r"""
@@ -145,6 +147,15 @@ function startTest(m,kind,minutesOverride){
  if(typeof window.requireStudentAccount==='function'&&!window.requireStudentAccount())return;
  if(kind==='full'){currentSubject='';currentChapter='';}
  const pool=getPool();
+ if(kind==='full'){
+  const expectedSubjects=rrbSubjectMap[currentExam]||[];
+  const availableSubjects=new Set(pool.map(q=>String(q.subject||'')));
+  const missingSubjects=expectedSubjects.filter(subject=>!availableSubjects.has(subject));
+  if(missingSubjects.length){
+   alert('Full Mock Test will be enabled after questions for all subject folders are added and verified.');
+   return;
+  }
+ }
  if(pool.length<m){
   alert('এই নির্বাচিত টেস্টের জন্য '+m+'টি প্রশ্ন দরকার। বর্তমানে পাওয়া গেছে '+pool.length+'টি। প্রশ্ন যোগ হলে এই টেস্ট চালু হবে।');
   return;
@@ -175,6 +186,13 @@ function startTest(m,kind,minutesOverride){
 }
 """
 script = script.replace("__SUBJECT_MAP__", subject_js)
+
+# The function replacement below extracts individual functions only. Insert
+# the subject/full-mock configuration declarations separately so the final
+# HTML never references undefined maps or folder helpers.
+if "const rrbSubjectMap" not in s:
+    declarations = script[:script.index("function openExam(")]
+    s = s.replace("function openExam(", declarations + "\nfunction openExam(", 1)
 # Replace only named function declarations, retaining all unrelated profile, timer,
 # results, notifications, and navigation features.
 def replace_function(src, name, new_text):
