@@ -8,12 +8,10 @@ script = r"""
 (function(){
   const KEY='rrb_local_notifications_v1';
   const SEEN='rrb_seen_content_ids_v1';
-  const TTL=30*60*1000;
   function read(key, fallback){try{return JSON.parse(localStorage.getItem(key)||'null')??fallback;}catch(e){return fallback;}}
   function write(key,value){try{localStorage.setItem(key,JSON.stringify(value));}catch(e){}}
   function clean(){
-    const now=Date.now();
-    const items=read(KEY,[]).filter(x=>x&&Number(x.createdAt)>0&&now-Number(x.createdAt)<TTL);
+    const items=read(KEY,[]).filter(x=>x&&x.id!==undefined&&Number(x.createdAt)>0);
     write(KEY,items);
     return items;
   }
@@ -51,13 +49,13 @@ script = r"""
     const items=clean();
     const list=document.getElementById('notificationsList');
     const count=document.getElementById('notificationCount');
-    if(count)count.textContent=String(items.length);
+    if(count)count.textContent=String(items.length+existing.length+questions.length+affairs.length);
     if(!list)return;
     const data=window.liveContentData||{};
     const existing=Array.isArray(data.notifications)?data.notifications:[];
     const questions=Array.isArray(data.questions)?data.questions:[];
     const affairs=Array.isArray(data.currentAffairs)?data.currentAffairs:[];
-    const alerts=items.slice().reverse().map(x=>'<div class="notice" style="margin-bottom:10px"><b>'+escapeHtml(x.title)+'</b><p>'+escapeHtml(x.body)+'</p><small>৩০ মিনিট পর স্বয়ংক্রিয়ভাবে মুছে যাবে</small></div>');
+    const alerts=items.slice().reverse().map(x=>'<div class="notice" style="margin-bottom:10px"><b>'+escapeHtml(x.title)+'</b><p>'+escapeHtml(x.body)+'</p><small>সংরক্ষিত নোটিফিকেশন</small></div>');
     const updates=existing.slice().reverse().map(n=>'<div class="notice"><b>'+escapeHtml(n.title||'Update')+'</b><p>'+escapeHtml(n.description||'New content added')+'</p></div>');
     // Never reveal question text/options in the public notification list.
     // Opening a question goes through the Firebase student-account gate.
