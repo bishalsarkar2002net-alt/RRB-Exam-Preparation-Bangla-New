@@ -38,6 +38,67 @@ html[data-rrb-theme="light"] .panel,html[data-rrb-theme="light"] .qbox {color:#1
 #rrbAccountModal .rrb-auth-link {display:block;text-align:center;margin-top:14px;font-size:13px;background:none;border:0;color:#2563eb;text-decoration:underline;}
 #rrbOtpCountdown {font-weight:700;margin:8px 0;color:#b42318;}
 
+/* Dark-theme section labels and nested folder/card text: improve contrast without touching Light Theme. */
+html[data-rrb-theme="dark"] .current-affairs,
+html[data-rrb-theme="dark"] .current-affairs *,
+html[data-rrb-theme="dark"] .section-title,
+html[data-rrb-theme="dark"] .section-title *,
+html[data-rrb-theme="dark"] .section-heading,
+html[data-rrb-theme="dark"] .section-heading *,
+html[data-rrb-theme="dark"] .folder-title,
+html[data-rrb-theme="dark"] .folder-title *,
+html[data-rrb-theme="dark"] .chapter-title,
+html[data-rrb-theme="dark"] .chapter-title *,
+html[data-rrb-theme="dark"] .exam-title,
+html[data-rrb-theme="dark"] .exam-title *,
+html[data-rrb-theme="dark"] .category-title,
+html[data-rrb-theme="dark"] .category-title *,
+html[data-rrb-theme="dark"] .subject-title,
+html[data-rrb-theme="dark"] .subject-title *,
+html[data-rrb-theme="dark"] .mock-title,
+html[data-rrb-theme="dark"] .mock-title *,
+html[data-rrb-theme="dark"] .affairs-title,
+html[data-rrb-theme="dark"] .affairs-title *,
+html[data-rrb-theme="dark"] .resource-title,
+html[data-rrb-theme="dark"] .resource-title *,
+html[data-rrb-theme="dark"] .menu-title,
+html[data-rrb-theme="dark"] .menu-title *,
+html[data-rrb-theme="dark"] .home-title,
+html[data-rrb-theme="dark"] .home-title *,
+html[data-rrb-theme="dark"] .profile-title,
+html[data-rrb-theme="dark"] .profile-title *,
+html[data-rrb-theme="dark"] .notification-title,
+html[data-rrb-theme="dark"] .notification-title *,
+html[data-rrb-theme="dark"] .test-title,
+html[data-rrb-theme="dark"] .test-title *,
+html[data-rrb-theme="dark"] .topic-title,
+html[data-rrb-theme="dark"] .topic-title *,
+html[data-rrb-theme="dark"] .heading,
+html[data-rrb-theme="dark"] .heading *,
+html[data-rrb-theme="dark"] .section-label,
+html[data-rrb-theme="dark"] .section-label *,
+html[data-rrb-theme="dark"] .card-title,
+html[data-rrb-theme="dark"] .card-title {
+ color:#ffffff!important;
+}
+/* Answer feedback uses readable pale text on saturated green/red backgrounds. */
+html[data-rrb-theme="dark"] .correct,
+html[data-rrb-theme="dark"] .option.correct,
+html[data-rrb-theme="dark"] button.correct,
+html[data-rrb-theme="dark"] .review .correct {
+ color:#f0fdf4!important;
+ background-color:#166534!important;
+ border-color:#4ade80!important;
+}
+html[data-rrb-theme="dark"] .wrong,
+html[data-rrb-theme="dark"] .option.wrong,
+html[data-rrb-theme="dark"] button.wrong,
+html[data-rrb-theme="dark"] .review .wrong {
+ color:#fff1f2!important;
+ background-color:#991b1b!important;
+ border-color:#f87171!important;
+}
+
 /* Keep answer feedback visible in Dark Theme across practice, mock tests and review. */
 html[data-rrb-theme="dark"] .correct,
 html[data-rrb-theme="dark"] .option.correct,
