@@ -328,7 +328,7 @@ if 'id="rrbQuestionAdminHomeButton"' not in html:
         raise SystemExit("Could not locate home welcome area for Admin button")
     button_markup = """<button id="rrbQuestionAdminHomeButton" class="primary" style="display:none;margin:8px 0 14px" onclick="openQuestionAdmin()">⚙ Admin Question Management</button>
  <div id="rrbAdminVerificationNotice" class="notice" style="display:none">Verify your Gmail address to activate admin access. <button class="adm-btn" onclick="adminSendVerification()">Send Verification Email</button> <button class="adm-btn" onclick="adminRefreshVerification()">Check Verification</button></div>"""
-    html = html.replace(home_marker, home_marker + "\\n" + button_markup, 1)
+    html = html.replace(home_marker, home_marker + "\n" + button_markup, 1)
 
 admin_css = r"""
 <style id="rrb-question-admin-css">
@@ -402,16 +402,16 @@ admin_markup = r"""
 </section>
 """
 if 'id="adminPanel"' not in html:
-    marker = '</div>\\n<nav class="tabbar">'
+    marker = '</div>\n<nav class="tabbar">'
     pos = html.rfind(marker)
     if pos < 0:
         raise SystemExit("Could not find content/nav boundary for Admin Panel")
-    html = html[:pos] + admin_markup + "\\n" + html[pos:]
+    html = html[:pos] + admin_markup + "\n" + html[pos:]
 
 
 # Ensure admin page participates in normal page navigation.
 if "'adminPanel'" not in html:
-    html = re.sub(r"(function hideAll\\(\\)\\{\\[[^\\]]*)\\]\\.forEach", r"\\1,'adminPanel'].forEach", html, count=1)
+    html = re.sub(r"(function hideAll\(\)\{\[[^\]]*)\]\.forEach", r"\\1,'adminPanel'].forEach", html, count=1)
 
 admin_js = r"""
 <script id="rrb-question-admin-script">
@@ -456,7 +456,7 @@ admin_js = r"""
  window.onQuestionFoldersLoaded=function(items){folders=Array.isArray(items)?items:[];adminRefreshFolderChoices();};
  window.onQuestionFolderSaved=function(m){$('admFolderStatus').textContent=m;native().loadQuestionFolders();};
  window.onQuestionAdminsLoaded=function(items){
-  $('admAdminList').innerHTML=(items||[]).map(x=>'<div class="adm-placement"><b>'+esc(x.email||x.id)+'</b><div class="adm-row"><span class="adm-small">Question upload/edit permission</span><button class="adm-btn adm-danger" onclick="adminRemoveAdmin('+JSON.stringify(x.email||x.id)+')">Remove</button></div></div>').join('')||'<p class="adm-small">No additional admins.</p>';
+  $('admAdminList').innerHTML=(items||[]).map(x=>'<div class="adm-placement"><b>'+esc(x.email||x.id)+'</b><div class="adm-row"><span class="adm-small">Question upload/edit permission</span><button class="adm-btn adm-danger" onclick='adminRemoveAdmin('+JSON.stringify(x.email||x.id)+')'>Remove</button></div></div>').join('')||'<p class="adm-small">No additional admins.</p>';
  };
  window.openQuestionAdmin=function(){
   if(!role.admin){if(native())native().getQuestionAdminState();return;}
@@ -536,7 +536,7 @@ admin_js = r"""
  window.adminRenderBank=function(){
   const query=($('admBankSearch')?.value||'').toLowerCase();
   const list=bank.filter(q=>String(q.question||'').toLowerCase().includes(query));
-  $('admBankList').innerHTML=list.map(q=>'<div class="adm-question"><b>'+esc(q.question||'')+'</b><div class="adm-small">'+esc((q.placements||[]).map(p=>p.exam+' / '+p.subject+' / '+p.chapter).join(' • '))+'</div><div class="adm-row"><button class="adm-btn" onclick="adminEditQuestion('+JSON.stringify(q.id)+')">Edit</button><button class="adm-btn adm-danger" onclick="adminDeleteQuestion('+JSON.stringify(q.id)+')">Delete</button></div></div>').join('')||'<p class="adm-small">No matching questions found.</p>';
+  $('admBankList').innerHTML=list.map(q=>'<div class="adm-question"><b>'+esc(q.question||'')+'</b><div class="adm-small">'+esc((q.placements||[]).map(p=>p.exam+' / '+p.subject+' / '+p.chapter).join(' • '))+'</div><div class="adm-row"><button class="adm-btn" onclick='adminEditQuestion('+JSON.stringify(q.id)+')'>Edit</button><button class="adm-btn adm-danger" onclick='adminDeleteQuestion('+JSON.stringify(q.id)+')'>Delete</button></div></div>').join('')||'<p class="adm-small">No matching questions found.</p>';
  };
  window.adminAddAdmin=function(){
   const email=$('admNewAdminEmail').value.trim().toLowerCase();
