@@ -28,6 +28,7 @@ function openFullMockFolder(){
 function openSubject(subject){
  currentSubject=subject;currentChapter='';currentStage='';
  hideAll();document.getElementById('subjectPage').classList.remove('hidden');
+ var practicePanel=document.getElementById('practicePanel');if(practicePanel)practicePanel.classList.add('hidden');
  document.getElementById('subjectTitle').textContent=currentExam+' • '+subject;
  var folder=(typeof rrbFolderForExam==='function')?rrbFolderForExam():currentExam;
  var fromBank=(chapterBank&&chapterBank[subject])||[];
@@ -43,11 +44,19 @@ function openSubject(subject){
 }
 function selectChapter(chapter){
  currentChapter=chapter;
+ var practicePanel=document.getElementById('practicePanel');if(practicePanel)practicePanel.classList.add('hidden');
  var n=(typeof getPool==='function')?getPool().length:0;
- document.getElementById('subjectTests').innerHTML=[10,20,75,100,120].map(function(m){
-  return '<button class="test" onclick="startTest('+m+',\'chapter\')"><b>'+m+' Marks</b><span>'+durationLabel(m)+' • Mock Test</span></button>';
- }).join('');
- document.getElementById('chapterNotice').textContent=n+'টি মিল থাকা প্রশ্ন পাওয়া গেছে • '+currentExam+' → '+currentSubject+' → '+chapter;
+ var tests=document.getElementById('subjectTests');
+ if(!n){
+  tests.innerHTML='';
+  document.getElementById('chapterNotice').textContent='এই অধ্যায়ে এখনো কোনো প্রশ্ন যোগ করা হয়নি। প্রশ্ন যুক্ত হলে Practice Mode ও Mock Test চালু হবে।';
+  return;
+ }
+ tests.innerHTML='<button class="test" onclick="startPracticeMode()"><b>Practice Mode</b><span>No Timer • No Marks • One question at a time</span></button>'+
+  [10,20,75,100,120].map(function(m){
+   return '<button class="test" onclick="startTest('+m+',\\'chapter\\')"><b>'+m+' Marks</b><span>'+durationLabel(m)+' • Mock Test</span></button>';
+  }).join('');
+ document.getElementById('chapterNotice').textContent=n+'টি মিল থাকা প্রশ্ন পাওয়া গেছে • '+currentExam+' → '+currentSubject+' → '+chapter+'। Practice Mode-এ টাইমার বা মার্কস নেই।';
 }
 """
 s = s.replace("</script>", navigation + "\n</script>", 1)
