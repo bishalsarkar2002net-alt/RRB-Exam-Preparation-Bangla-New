@@ -142,7 +142,9 @@ if "public void checkAdminAccess()" not in java:
     if "import org.json.JSONArray;" not in java:
         java = java.replace("import org.json.JSONObject;", "import org.json.JSONObject;\nimport org.json.JSONArray;", 1)
     if "import java.util.HashMap;" not in java:
-        java = java.replace("import org.json.JSONArray;", "import org.json.JSONArray;\nimport java.util.HashMap;\nimport java.util.Map;", 1)
+        java = java.replace("import org.json.JSONArray;", "import org.json.JSONArray;\nimport java.util.HashMap;\nimport java.util.Map;
+import java.security.MessageDigest;
+import java.nio.charset.StandardCharsets;", 1)
     start = java.find("private class FirebaseBridge")
     brace = java.find("{", start)
     if start < 0 or brace < 0:
@@ -183,10 +185,17 @@ if "public void checkAdminAccess()" not in java:
                         if ("bishalsarkar2002.net@gmail.com".equals(email)) {
                             callJs("window.rrbAdminAccess(true);"); return;
                         }
-                        firestore.collection("admins").document(email).get()
-                            .addOnSuccessListener(invite -> callJs("window.rrbAdminAccess(" +
-                                (invite.exists() && "question_admin".equals(invite.getString("role"))) + ");"))
-                            .addOnFailureListener(e -> callJs("window.rrbAdminAccess(false);"));
+                        try {
+                            byte[] digest = MessageDigest.getInstance("SHA-256").digest(email.getBytes(StandardCharsets.UTF_8));
+                            StringBuilder hex = new StringBuilder();
+                            for (byte value : digest) hex.append(String.format("%02x", value));
+                            String markerId = "admin-access-" + hex.toString();
+                            firestore.collection("questionFolders").document(markerId).get()
+                                .addOnSuccessListener(marker -> callJs("window.rrbAdminAccess(" +
+                                    (marker.exists() && "adminAccess".equals(marker.getString("type")) &&
+                                     "question_admin".equals(marker.getString("role"))) + ");"))
+                                .addOnFailureListener(e -> callJs("window.rrbAdminAccess(false);"));
+                        } catch (Exception e) { callJs("window.rrbAdminAccess(false);"); }
                     })
                     .addOnFailureListener(e -> callJs("window.rrbAdminAccess(false);"));
             });
