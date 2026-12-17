@@ -265,11 +265,11 @@ flow_start = html.find('<script id="rrb-account-flow-v2">', modal_start)
 if modal_start < 0 or flow_start < 0:
     raise SystemExit("No-OTP account UI markers are missing")
 account_markup = html[modal_start:flow_start]
-for forbidden in ("Send OTP", "Verify OTP", "Resend OTP", "rrbAccountSendOtp", "rrbAccountVerifyOtp", "rrbAccountResendOtp", "rrbForgotSendOtp", "rrbForgotVerifyOtp", "rrbForgotResendOtp", "rrbAccountOtpStep"):
-    if forbidden in account_markup:
+for forbidden in ("Send OTP", "Verify OTP", "Resend OTP", "rrbAccountSendOtp", "rrbAccountVerifyOtp", "rrbAccountResendOtp", "rrbForgotSendOtp", "rrbForgotVerifyOtp", "rrbForgotResendOtp", "rrbAccountOtpStep", "rrbSignupSendOtp", "sendSignupOtp", "rrbResendOtp", "rrbOtpCountdown", "OTP পাঠানো হচ্ছে", "OTP না এলে"):
+    if forbidden in html:
         raise SystemExit("NO-OTP VALIDATION FAILED: " + forbidden)
 for required in ("createStudentAccountWithGmail", "loginWithGmail", "sendGmailPasswordReset", "Send Password Reset Link"):
     if required not in html:
         raise SystemExit("Gmail authentication validation failed: " + required)
-print("NO-OTP VALIDATION PASSED: account UI contains Gmail/password signup, Gmail/password login, and Gmail reset-link only.")
+print("NO-OTP VALIDATION PASSED: entire app HTML has no SMS OTP signup/login controls; Gmail/password signup, Gmail/password login, and Gmail reset-link are present.")
 print("Replaced visible OTP account screens with Gmail/password signup, login, and Firebase Gmail password-reset flow.")
