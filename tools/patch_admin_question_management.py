@@ -321,9 +321,14 @@ java_path.write_text(java, encoding="utf-8")
 
 # Admin panel UI: only shown after native Firebase role lookup.
 if 'id="rrbQuestionAdminHomeButton"' not in html:
-    html = html.replace('<div class="welcome"><h2>Select an Exam</h2><span class="chip">Free Demo</span></div>',
-        '<div class="welcome"><h2>Select an Exam</h2><span class="chip">Free Demo</span></div>\n <button id="rrbQuestionAdminHomeButton" class="primary" style="display:none;margin:8px 0 14px" onclick="openQuestionAdmin()">⚙ Admin Question Management</button>
- <div id="rrbAdminVerificationNotice" class="notice" style="display:none">Verify your Gmail address to activate admin access. <button class="adm-btn" onclick="adminSendVerification()">Send Verification Email</button> <button class="adm-btn" onclick="adminRefreshVerification()">Check Verification</button></div>', 1)
+    home_marker = '<div class="welcome"><h2 id="welcomeName">Hello! Student</h2><span class="chip">Free Demo</span></div>'
+    if home_marker not in html:
+        home_marker = '<div class="welcome"><h2>Select an Exam</h2><span class="chip">Free Demo</span></div>'
+    if home_marker not in html:
+        raise SystemExit("Could not locate home welcome area for Admin button")
+    button_markup = """<button id="rrbQuestionAdminHomeButton" class="primary" style="display:none;margin:8px 0 14px" onclick="openQuestionAdmin()">⚙ Admin Question Management</button>
+ <div id="rrbAdminVerificationNotice" class="notice" style="display:none">Verify your Gmail address to activate admin access. <button class="adm-btn" onclick="adminSendVerification()">Send Verification Email</button> <button class="adm-btn" onclick="adminRefreshVerification()">Check Verification</button></div>"""
+    html = html.replace(home_marker, home_marker + "\\n" + button_markup, 1)
 
 admin_css = r"""
 <style id="rrb-question-admin-css">
@@ -397,13 +402,16 @@ admin_markup = r"""
 </section>
 """
 if 'id="adminPanel"' not in html:
-    marker = "</section>\n</div>\n<nav class=\"tabbar\">"
-    if marker not in html: raise SystemExit("Could not find profile/content boundary for Admin Panel")
-    html = html.replace(marker, "</section>\n" + admin_markup + "\n</div>\n<nav class=\"tabbar\">", 1)
+    marker = '</div>\\n<nav class="tabbar">'
+    pos = html.rfind(marker)
+    if pos < 0:
+        raise SystemExit("Could not find content/nav boundary for Admin Panel")
+    html = html[:pos] + admin_markup + "\\n" + html[pos:]
+
 
 # Ensure admin page participates in normal page navigation.
-html = html.replace("['home','examPage','subjectPage','testPage','resultPage','profilePage']",
-                    "['home','examPage','subjectPage','testPage','resultPage','profilePage','adminPanel']")
+if "'adminPanel'" not in html:
+    html = re.sub(r"(function hideAll\\(\\)\\{\\[[^\\]]*)\\]\\.forEach", r"\\1,'adminPanel'].forEach", html, count=1)
 
 admin_js = r"""
 <script id="rrb-question-admin-script">
