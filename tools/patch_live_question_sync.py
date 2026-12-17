@@ -48,6 +48,7 @@ if a < 0 or b < 0:
 pool = """function getPool(){
  const folder=currentExam==='RPF Constable'||currentExam==='RPF SI'?'RPF':currentExam==='JE'?'JE':currentExam;
  return questionBank.filter(q=>{
+  if(q.reviewRequired) return false;
   const folders=Array.isArray(q.folders)?q.folders:[];
   if(!folders.includes(folder)) return false;
   if(currentExam!=='Current Affairs' && currentSubject && String(q.subject||'').toLowerCase()!==String(currentSubject).toLowerCase()) return false;
