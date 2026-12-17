@@ -25,7 +25,6 @@ jobs:
             exit 1
           fi
       - name: Deploy Firestore security rules
-        if: contains(join(github.event.commits.*.modified, ','), 'firestore.rules') || github.event_name == 'workflow_dispatch'
         env:
           FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_RRB_EXAM_PREPARATION_BANGLA }}
         run: |
