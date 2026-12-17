@@ -61,8 +61,14 @@ pool = """function getPool(){
   if(q.reviewRequired) return false;
   const folders=Array.isArray(q.folders)?q.folders:[];
   if(!folders.includes(folder)) return false;
-  if(currentExam!=='Current Affairs' && currentSubject && String(q.subject||'').toLowerCase()!==String(currentSubject).toLowerCase()) return false;
-  if(currentExam!=='Current Affairs' && currentChapter && String(q.chapter||'').toLowerCase()!==String(currentChapter).toLowerCase()) return false;
+  const placements=Array.isArray(q.placements)?q.placements:[];
+  if(currentExam!=='Current Affairs' && placements.length){
+   const matching=placements.some(p=>p.exam===folder&&(!currentSubject||String(p.subject||'').toLowerCase()===String(currentSubject).toLowerCase())&&(!currentChapter||String(p.chapter||'').toLowerCase()===String(currentChapter).toLowerCase()));
+   if(!matching)return false;
+  } else {
+   if(currentExam!=='Current Affairs' && currentSubject && String(q.subject||'').toLowerCase()!==String(currentSubject).toLowerCase()) return false;
+   if(currentExam!=='Current Affairs' && currentChapter && String(q.chapter||'').toLowerCase()!==String(currentChapter).toLowerCase()) return false;
+  }
   if(currentStage && q.stage && String(q.stage).toLowerCase()!==String(currentStage).toLowerCase()) return false;
   return true;
  });
@@ -82,7 +88,11 @@ s = s.replace(
 # Add chapters from the online bank to the subject's chapter list.
 old = "let chapters=chapterBank[s]||[];"
 new = """let chapters=[...(chapterBank[s]||[])];
- const liveFolder=currentExam==='RPF Constable'||currentExam==='RPF SI'?'RPF':currentExam==='JE'?'JE':currentExam;\n const liveChapters=[...new Set(questionBank.filter(q=>(q.folders||[]).includes(liveFolder)&&String(q.subject||'').toLowerCase()===String(s).toLowerCase()&&q.chapter).map(q=>String(q.chapter)))];
+ const liveFolder=currentExam==='RPF Constable'||currentExam==='RPF SI'?'RPF':currentExam==='JE'?'JE':currentExam;\n const liveChapters=[...new Set(questionBank.flatMap(q=>{
+  const placed=Array.isArray(q.placements)?q.placements.filter(p=>p.exam===liveFolder&&String(p.subject||'').toLowerCase()===String(s).toLowerCase()).map(p=>p.chapter):[];
+  const legacy=(q.folders||[]).includes(liveFolder)&&String(q.subject||'').toLowerCase()===String(s).toLowerCase()&&q.chapter?[q.chapter]:[];
+  return [...placed,...legacy].filter(Boolean).map(String);
+ }))];
  liveChapters.forEach(c=>{if(!chapters.includes(c))chapters.push(c)});"""
 if old in s:
     s = s.replace(old, new, 1)
