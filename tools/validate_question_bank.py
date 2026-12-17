@@ -50,6 +50,23 @@ for q in bank:
     if "Technician" in (q.get("folders") or []) and is_iti:
         errors.append(f"Q{q.get('id')}: ITI Trade question incorrectly placed in Technician")
 
+# User-confirmed Exam Tag mapping for the eight disputed questions.
+by_id = {int(q.get("id") or 0): q for q in bank}
+expected_tags = {
+    37: ("RRB TECHNICIAN G III", ["Technician"]),
+    138: ("NOT FOUND", ["ALP", "Technician", "NTPC G", "NTPC UG", "Group D", "RPF", "JE"]),
+    201: ("RRB NTPC CBT 1", ["NTPC G", "NTPC UG"]),
+    257: ("NOT FOUND", ["ALP", "Technician", "NTPC G", "NTPC UG", "Group D", "RPF", "JE"]),
+    296: ("RRB NTPC CBT 1", ["NTPC G", "NTPC UG"]),
+    312: ("NOT FOUND", ["ALP", "Technician", "NTPC G", "NTPC UG", "Group D", "RPF", "JE"]),
+    353: ("RRB TECHNICIAN G III", ["Technician"]),
+    377: ("NOT FOUND", ["ALP", "Technician", "NTPC G", "NTPC UG", "Group D", "RPF", "JE"]),
+}
+for qid, (label, folders) in expected_tags.items():
+    q = by_id.get(qid)
+    if not q or q.get("exam") != label or q.get("folders") != folders:
+        errors.append(f"Q{qid}: user-confirmed Exam Tag/folder mapping mismatch")
+
 unassigned = [q.get("id") for q in bank if not q.get("folders")]
 verified = [q.get("id") for q in bank if q.get("pyqVerified") is True]
 unverified = [q.get("id") for q in bank if q.get("pyqVerified") is not True]
