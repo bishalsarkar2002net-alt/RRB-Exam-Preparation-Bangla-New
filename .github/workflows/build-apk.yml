@@ -142,13 +142,13 @@ jobs:
           python3 tools/patch_interactive_test.py
           python3 tools/patch_firebase_otp.py
           python3 tools/patch_account_flow_v2.py
-          python3 tools/patch_no_otp_gmail_auth.py
           python3 tools/patch_admin_question_management.py
           python3 tools/patch_dark_light_theme.py
           python3 tools/patch_final_ui_notification_privacy.py
           python3 tools/patch_fcm_and_otp_resend.py
           python3 tools/patch_offline_notifications.py
           python3 tools/patch_final_result_gates.py
+          python3 tools/patch_no_otp_gmail_auth.py
           python3 tools/validate_question_bank.py
           python3 tools/validate_html_javascript.py
           python3 tools/validate_app_configuration.py
