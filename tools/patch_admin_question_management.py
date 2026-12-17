@@ -18,7 +18,9 @@ imports = [
     "import org.json.JSONArray;",
     "import java.util.ArrayList;",
     "import java.util.HashMap;",
-    "import java.util.Map;"
+    "import java.util.Map;",
+    "import java.util.List;",
+    "import java.util.Iterator;"
 ]
 for item in imports:
     if item not in java:
@@ -44,6 +46,25 @@ native_methods = r"""
             firestore.collection("admins").document(email).get()
                 .addOnSuccessListener(doc -> { if (doc.exists()) action.run(); else adminDenied(); })
                 .addOnFailureListener(e -> adminDenied());
+        }
+        private Object jsonToValue(Object value) throws Exception {
+            if (value instanceof JSONObject) return jsonObjectToMap((JSONObject)value);
+            if (value instanceof JSONArray) {
+                List<Object> list = new ArrayList<>();
+                JSONArray arr = (JSONArray)value;
+                for (int i=0;i<arr.length();i++) list.add(jsonToValue(arr.get(i)));
+                return list;
+            }
+            return value == JSONObject.NULL ? null : value;
+        }
+        private Map<String,Object> jsonObjectToMap(JSONObject obj) throws Exception {
+            Map<String,Object> out = new HashMap<>();
+            Iterator<String> keys = obj.keys();
+            while (keys.hasNext()) {
+                String key = keys.next();
+                out.put(key, jsonToValue(obj.get(key)));
+            }
+            return out;
         }
         private String snapshotArray(com.google.firebase.firestore.QuerySnapshot snap) {
             JSONArray arr = new JSONArray();
@@ -196,7 +217,7 @@ native_methods = r"""
                     if (exam.isEmpty() || subject.isEmpty()) throw new IllegalArgumentException("Exam and subject are required.");
                     String id = obj.optString("id", "").trim();
                     if (id.isEmpty()) id = (exam + "|" + subject + "|" + chapter).replace("/", "_");
-                    Map<String,Object> data = obj.toMap();
+                    Map<String,Object> data = jsonObjectToMap(obj);
                     data.put("id", id); data.put("updatedBy", adminEmail()); data.put("updatedAt", FieldValue.serverTimestamp());
                     firestore.collection("questionFolders").document(id).set(data, SetOptions.merge())
                         .addOnSuccessListener(v -> { callJs("window.onQuestionFolderSaved('Folder saved.');"); loadQuestionFolders(); })
@@ -238,7 +259,7 @@ native_methods = r"""
                     obj.put("updatedBy", adminEmail());
                     obj.put("updatedAt", System.currentTimeMillis());
                     if (isNew) obj.put("createdBy", adminEmail());
-                    Map<String,Object> data = obj.toMap();
+                    Map<String,Object> data = jsonObjectToMap(obj);
                     data.put("updatedAt", FieldValue.serverTimestamp());
                     if (isNew) data.put("createdAt", FieldValue.serverTimestamp());
                     firestore.collection("questionBank").document(id).set(data, SetOptions.merge())
