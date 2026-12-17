@@ -254,6 +254,8 @@ script = r"""
 })();
 </script>
 """
-html = re.sub(r'<script id="rrb-account-flow-v2">.*?</script>', script, html, count=1, flags=re.S)
+html, replaced = re.subn(r'<script id="rrb-account-flow-v2">.*?</script>', lambda _match: script, html, count=1, flags=re.S)
+if replaced != 1:
+    raise SystemExit("Could not replace the existing account flow script exactly once.")
 html_path.write_text(html, encoding="utf-8")
 print("Replaced visible OTP account screens with Gmail/password signup, login, and Firebase Gmail password-reset flow.")
