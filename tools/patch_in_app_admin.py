@@ -140,11 +140,11 @@ if "public void checkAdminAccess()" not in java:
     if "import com.google.firebase.firestore.FirebaseFirestore;" not in java:
         raise SystemExit("Firestore SDK bridge is missing; account-flow patch must run first")
     if "import org.json.JSONArray;" not in java:
-        java = java.replace("import org.json.JSONObject;", "import org.json.JSONObject;\\nimport org.json.JSONArray;", 1)
+        java = java.replace("import org.json.JSONObject;", "import org.json.JSONObject;\nimport org.json.JSONArray;", 1)
     if "import java.security.MessageDigest;" not in java:
-        java = java.replace("import org.json.JSONObject;", "import org.json.JSONObject;\\nimport java.security.MessageDigest;\\nimport java.nio.charset.StandardCharsets;", 1)
+        java = java.replace("import org.json.JSONObject;", "import org.json.JSONObject;\nimport java.security.MessageDigest;\nimport java.nio.charset.StandardCharsets;", 1)
     if "import java.util.HashMap;" not in java:
-        java = java.replace("import org.json.JSONObject;", "import org.json.JSONObject;\\nimport java.util.HashMap;\\nimport java.util.Map;", 1)
+        java = java.replace("import org.json.JSONObject;", "import org.json.JSONObject;\nimport java.util.HashMap;\nimport java.util.Map;", 1)
     start = java.find("private class FirebaseBridge")
     brace = java.find("{", start)
     if start < 0 or brace < 0:
