@@ -21,10 +21,15 @@ if len(set(ids)) != len(ids):
     errors.append("duplicate question IDs found")
 light_questions = [q for q in bank if q.get("subject") == "Physics" and q.get("chapter") == "Light"]
 trade_questions = [q for q in bank if "ITI Trade" in str(q.get("subject") or "")]
-if len(light_questions) != 421:
-    errors.append(f"expected 421 Physics > Light questions (excluding the separately tagged ALP trade record), found {len(light_questions)}")
+if len(light_questions) != 418:
+    errors.append(f"expected 418 Physics > Light questions (excluding three correctly reclassified Biology/Chemistry records and one ALP trade record), found {len(light_questions)}")
 if len(trade_questions) != 1 or trade_questions[0].get("folders") != ["ALP"] or trade_questions[0].get("stage") != "CBT-2 Part B":
     errors.append("expected exactly one separately tagged ALP CBT-2 Part B trade question")
+expected_subjects = {147: ("Chemistry", "Stoichiometry"), 150: ("Biology", "Human Body"), 163: ("Biology", "Plant Physiology")}
+for qid, expected in expected_subjects.items():
+    q = by_id.get(qid)
+    if not q or (q.get("subject"), q.get("chapter")) != expected:
+        errors.append(f"Q{qid}: incorrect subject/chapter classification")
 for q in bank:
     qid = q.get("id")
     if not str(q.get("question", "")).strip():
@@ -81,8 +86,8 @@ if len(je) < 86:
     errors.append(f"expected at least 86 explicitly tagged JE questions, found {len(je)}")
 if len(unassigned) > 8:
     errors.append(f"expected at most 8 ambiguous source labels, found {len(unassigned)}")
-if len(verified) != 238 or len(unverified) != 184:
-    errors.append(f"expected 238 visually verified and 184 pending PDF review; found {len(verified)} verified and {len(unverified)} pending")
+if len(verified) != 260 or len(unverified) != 162:
+    errors.append(f"expected 260 visually verified and 162 pending PDF review; found {len(verified)} verified and {len(unverified)} pending")
 print(f"Question bank: {len(bank)} records; {len(set(ids))} unique IDs; {len(je)} JE-tagged; {len(unassigned)} ambiguous/unassigned source labels; {len(verified)} visually verified; {len(unverified)} still need PDF verification.")
 if unassigned:
     print("Unassigned question IDs (not guessed): " + ", ".join(map(str, unassigned)))
