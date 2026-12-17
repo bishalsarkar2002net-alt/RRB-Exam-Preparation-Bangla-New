@@ -10,9 +10,11 @@ required = [
     'id="home"', 'id="examPage"', 'id="subjectPage"', 'id="testPage"',
     'id="resultPage"', 'id="profilePage"', 'id="rrbAccountModal"',
     'id="rrbAccountAccessBar"', 'id="notificationsPage"', 'id="questionPalette"',
+    'id="practicePanel"', 'id="practiceQuestion"', 'id="practiceOptions"',
+    'function startPracticeMode()', 'function practiceNext()', 'function practicePrevious()',
 ]
 missing = [item for item in required if item not in html]
-required_symbols = ["const rrbSubjectMap", "const rrbFullMockPatterns", "function rrbFolderForExam"]
+required_symbols = ["const rrbSubjectMap", "const rrbFullMockPatterns", "function rrbFolderForExam", "Full Mock Test will be enabled after questions for all subject folders are added and verified."]
 missing_symbols = [item for item in required_symbols if item not in html]
 if missing_symbols:
     raise SystemExit("Missing exam navigation configuration: " + ", ".join(missing_symbols))
