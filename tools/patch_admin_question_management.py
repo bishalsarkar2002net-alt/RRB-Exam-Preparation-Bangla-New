@@ -321,14 +321,12 @@ java_path.write_text(java, encoding="utf-8")
 
 # Admin panel UI: only shown after native Firebase role lookup.
 if 'id="rrbQuestionAdminHomeButton"' not in html:
-    home_marker = '<div class="welcome"><h2 id="welcomeName">Hello! Student</h2><span class="chip">Free Demo</span></div>'
-    if home_marker not in html:
-        home_marker = '<div class="welcome"><h2>Select an Exam</h2><span class="chip">Free Demo</span></div>'
-    if home_marker not in html:
-        raise SystemExit("Could not locate home welcome area for Admin button")
     button_markup = """<button id="rrbQuestionAdminHomeButton" class="primary" style="display:none;margin:8px 0 14px" onclick="openQuestionAdmin()">⚙ Admin Question Management</button>
  <div id="rrbAdminVerificationNotice" class="notice" style="display:none">Verify your Gmail address to activate admin access. <button class="adm-btn" onclick="adminSendVerification()">Send Verification Email</button> <button class="adm-btn" onclick="adminRefreshVerification()">Check Verification</button></div>"""
-    html = html.replace(home_marker, home_marker + "\n" + button_markup, 1)
+    welcome_match = re.search(r'<div class="welcome"[^>]*>.*?</div>', html, re.S)
+    if not welcome_match:
+        raise SystemExit("Could not locate home welcome area for Admin button")
+    html = html[:welcome_match.end()] + "\\n" + button_markup + html[welcome_match.end():]
 
 admin_css = r"""
 <style id="rrb-question-admin-css">
