@@ -229,6 +229,17 @@ native_methods = r"""
         }
 
         @JavascriptInterface
+        public void deleteQuestionFolder(String id) {
+            runOnUiThread(() -> withQuestionAdmin(() -> {
+                String clean = id == null ? "" : id.trim();
+                if (clean.isEmpty()) { adminDenied(); return; }
+                firestore.collection("questionFolders").document(clean).delete()
+                    .addOnSuccessListener(v -> { callJs("window.onQuestionFolderSaved('Folder deleted.');"); loadQuestionFolders(); })
+                    .addOnFailureListener(e -> callJs("window.onQuestionAdminError(" + JSONObject.quote(e.getLocalizedMessage() == null ? "Could not delete folder." : e.getLocalizedMessage()) + ");"));
+            }));
+        }
+
+        @JavascriptInterface
         public void saveQuestionRecord(String rawJson) {
             runOnUiThread(() -> withQuestionAdmin(() -> {
                 try {
@@ -255,7 +266,7 @@ native_methods = r"""
                         }
                     }
                     obj.put("folders", folders);
-                    obj.put("published", true);
+                    obj.put("published", obj.optBoolean("published", true));
                     obj.put("updatedBy", adminEmail());
                     obj.put("updatedAt", System.currentTimeMillis());
                     if (isNew) obj.put("createdBy", adminEmail());
@@ -392,6 +403,7 @@ admin_markup = r"""
   <label class="adm-label"><input type="checkbox" id="admAllExams"> Apply this folder path to all Exams</label>
   <button class="primary" onclick="adminAddPlacement()">Add selected path to question</button>
   <div id="admFolderStatus" class="adm-small"></div>
+  <h4>Existing folders</h4><div id="admFolderList" class="adm-small">Loading folders…</div>
  </div>
  <div id="admEditorTab" class="adm-card" style="display:none">
   <div class="row"><h3 id="admEditorTitle">Create Question</h3><button class="back" onclick="adminResetEditor()">New</button></div>
@@ -407,6 +419,7 @@ admin_markup = r"""
   <label class="adm-label">Explanation</label><textarea class="adm-field" id="admExplanation" rows="2"></textarea>
   <label class="adm-label">Exam Tag / Source label</label><input class="adm-field" id="admExamTag" placeholder="e.g. RRB ALP CBT-I 2024">
   <label class="adm-label">Stage / Shift / Year (optional)</label><input class="adm-field" id="admStage" placeholder="e.g. CBT-1 / Shift 2 / 2024">
+  <label class="adm-label">Question status</label><select class="adm-field" id="admPublishStatus"><option value="true">Publish — visible to students</option><option value="false">Draft — hidden from students</option></select>
   <div class="row"><b>Selected Exam / Subject / Chapter paths</b><button class="back" onclick="showAdminTab('folders')">Add path</button></div>
   <div id="admPlacements" class="adm-small">No path selected yet.</div>
   <label class="adm-label">Import PDF (text-based PDF)</label><input class="adm-field" type="file" id="admPdfFile" accept="application/pdf" onchange="adminImportPdf(this.files&&this.files[0])">
@@ -481,7 +494,7 @@ admin_js = r"""
   }
   adminRenderBank();
  };
- window.onQuestionFoldersLoaded=function(items){folders=Array.isArray(items)?items:[];adminRefreshFolderChoices();};
+ window.onQuestionFoldersLoaded=function(items){folders=Array.isArray(items)?items:[];adminRefreshFolderChoices();adminRenderFolders();};
  window.onQuestionFolderSaved=function(m){$('admFolderStatus').textContent=m;native().loadQuestionFolders();};
  window.onQuestionAdminsLoaded=function(items){
   $('admAdminList').innerHTML=(items||[]).map(x=>'<div class="adm-placement"><b>'+esc(x.email||x.id)+'</b><div class="adm-row"><span class="adm-small">Question upload/edit permission</span><button class="adm-btn adm-danger" onclick="adminRemoveAdmin('+jsArg(x.email||x.id)+')">Remove</button></div></div>').join('')||'<p class="adm-small">No additional admins.</p>';
@@ -529,6 +542,23 @@ admin_js = r"""
   const id=encodeURIComponent(exam+'|'+subject+'|'+chapter).replace(/%/g,'_');
   native().saveQuestionFolder(JSON.stringify({id,exam,subject,chapter}));$('admNewChapter').value='';
  };
+ window.adminRenderFolders=function(){
+  const box=$('admFolderList');if(!box)return;
+  box.innerHTML=folders.map(f=>'<div class="adm-placement"><b>'+esc(f.exam||'')+'</b> / '+esc(f.subject||'')+(f.chapter?' / '+esc(f.chapter):'')+
+   '<div class="adm-row"><button class="adm-btn" onclick="adminEditFolder('+jsArg(f.id)+')">Edit</button><button class="adm-btn adm-danger" onclick="adminDeleteFolder('+jsArg(f.id)+')">Delete</button></div></div>').join('')||'<p class="adm-small">No custom folders yet.</p>';
+ };
+ window.adminEditFolder=function(id){
+  const f=folders.find(x=>String(x.id)===String(id));if(!f)return;
+  const oldName=f.chapter||f.subject, next=prompt('Edit folder name:',oldName||'');
+  if(!next||!next.trim())return;
+  const updated=Object.assign({},f);
+  if(f.chapter)updated.chapter=next.trim();else updated.subject=next.trim();
+  native().saveQuestionFolder(JSON.stringify(updated));
+ };
+ window.adminDeleteFolder=function(id){
+  const f=folders.find(x=>String(x.id)===String(id));
+  if(confirm('Delete folder '+(f?(f.exam+' / '+f.subject+(f.chapter?' / '+f.chapter:'')):id)+'?'))native().deleteQuestionFolder(id);
+ };
  window.adminAddPlacement=function(){
   const exam=$('admExam').value, subject=$('admSubject').value==='__new'?$('admNewSubject').value.trim():$('admSubject').value;
   const chapter=$('admChapter').value==='__new'?$('admNewChapter').value.trim():$('admChapter').value;
@@ -554,21 +584,23 @@ admin_js = r"""
   const question=$('admQuestionText').value.trim(), options={A:$('admOptionA').value.trim(),B:$('admOptionB').value.trim(),C:$('admOptionC').value.trim(),D:$('admOptionD').value.trim()}, answer=$('admAnswer').value;
   if(!question||Object.values(options).some(v=>!v)||!answer||!placements.length){$('admEditorStatus').textContent='Question, all four options, correct answer and at least one folder path are required.';return;}
   const p=placements[0];
-  const data={id:$('admQuestionId').value||'',question,options,answer,explanation:$('admExplanation').value.trim(),exam:$('admExamTag').value.trim()||p.exam,stage:$('admStage').value.trim(),subject:p.subject,chapter:p.chapter,placements:placements.map(x=>({...x})),folders:[...new Set(placements.map(x=>x.exam))],published:true};
-  $('admEditorStatus').textContent='Publishing…';native().saveQuestionRecord(JSON.stringify(data));
+  const published=$('admPublishStatus').value==='true';
+  const data={id:$('admQuestionId').value||'',question,options,answer,explanation:$('admExplanation').value.trim(),exam:$('admExamTag').value.trim()||p.exam,stage:$('admStage').value.trim(),subject:p.subject,chapter:p.chapter,placements:placements.map(x=>({...x})),folders:[...new Set(placements.map(x=>x.exam))],published};
+  $('admEditorStatus').textContent=published?'Publishing…':'Saving draft…';native().saveQuestionRecord(JSON.stringify(data));
  };
  window.adminEditQuestion=function(id){
   const q=bank.find(x=>String(x.id)===String(id));if(!q)return;
   editing=q;placements=(q.placements||[]).map(p=>({...p}));$('admQuestionId').value=q.id;$('admQuestionText').value=q.question||'';
   ['A','B','C','D'].forEach(k=>$('admOption'+k).value=(q.options||{})[k]||'');
   $('admAnswer').value=q.answer||'';$('admExplanation').value=q.explanation||'';$('admExamTag').value=q.exam||'';$('admStage').value=q.stage||'';
+  $('admPublishStatus').value=q.published===false?'false':'true';
   $('admEditorTitle').textContent='Edit Question';renderPlacements();showAdminTab('editor');
  };
  window.adminDeleteQuestion=function(id){if(confirm('Delete this question from the online Question Bank?'))native().deleteQuestionRecord(id);};
  window.adminRenderBank=function(){
   const query=($('admBankSearch')?.value||'').toLowerCase();
   const list=bank.filter(q=>String(q.question||'').toLowerCase().includes(query));
-  $('admBankList').innerHTML=list.map(q=>'<div class="adm-question"><b>'+esc(q.question||'')+'</b><div class="adm-small">'+esc((q.placements||[]).map(p=>p.exam+' / '+p.subject+' / '+p.chapter).join(' • '))+'</div><div class="adm-row"><button class="adm-btn" onclick="adminEditQuestion('+jsArg(q.id)+')">Edit</button><button class="adm-btn adm-danger" onclick="adminDeleteQuestion('+jsArg(q.id)+')">Delete</button></div></div>').join('')||'<p class="adm-small">No matching questions found.</p>';
+  $('admBankList').innerHTML=list.map(q=>'<div class="adm-question"><b>'+esc(q.question||'')+'</b><div class="adm-small">'+(q.published===false?'DRAFT — hidden from students':'PUBLISHED — visible to students')+'</div><div class="adm-small">'+esc((q.placements||[]).map(p=>p.exam+' / '+p.subject+' / '+p.chapter).join(' • '))+'</div><div class="adm-row"><button class="adm-btn" onclick="adminEditQuestion('+jsArg(q.id)+')">Edit</button><button class="adm-btn adm-danger" onclick="adminDeleteQuestion('+jsArg(q.id)+')">Delete</button></div></div>').join('')||'<p class="adm-small">No matching questions found.</p>';
  };
  window.adminAddAdmin=function(){
   const email=$('admNewAdminEmail').value.trim().toLowerCase();
