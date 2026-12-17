@@ -49,12 +49,12 @@ script = r"""
     const items=clean();
     const list=document.getElementById('notificationsList');
     const count=document.getElementById('notificationCount');
-    if(count)count.textContent=String(items.length+existing.length+questions.length+affairs.length);
-    if(!list)return;
     const data=window.liveContentData||{};
     const existing=Array.isArray(data.notifications)?data.notifications:[];
     const questions=Array.isArray(data.questions)?data.questions:[];
     const affairs=Array.isArray(data.currentAffairs)?data.currentAffairs:[];
+    if(count)count.textContent=String(items.length+existing.length+questions.length+affairs.length);
+    if(!list)return;
     const alerts=items.slice().reverse().map(x=>'<div class="notice" style="margin-bottom:10px"><b>'+escapeHtml(x.title)+'</b><p>'+escapeHtml(x.body)+'</p><small>সংরক্ষিত নোটিফিকেশন</small></div>');
     const updates=existing.slice().reverse().map(n=>'<div class="notice"><b>'+escapeHtml(n.title||'Update')+'</b><p>'+escapeHtml(n.description||'New content added')+'</p></div>');
     // Never reveal question text/options in the public notification list.
