@@ -106,22 +106,23 @@ bridge_methods = r"""
                             callJs("window.rrbAccountError('No student account found for this number.');");
                             return;
                         }
-                        firestore.collection("students").document(uid).update("lastPasswordResetAt", FieldValue.serverTimestamp())
-                            .addOnSuccessListener(v -> {
-                                FirebaseUser current = firebaseAuth.getCurrentUser();
-                                if (current == null) { callJs("window.rrbAccountError('Please verify OTP again.');"); return; }
-                                current.updatePassword(newPassword).addOnCompleteListener(update -> {
-                                    if (update.isSuccessful()) callJs("window.rrbPasswordResetDone();");
-                                    else {
-                                        String m = update.getException() == null ? "Password update failed." : update.getException().getLocalizedMessage();
-                                        callJs("window.rrbAccountError(" + JSONObject.quote(m == null ? "Password update failed." : m) + ");");
-                                    }
-                                });
-                            })
-                            .addOnFailureListener(e -> {
-                                String m = e.getLocalizedMessage() == null ? "Password reset is limited to once every 30 days." : e.getLocalizedMessage();
-                                callJs("window.rrbAccountError(" + JSONObject.quote(m) + ");");
-                            });
+                        com.google.firebase.Timestamp lastReset = doc.getTimestamp("lastPasswordResetAt");
+                        if (lastReset != null && lastReset.toDate().getTime() > System.currentTimeMillis() - TimeUnit.DAYS.toMillis(30)) {
+                            callJs("window.rrbAccountError('Password reset is limited to once every 30 days.');");
+                            return;
+                        }
+                        FirebaseUser current = firebaseAuth.getCurrentUser();
+                        if (current == null) { callJs("window.rrbAccountError('Please verify OTP again.');"); return; }
+                        current.updatePassword(newPassword).addOnCompleteListener(update -> {
+                            if (!update.isSuccessful()) {
+                                String m = update.getException() == null ? "Password update failed." : update.getException().getLocalizedMessage();
+                                callJs("window.rrbAccountError(" + JSONObject.quote(m == null ? "Password update failed." : m) + ");");
+                                return;
+                            }
+                            firestore.collection("students").document(uid).update("lastPasswordResetAt", FieldValue.serverTimestamp())
+                                .addOnSuccessListener(v -> callJs("window.rrbPasswordResetDone();"))
+                                .addOnFailureListener(e -> callJs("window.rrbAccountError('Password changed, but the reset cooldown could not be recorded. Please contact support.');"));
+                        });
                     }).addOnFailureListener(e -> callJs("window.rrbAccountError(" + JSONObject.quote("Could not check password reset eligibility: " + e.getLocalizedMessage()) + ");"));
                 } catch (Exception e) {
                     callJs("window.rrbAccountError(" + JSONObject.quote(e.getLocalizedMessage() == null ? "Password reset failed." : e.getLocalizedMessage()) + ");");
