@@ -163,7 +163,7 @@ function selectChapter(c){
  }
  tests.innerHTML='<button class="test" onclick="startPracticeMode()"><b>Practice Mode</b><span>No Timer • No Marks • One question at a time</span></button>'+
   [10,20,75,100,120].map(m=>
-   '<button class="test" onclick="startTest('+m+',\\'chapter\\')"><b>'+m+' Marks</b><span>'+durationLabel(m)+' • Chapter Mock Test</span></button>'
+   '<button class="test" onclick="startTest('+m+',\'chapter\')"><b>'+m+' Marks</b><span>'+durationLabel(m)+' • Chapter Mock Test</span></button>'
   ).join('');
  notice.textContent=pool.length+' matching questions available for '+currentExam+' → '+currentSubject+' → '+c+'. Practice has no timer or marks.';
 }
