@@ -28,3 +28,29 @@ firebase deploy --only firestore:rules --project rrb-exam-preparation-bangla
 ```
 
 **গুরুত্বপূর্ণ:** signing keystore ও password কখনো GitHub repository-তে commit করবেন না। GitHub Actions secrets ব্যবহার করুন।
+
+
+## 5. Admin Question Management (নতুন)
+
+- Super Admin Gmail: `bishalsarkar2002.net@gmail.com`
+- এই Gmail দিয়ে Firebase Email/Password account-এ লগইন করুন এবং Gmail-এ পাঠানো verification link খুলে email verify করুন।
+- অ্যাপের Home page-এ **Admin Question Management** দেখা যাবে। Verification বাকি থাকলে **Send Verification Email** চাপুন, Gmail-এর link খুলে ফিরে এসে **Check Verification** চাপুন।
+- Super Admin-এর Admin Management থেকে অন্য Gmail-কে Question Admin হিসেবে যোগ/বাদ দেওয়া যাবে।
+- আমন্ত্রিত Admin-কে নিজের Gmail দিয়ে Firebase-এ account তৈরি/লগইন করে email verify করতে হবে। তারপর শুধু Question Management ব্যবহার করতে পারবে।
+- Question Admin অন্য Admin যোগ/বাদ দিতে পারবে না। Firestore Rules-এ এই নিষেধাজ্ঞা server-side প্রয়োগ করা হয়েছে।
+
+### Firestore Rules প্রকাশ করা বাধ্যতামূলক
+
+এই repository-র `firestore.rules` ফাইল Firebase Console → Firestore Database → Rules-এ সম্পূর্ণ কপি করে **Publish** করুন, অথবা Firebase CLI দিয়ে:
+```bash
+firebase deploy --only firestore:rules --project rrb-exam-preparation-bangla
+```
+
+Rules প্রকাশ না হওয়া পর্যন্ত Admin/Question Bank-এর online save ও permission control কাজ করবে না। Rules পরিবর্তন করলে আগের Student profile permissions-ও একই ফাইলে রাখা আছে; আলাদা করে পুরোনো Rules মুছে ফেলবেন না।
+
+### Question Bank data model
+
+- `admins/{gmail}`: Super Admin ছাড়া কেউ তৈরি/পরিবর্তন/মুছতে পারবে না।
+- `questionBank/{questionId}`: প্রশ্ন, A-D অপশন, সঠিক উত্তর, ব্যাখ্যা, Exam/Subject/Chapter placements এবং publish status।
+- `questionFolders/{folderId}`: Exam → Subject → Chapter folder metadata।
+- Students কেবল `published == true` প্রশ্ন পড়তে পারবে; verified admins question bank পরিচালনা করতে পারবে।
