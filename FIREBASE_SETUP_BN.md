@@ -1,11 +1,11 @@
 # Firebase সেটআপ — RRB EXAM PREPARATION BANGLA
 
-এই অ্যাপ Firebase Authentication (Phone OTP + password login) এবং Cloud Firestore (শুধু student profile ও password-reset cooldown) ব্যবহার করে। Push notification / Firebase Cloud Messaging ব্যবহার করা হয় না।
+এই অ্যাপ Firebase Authentication (Gmail/Email + Password login) এবং Cloud Firestore (student profile, verified admin roles, shared question bank ও exam/subject/chapter folders) ব্যবহার করে। Push notification / Firebase Cloud Messaging ব্যবহার করা হয় না।
 
 ## 1. Authentication চালু করুন
 Firebase Console → Authentication → Sign-in method:
-- Phone: Enable
-- Email/Password: Enable
+- Email/Password: Enable (বর্তমান account flow-এ এটিই ব্যবহার হয়)
+- Phone OTP: বর্তমান login flow-এ প্রয়োজন নেই
 
 অ্যাপ Gmail-কে profile তথ্য হিসেবে রাখে; password Firebase Authentication-এ থাকে। Password Firestore-এ লেখা হয় না।
 
