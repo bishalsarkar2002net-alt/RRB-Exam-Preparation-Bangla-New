@@ -46,6 +46,7 @@ button.secondary{background:#edf3fc;color:#174b91;border:1px solid #d5e0ef}butto
 <label><input id="allExams" type="checkbox" style="width:auto"> Apply this path to all Exams</label>
 <button onclick="addPath()">Add Folder Path</button>
 <div id="paths"></div><div id="folderStatus" class="status"></div>
+<h3>Saved Folders</h3><div id="folderList"><p class="muted">Loading folders…</p></div>
 </section>
 <section id="editor" class="card hidden">
 <h2 id="editorTitle">Create Question</h2><input type="hidden" id="qid">
@@ -92,21 +93,35 @@ async function gate(){
  if(!admin){$('adminApp').classList.add('hidden');status('role','This Gmail has no admin permission.');return;}
  $('role').textContent=owner?'Super Admin':'Question Admin';
  $('adminApp').classList.remove('hidden');$('adminTab').classList.toggle('hidden',!owner);
- try{await loadBank();}catch(e){status('editorStatus','Question Bank load error: '+e.message);}
+ try{await loadBank();}catch(e){status('editorStatus','Question Bank load error: '+e.message);}try{await loadFolders();}catch(e){status('folderStatus','Folder list load error: '+e.message);}
  if(owner){try{await loadAdmins();}catch(e){status('adminStatus','Admin list load error: '+e.message);}}
 }
 window.sendVerify=async()=>{try{await sendEmailVerification(auth.currentUser);status('verifyStatus','Verification email sent. Check Gmail.')}catch(e){status('verifyStatus',e.message)}};
 window.checkVerify=async()=>{try{await reload(auth.currentUser);await gate();}catch(e){status('verifyStatus',e.message)}};
 window.logout=async()=>{await signOut(auth);location.reload()};
-window.tab=function(t){['folders','editor','bank','admins'].forEach(k=>$(k).classList.toggle('hidden',k!==t));if(t==='admins'&&owner)loadAdmins();if(t==='bank')renderBank()};
-window.addPath=function(){
+window.tab=function(t){['folders','editor','bank','admins'].forEach(k=>$(k).classList.toggle('hidden',k!==t));if(t==='admins'&&owner)loadAdmins();if(t==='bank')renderBank();if(t==='folders')loadFolders().catch(e=>status('folderStatus','Folder list load error: '+e.message))};
+window.addPath=async function(){
  const subject=$('subject').value.trim(),chapter=$('chapter').value.trim(),exam=$('exam').value;
  if(!subject||!chapter){status('folderStatus','Subject and chapter are required.');return;}
  const targets=$('allExams').checked?EXAMS:[exam];
  targets.forEach(e=>{if(!placements.some(p=>p.exam===e&&p.subject===subject&&p.chapter===chapter))placements.push({exam:e,subject,chapter});});
  $('paths').innerHTML=placements.map(p=>'<div class="path">'+esc(p.exam)+' → '+esc(p.subject)+' → '+esc(p.chapter)+'</div>').join('');
- $('selectedPaths').innerHTML=$('paths').innerHTML;status('folderStatus','Folder path added.');
- for(const e of targets){const id=encodeURIComponent(e+'|'+subject+'|'+chapter).replace(/%/g,'_');setDoc(doc(db,'questionFolders',id),{id,exam:e,subject,chapter,updatedBy:auth.currentUser.email,updatedAt:serverTimestamp()},{merge:true}).catch(err=>status('folderStatus',err.message));}
+ $('selectedPaths').innerHTML=$('paths').innerHTML;status('folderStatus','Saving folder…');
+ try{
+  await Promise.all(targets.map(e=>{const id=encodeURIComponent(e+'|'+subject+'|'+chapter).replace(/%/g,'_');return setDoc(doc(db,'questionFolders',id),{id,exam:e,subject,chapter,updatedBy:auth.currentUser.email,updatedAt:serverTimestamp()},{merge:true})}));
+  status('folderStatus','Folder saved successfully.');await loadFolders();
+ }catch(err){status('folderStatus','Folder save failed: '+err.message)}
+};
+async function loadFolders(){
+ const snap=await getDocs(collection(db,'questionFolders'));
+ const folders=snap.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>(a.exam||'').localeCompare(b.exam||'')||(a.subject||'').localeCompare(b.subject||'')||(a.chapter||'').localeCompare(b.chapter||''));
+ $('folderList').innerHTML=folders.map(f=>'<div class="item"><b>'+esc(f.exam)+'</b><div class="muted">'+esc(f.subject)+' / '+esc(f.chapter)+'</div><button class="danger" onclick="removeFolder(\''+encodeURIComponent(f.id)+'\')">Delete Folder</button></div>').join('')||'<p class="muted">No saved folders yet.</p>';
+}
+window.removeFolder=async function(encodedId){
+ const id=decodeURIComponent(encodedId);
+ if(!confirm('Delete this folder? Questions already published in this folder will NOT be deleted.'))return;
+ try{await deleteDoc(doc(db,'questionFolders',id));status('folderStatus','Folder deleted successfully.');await loadFolders();}
+ catch(e){status('folderStatus','Folder delete failed: '+e.message)}
 };
 window.saveQuestion=async()=>{
  const question=$('question').value.trim(),options={A:$('A').value.trim(),B:$('B').value.trim(),C:$('C').value.trim(),D:$('D').value.trim()},answer=$('answer').value;
