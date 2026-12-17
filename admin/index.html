@@ -128,7 +128,7 @@ window.resetFolderForm=function(){
 function folderMatchesPath(f,p){
  if(p.type==='exam')return f.exam===p.exam;
  if(p.type==='subject')return f.exam===p.exam&&f.subject===p.subject&&f.type!=='exam';
- if(p.type==='fullMock')return f.exam===p.exam&&f.type==='fullMock';
+ if(p.type==='fullMock')return f.exam===p.exam&&((f.type==='fullMock'&&f.subject===p.subject)||(f.type==='chapter'&&f.parentType==='fullMock'&&f.subject===p.subject));
  return f.exam===p.exam&&f.subject===p.subject&&f.chapter===p.chapter;
 }
 function applyFolderRename(f,oldF,newF){
@@ -196,7 +196,7 @@ async function loadFolders(){
     const nodeButtons=f=>`<button class="secondary" onclick="editFolder('undefined')">Edit</button><button class="danger" onclick="deleteFolder('undefined')">Delete</button>`;
    return '<div class="item"><b>📁 '+esc(ex)+'</b> '+(examNode?nodeButtons(examNode):'<span class="muted">Legacy exam</span>')+
     subjects.map(s=>{const sf=folders.find(f=>f.exam===ex&&f.type==='subject'&&f.subject===s),chs=folders.filter(f=>f.exam===ex&&f.type==='chapter'&&f.subject===s&&f.parentType!=='fullMock');return '<div class="path">📂 '+esc(s)+' '+(sf?nodeButtons(sf):'')+chs.map(c=>'<div class="path">📄 '+esc(c.chapter)+' '+nodeButtons(c)+'</div>').join('')+'</div>'}).join('')+
-    mocks.map(m=>{const chs=folders.filter(f=>f.exam===ex&&f.type==='chapter'&&f.parentType==='fullMock');return '<div class="path">📝 '+esc(m.subject)+' '+nodeButtons(m)+chs.map(c=>'<div class="path">📄 '+esc(c.chapter)+' '+nodeButtons(c)+'</div>').join('')+'</div>'}).join('')+'</div>';
+    mocks.map(m=>{const chs=folders.filter(f=>f.exam===ex&&f.type==='chapter'&&f.parentType==='fullMock'&&f.subject===m.subject);return '<div class="path">📝 '+esc(m.subject)+' '+nodeButtons(m)+chs.map(c=>'<div class="path">📄 '+esc(c.chapter)+' '+nodeButtons(c)+'</div>').join('')+'</div>'}).join('')+'</div>';
   }).join('')||'<p class="muted">No saved folders yet.</p>';
  }catch(e){$('folderList').innerHTML='<p class="muted">Folder loading failed: '+esc(e.code||'unknown')+' — '+esc(e.message||e)+'</p>';throw e;}
 }
