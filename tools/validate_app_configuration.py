@@ -18,7 +18,7 @@ checks = {
     "Firebase password login bridge": "public void loginWithPassword(String phone, String password)" in java,
     "Firebase account creation bridge": "public void createStudentAccount(" in java,
     "Firebase logout bridge": "public void logout()" in java,
-    "local-only notification expiry": "const TTL=30*60*1000" in html,
+    "local-only notification expiry": "const TTL=30*60*1000" in html and "kind:permanent?'question':'update'" in html and "questions.slice().reverse()" in html,
     "single RPF folder": re.search(r"\[\s*['\"]RPF['\"]\s*,", html) is not None,
     "mock-test account gate": "if(typeof window.requireStudentAccount==='function'&&!window.requireStudentAccount())return;" in html,
     "result explanation support": "Explanation:</b>" in html,
