@@ -135,6 +135,7 @@ function openStage(stageId){currentStage=stageId;openExam(currentExam);}
 function openSubject(s){
  currentSubject=s;currentChapter='';currentStage='';
  hideAll();document.getElementById('subjectPage').classList.remove('hidden');
+ const practicePanel=document.getElementById('practicePanel');if(practicePanel)practicePanel.classList.add('hidden');
  document.getElementById('subjectTitle').textContent=currentExam+' • '+s;
  const folder=rrbFolderForExam();
  let chapters=[...(chapterBank[s]||[])];
