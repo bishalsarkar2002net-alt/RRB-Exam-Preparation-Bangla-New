@@ -181,7 +181,8 @@ async function loadFolders(){
  try{
   const snap=await getDocs(collection(db,'questionFolders')),folders=snap.docs.map(d=>normalizedFolder({id:d.id,...d.data()}));
   folders.sort((a,b)=>(a.exam||'').localeCompare(b.exam||'')||(a.subject||'').localeCompare(b.subject||'')||(a.chapter||'').localeCompare(b.chapter||''));
-  const exams=[...new Set(folders.map(f=>f.exam).filter(Boolean))];
+  const exams=[...new Set([...EXAMS,...folders.map(f=>f.exam).filter(Boolean)])];
+  $('folderExam').innerHTML=exams.map(ex=>'<option value="'+esc(ex)+'">'+esc(ex)+'</option>').join('');
   $('folderList').innerHTML=exams.map(ex=>{
    const examNode=folders.find(f=>f.type==='exam'&&f.exam===ex);
    const subjects=[...new Set(folders.filter(f=>f.exam===ex&&f.type==='subject').map(f=>f.subject))];
