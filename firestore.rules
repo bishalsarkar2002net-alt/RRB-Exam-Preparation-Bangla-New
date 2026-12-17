@@ -56,8 +56,7 @@ service cloud.firestore {
     match /admins/{email} {
       allow get: if isOwner()
         || (signedIn() && request.auth.token.email == email)
-        || (signedIn()
-          && get(/databases/$(database)/documents/students/$(request.auth.uid)).data.gmail == email);
+
       allow list: if isOwner();
       allow create, update: if isOwner()
         && email.matches('^[a-z0-9._%+-]+@gmail\\.com$')
