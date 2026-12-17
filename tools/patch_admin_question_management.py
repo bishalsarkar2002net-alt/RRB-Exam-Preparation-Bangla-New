@@ -585,6 +585,7 @@ admin_js = r"""
  function init(){
   initFolders();
   try{if(native()){native().getQuestionAdminState();native().loadQuestionBank();native().loadQuestionFolders();}}catch(e){}
+  setInterval(function(){try{if(native())native().loadQuestionBank();}catch(e){}},300000);
  }
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();
 })();
