@@ -19,6 +19,12 @@ if len(bank) != 422:
 ids = [str(q.get("id")) for q in bank]
 if len(set(ids)) != len(ids):
     errors.append("duplicate question IDs found")
+light_questions = [q for q in bank if q.get("subject") == "Physics" and q.get("chapter") == "Light"]
+trade_questions = [q for q in bank if "ITI Trade" in str(q.get("subject") or "")]
+if len(light_questions) != 421:
+    errors.append(f"expected 421 Physics > Light questions (excluding the separately tagged ALP trade record), found {len(light_questions)}")
+if len(trade_questions) != 1 or trade_questions[0].get("folders") != ["ALP"] or trade_questions[0].get("stage") != "CBT-2 Part B":
+    errors.append("expected exactly one separately tagged ALP CBT-2 Part B trade question")
 for q in bank:
     qid = q.get("id")
     if not str(q.get("question", "")).strip():
