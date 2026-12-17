@@ -326,7 +326,7 @@ if 'id="rrbQuestionAdminHomeButton"' not in html:
     welcome_match = re.search(r'<div class="welcome"[^>]*>.*?</div>', html, re.S)
     if not welcome_match:
         raise SystemExit("Could not locate home welcome area for Admin button")
-    html = html[:welcome_match.end()] + "\\n" + button_markup + html[welcome_match.end():]
+    html = html[:welcome_match.end()] + "\n" + button_markup + html[welcome_match.end():]
 
 admin_css = r"""
 <style id="rrb-question-admin-css">
