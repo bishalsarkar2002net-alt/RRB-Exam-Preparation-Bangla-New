@@ -1,5 +1,11 @@
 name: Deploy Admin Panel to Firebase Hosting
 on:
+  push:
+    branches: [main]
+    paths:
+      - 'admin/**'
+      - 'firebase.json'
+      - '.github/workflows/deploy-admin-firebase.yml'
   workflow_dispatch:
 permissions:
   contents: read
