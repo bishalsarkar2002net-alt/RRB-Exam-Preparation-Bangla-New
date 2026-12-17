@@ -1,12 +1,6 @@
 name: Deploy Question Admin Web Panel
 on:
   workflow_dispatch:
-  push:
-    branches:
-      - fix/profile-practice-notifications-bundle
-    paths:
-      - 'admin/**'
-      - '.github/workflows/deploy-admin-pages.yml'
 permissions:
   contents: read
   pages: write
