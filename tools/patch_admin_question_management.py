@@ -274,7 +274,7 @@ native_methods = r"""
                     data.put("updatedAt", FieldValue.serverTimestamp());
                     if (isNew) data.put("createdAt", FieldValue.serverTimestamp());
                     firestore.collection("questionBank").document(id).set(data, SetOptions.merge())
-                        .addOnSuccessListener(v -> { callJs("window.onQuestionRecordSaved('Question published to the online Question Bank.');"); loadQuestionBank(); })
+                        .addOnSuccessListener(v -> { callJs("window.onQuestionRecordSaved(" + JSONObject.quote(obj.optBoolean("published", true) ? "Question published to the online Question Bank." : "Draft saved. Students cannot see this question yet.") + ");"); loadQuestionBank(); })
                         .addOnFailureListener(e -> callJs("window.onQuestionAdminError(" + JSONObject.quote(e.getLocalizedMessage() == null ? "Could not save question." : e.getLocalizedMessage()) + ");"));
                 } catch (Exception e) {
                     callJs("window.onQuestionAdminError(" + JSONObject.quote(e.getMessage() == null ? "Invalid question data." : e.getMessage()) + ");");
