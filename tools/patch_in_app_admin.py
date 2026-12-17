@@ -46,6 +46,19 @@ app_script = r"""
 <script id="rrb-in-app-admin-and-live-bank">
 (function(){
  var adminAllowed=false;
+ function mergePublishedBank(){
+  if(typeof questionBank==='undefined'||!Array.isArray(questionBank))return;
+  questionBank=questionBank.filter(function(q){return !String(q.id||'').startsWith('admin-');});
+  (window.__rrbPublishedBank||[]).forEach(function(q){
+   if(!q||!q.question||!q.options||q.answer===undefined)return;
+   var item=Object.assign({},q,{id:'admin-'+String(q.id||''),source:'Online Question Bank'});
+   questionBank.push(item);
+  });
+ }
+ var previousApplyLive=window.applyLiveContent;
+ if(typeof previousApplyLive==='function'){
+  window.applyLiveContent=function(data){var result=previousApplyLive.apply(this,arguments);mergePublishedBank();return result;};
+ }
  function byId(id){return document.getElementById(id);}
  var originalHideAll=window.hideAll;window.hideAll=function(){if(typeof originalHideAll==='function')originalHideAll();if(byId('adminPage'))byId('adminPage').classList.add('hidden');};
  function safeText(v){return String(v==null?'':v).replace(/[&<>"']/g,function(c){return ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c];});}
@@ -61,14 +74,14 @@ app_script = r"""
  };
  window.rrbRemoteDataReceived=function(data){
   if(!data||!Array.isArray(data.questions)||!Array.isArray(data.folders))return;
-  window.rrbRemoteFolders=data.folders;
+  window.rrbRemoteFolders=data.folders;window.__rrbPublishedBank=data.questions;
   try{
    if(typeof questionBank!=='undefined'&&Array.isArray(questionBank)){
     if(!window.__rrbAppLocalQuestions)window.__rrbAppLocalQuestions=questionBank.map(function(q){return Object.assign({},q);});
     questionBank=window.__rrbAppLocalQuestions.map(function(q){return Object.assign({},q);});
     data.questions.forEach(function(q){
      if(!q||!q.question||!q.options||q.answer===undefined)return;
-     var remoteId='live-'+String(q.id||'');
+     var remoteId='admin-'+String(q.id||'');
      var item=Object.assign({},q,{id:remoteId,source:'Online Question Bank'});
      var at=questionBank.findIndex(function(existing){return String(existing.id)===remoteId;});
      if(at>=0)questionBank[at]=item;else questionBank.push(item);
