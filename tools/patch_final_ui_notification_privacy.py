@@ -36,7 +36,6 @@ html[data-rrb-theme="light"] .subject,html[data-rrb-theme="light"] .test,
 html[data-rrb-theme="light"] .notice,html[data-rrb-theme="light"] .card,
 html[data-rrb-theme="light"] .panel,html[data-rrb-theme="light"] .qbox {color:#172033;}
 #rrbAccountModal .rrb-auth-link {display:block;text-align:center;margin-top:14px;font-size:13px;background:none;border:0;color:#2563eb;text-decoration:underline;}
-#rrbOtpCountdown {font-weight:700;margin:8px 0;color:#b42318;}
 
 /* Dark-theme section labels and nested folder/card text: improve contrast without touching Light Theme. */
 html[data-rrb-theme="dark"] .current-affairs,
