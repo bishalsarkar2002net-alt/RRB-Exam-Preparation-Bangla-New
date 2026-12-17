@@ -30,7 +30,8 @@ native_methods = r"""
             return u == null || u.getEmail() == null ? "" : u.getEmail().trim().toLowerCase();
         }
         private boolean isOwnerAccount() {
-            return "bishalsarkar2002.net@gmail.com".equals(adminEmail());
+            FirebaseUser u = firebaseAuth.getCurrentUser();
+            return u != null && u.isEmailVerified() && "bishalsarkar2002.net@gmail.com".equals(adminEmail());
         }
         private void adminDenied() {
             callJs("window.onQuestionAdminError('Permission denied. Only the owner or an approved question admin can do this.');");
@@ -67,16 +68,40 @@ native_methods = r"""
                 FirebaseUser u = firebaseAuth.getCurrentUser();
                 String email = adminEmail();
                 if (u == null || email.isEmpty()) {
-                    callJs("window.onQuestionAdminState({owner:false,admin:false,email:''});");
+                    callJs("window.onQuestionAdminState({owner:false,admin:false,verified:false,email:''});");
+                    return;
+                }
+                if (!u.isEmailVerified()) {
+                    callJs("window.onQuestionAdminState({owner:false,admin:false,verified:false,email:" + JSONObject.quote(email) + "});");
                     return;
                 }
                 if (isOwnerAccount()) {
-                    callJs("window.onQuestionAdminState({owner:true,admin:true,email:" + JSONObject.quote(email) + "});");
+                    callJs("window.onQuestionAdminState({owner:true,admin:true,verified:true,email:" + JSONObject.quote(email) + "});");
                     return;
                 }
                 firestore.collection("admins").document(email).get()
-                    .addOnSuccessListener(doc -> callJs("window.onQuestionAdminState({owner:false,admin:" + doc.exists() + ",email:" + JSONObject.quote(email) + "});"))
+                    .addOnSuccessListener(doc -> callJs("window.onQuestionAdminState({owner:false,admin:" + doc.exists() + ",verified:true,email:" + JSONObject.quote(email) + "});"))
                     .addOnFailureListener(e -> callJs("window.onQuestionAdminState({owner:false,admin:false,email:" + JSONObject.quote(email) + "});"));
+            });
+        }
+
+        @JavascriptInterface
+        public void sendQuestionAdminVerification() {
+            runOnUiThread(() -> {
+                FirebaseUser u = firebaseAuth.getCurrentUser();
+                if (u == null) { adminDenied(); return; }
+                u.sendEmailVerification()
+                    .addOnSuccessListener(v -> callJs("window.onQuestionAdminVerificationSent('Verification email sent. Open the link in your Gmail, then return and tap Check Verification.');"))
+                    .addOnFailureListener(e -> callJs("window.onQuestionAdminError(" + JSONObject.quote(e.getLocalizedMessage() == null ? "Could not send verification email." : e.getLocalizedMessage()) + ");"));
+            });
+        }
+
+        @JavascriptInterface
+        public void refreshQuestionAdminVerification() {
+            runOnUiThread(() -> {
+                FirebaseUser u = firebaseAuth.getCurrentUser();
+                if (u == null) { getQuestionAdminState(); return; }
+                u.reload().addOnCompleteListener(task -> getQuestionAdminState());
             });
         }
 
@@ -297,7 +322,8 @@ java_path.write_text(java, encoding="utf-8")
 # Admin panel UI: only shown after native Firebase role lookup.
 if 'id="rrbQuestionAdminHomeButton"' not in html:
     html = html.replace('<div class="welcome"><h2>Select an Exam</h2><span class="chip">Free Demo</span></div>',
-        '<div class="welcome"><h2>Select an Exam</h2><span class="chip">Free Demo</span></div>\n <button id="rrbQuestionAdminHomeButton" class="primary" style="display:none;margin:8px 0 14px" onclick="openQuestionAdmin()">⚙ Admin Question Management</button>', 1)
+        '<div class="welcome"><h2>Select an Exam</h2><span class="chip">Free Demo</span></div>\n <button id="rrbQuestionAdminHomeButton" class="primary" style="display:none;margin:8px 0 14px" onclick="openQuestionAdmin()">⚙ Admin Question Management</button>
+ <div id="rrbAdminVerificationNotice" class="notice" style="display:none">Verify your Gmail address to activate admin access. <button class="adm-btn" onclick="adminSendVerification()">Send Verification Email</button> <button class="adm-btn" onclick="adminRefreshVerification()">Check Verification</button></div>', 1)
 
 admin_css = r"""
 <style id="rrb-question-admin-css">
@@ -388,11 +414,17 @@ admin_js = r"""
  const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
  function native(){return window.RRBAuth;}
  window.onQuestionAdminState=function(v){
-  role=v||{owner:false,admin:false}; $('rrbQuestionAdminHomeButton').style.display=role.admin?'block':'none';
+  role=v||{owner:false,admin:false};
+  const notice=$('rrbAdminVerificationNotice');
+  if(notice){notice.style.display=(role.email&&!role.verified)?'block':'none';}
+  $('rrbQuestionAdminHomeButton').style.display=role.admin?'block':'none';
   $('admManageAdminsTab').style.display=role.owner?'block':'none';
   $('admRoleLabel').textContent=role.owner?'Super Admin':(role.admin?'Question Admin':'');
   if(role.admin){native().loadQuestionBank();native().loadQuestionFolders();if(role.owner)native().listQuestionAdmins();}
  };
+ window.onQuestionAdminVerificationSent=function(m){const n=$('rrbAdminVerificationNotice');if(n){n.style.display='block';n.textContent=m||'Verification email sent. Check Gmail.';}};
+ window.adminSendVerification=function(){if(native())native().sendQuestionAdminVerification();};
+ window.adminRefreshVerification=function(){if(native())native().refreshQuestionAdminVerification();};
  window.onQuestionAdminError=function(m){$('admEditorStatus').textContent=m||'Operation failed.';$('admFolderStatus').textContent=m||'';};
  window.onQuestionAdminSaved=function(m){$('admEditorStatus').textContent=m||'Saved.';$('admFolderStatus').textContent=m||'';};
  window.onQuestionRecordSaved=function(m){$('admEditorStatus').textContent=m||'Saved.';native().loadQuestionBank();};
