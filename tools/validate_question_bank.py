@@ -22,15 +22,21 @@ if len(set(ids)) != len(ids):
     errors.append("duplicate question IDs found")
 light_questions = [q for q in bank if q.get("subject") == "Physics" and q.get("chapter") == "Light"]
 trade_questions = [q for q in bank if "ITI Trade" in str(q.get("subject") or "")]
-if len(light_questions) != 413:
-    errors.append(f"expected 418 Physics > Light questions (excluding eight correctly reclassified Biology/Chemistry/Gravitation/Sound/Electricity records and one ALP trade record), found {len(light_questions)}")
+if len(light_questions) != 412:
+    errors.append(f"expected 418 Physics > Light questions (excluding nine correctly reclassified non-Light records and one ALP trade record), found {len(light_questions)}")
 if len(trade_questions) != 1 or trade_questions[0].get("folders") != ["ALP"] or trade_questions[0].get("stage") != "CBT-2 Part B":
     errors.append("expected exactly one separately tagged ALP CBT-2 Part B trade question")
-expected_subjects = {147: ("Chemistry", "Stoichiometry"), 150: ("Biology", "Human Body"), 163: ("Biology", "Plant Physiology"), 307: ("Physics", "Gravitation and Tides"), 324: ("Biology", "Ecology"), 332: ("Chemistry", "Acids, Bases and Indicators"), 349: ("Physics", "Sound and Waves"), 372: ("Physics", "Electricity")}
+expected_subjects = {147: ("Chemistry", "Stoichiometry"), 150: ("Biology", "Human Body"), 163: ("Biology", "Plant Physiology"), 307: ("Physics", "Gravitation and Tides"), 324: ("Biology", "Ecology"), 332: ("Chemistry", "Acids, Bases and Indicators"), 349: ("Physics", "Sound and Waves"), 372: ("Physics", "Electricity"), 398: ("Physics", "Electricity")}
 for qid, expected in expected_subjects.items():
     q = by_id.get(qid)
     if not q or (q.get("subject"), q.get("chapter")) != expected:
         errors.append(f"Q{qid}: incorrect subject/chapter classification")
+review_ids = {int(q.get("id")) for q in bank if q.get("reviewRequired")}
+if review_ids != {290, 378}:
+    errors.append(f"expected only Q290 and Q378 flagged for source review, found {sorted(review_ids)}")
+for qid in review_ids:
+    if by_id[qid].get("pyqVerified") is not False:
+        errors.append(f"Q{qid}: source-conflict question must remain unverified")
 for q in bank:
     qid = q.get("id")
     if not str(q.get("question", "")).strip():
@@ -87,8 +93,8 @@ if len(je) < 86:
     errors.append(f"expected at least 86 explicitly tagged JE questions, found {len(je)}")
 if len(unassigned) > 8:
     errors.append(f"expected at most 8 ambiguous source labels, found {len(unassigned)}")
-if len(verified) != 388 or len(unverified) != 34:
-    errors.append(f"expected 388 visually verified and 34 pending PDF review; found {len(verified)} verified and {len(unverified)} pending")
+if len(verified) != 420 or len(unverified) != 2:
+    errors.append(f"expected 420 visually verified and 2 flagged for source/answer review; found {len(verified)} verified and {len(unverified)} pending")
 print(f"Question bank: {len(bank)} records; {len(set(ids))} unique IDs; {len(je)} JE-tagged; {len(unassigned)} ambiguous/unassigned source labels; {len(verified)} visually verified; {len(unverified)} still need PDF verification.")
 if unassigned:
     print("Unassigned question IDs (not guessed): " + ", ".join(map(str, unassigned)))
