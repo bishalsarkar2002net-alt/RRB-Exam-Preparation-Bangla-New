@@ -32,8 +32,8 @@ for qid, expected in expected_subjects.items():
     if not q or (q.get("subject"), q.get("chapter")) != expected:
         errors.append(f"Q{qid}: incorrect subject/chapter classification")
 review_ids = {int(q.get("id")) for q in bank if q.get("reviewRequired")}
-if review_ids != {290, 378}:
-    errors.append(f"expected only Q290 and Q378 flagged for source review, found {sorted(review_ids)}")
+if review_ids != {378}:
+    errors.append(f"expected only Q378 flagged for source review, found {sorted(review_ids)}")
 for qid in review_ids:
     if by_id[qid].get("pyqVerified") is not False:
         errors.append(f"Q{qid}: source-conflict question must remain unverified")
@@ -93,8 +93,8 @@ if len(je) < 86:
     errors.append(f"expected at least 86 explicitly tagged JE questions, found {len(je)}")
 if len(unassigned) > 8:
     errors.append(f"expected at most 8 ambiguous source labels, found {len(unassigned)}")
-if len(verified) != 420 or len(unverified) != 2:
-    errors.append(f"expected 420 visually verified and 2 flagged for source/answer review; found {len(verified)} verified and {len(unverified)} pending")
+if len(verified) != 421 or len(unverified) != 1:
+    errors.append(f"expected 421 visually verified and 1 flagged for source/answer review; found {len(verified)} verified and {len(unverified)} pending")
 print(f"Question bank: {len(bank)} records; {len(set(ids))} unique IDs; {len(je)} JE-tagged; {len(unassigned)} ambiguous/unassigned source labels; {len(verified)} visually verified; {len(unverified)} still need PDF verification.")
 if unassigned:
     print("Unassigned question IDs (not guessed): " + ", ".join(map(str, unassigned)))
