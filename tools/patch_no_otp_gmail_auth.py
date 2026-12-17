@@ -258,4 +258,18 @@ html, replaced = re.subn(r'<script id="rrb-account-flow-v2">.*?</script>', lambd
 if replaced != 1:
     raise SystemExit("Could not replace the existing account flow script exactly once.")
 html_path.write_text(html, encoding="utf-8")
+
+# Hard fail the release if any SMS OTP controls survive in the student account UI.
+modal_start = html.find('<div id="rrbAccountAccessBar"')
+flow_start = html.find('<script id="rrb-account-flow-v2">', modal_start)
+if modal_start < 0 or flow_start < 0:
+    raise SystemExit("No-OTP account UI markers are missing")
+account_markup = html[modal_start:flow_start]
+for forbidden in ("Send OTP", "Verify OTP", "Resend OTP", "rrbAccountSendOtp", "rrbAccountVerifyOtp", "rrbAccountResendOtp", "rrbForgotSendOtp", "rrbForgotVerifyOtp", "rrbForgotResendOtp", "rrbAccountOtpStep"):
+    if forbidden in account_markup:
+        raise SystemExit("NO-OTP VALIDATION FAILED: " + forbidden)
+for required in ("createStudentAccountWithGmail", "loginWithGmail", "sendGmailPasswordReset", "Send Password Reset Link"):
+    if required not in html:
+        raise SystemExit("Gmail authentication validation failed: " + required)
+print("NO-OTP VALIDATION PASSED: account UI contains Gmail/password signup, Gmail/password login, and Gmail reset-link only.")
 print("Replaced visible OTP account screens with Gmail/password signup, login, and Firebase Gmail password-reset flow.")
