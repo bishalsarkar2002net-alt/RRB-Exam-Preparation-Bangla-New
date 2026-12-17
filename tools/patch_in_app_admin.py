@@ -5,6 +5,12 @@ HTML = Path("app/src/main/assets/index.html")
 JAVA = Path("app/src/main/java/com/rrbexam/bangla/MainActivity.java")
 html = HTML.read_text(encoding="utf-8")
 java = JAVA.read_text(encoding="utf-8")
+if "import android.webkit.CookieManager;" not in java:
+    java = java.replace("import android.webkit.WebChromeClient;", "import android.webkit.WebChromeClient;\\nimport android.webkit.CookieManager;", 1)
+if "CookieManager.getInstance().setAcceptThirdPartyCookies(webView, true);" not in java:
+    java = java.replace("WebSettings settings = webView.getSettings();", "CookieManager.getInstance().setAcceptThirdPartyCookies(webView, true);\\n        WebSettings settings = webView.getSettings();", 1)
+java = java.replace("'profilePage'];", "'profilePage','adminPage'];")
+
 
 # Add an in-app Admin destination. The hosted admin panel is rendered inside
 # the app WebView; it never launches an external browser.
