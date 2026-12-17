@@ -12,6 +12,7 @@ required = [
     'id="rrbAccountAccessBar"', 'id="notificationsPage"', 'id="questionPalette"',
     'id="practicePanel"', 'id="practiceQuestion"', 'id="practiceOptions"',
     'function startPracticeMode()', 'function practiceNext()', 'function practicePrevious()',
+    'onclick="startPracticeMode()"', 'No Timer • No Marks',
 ]
 missing = [item for item in required if item not in html]
 required_symbols = ["const rrbSubjectMap", "const rrbFullMockPatterns", "function rrbFolderForExam", "Full Mock Test will be enabled after questions for all subject folders are added and verified."]
