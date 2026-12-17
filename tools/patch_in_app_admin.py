@@ -1,0 +1,217 @@
+from pathlib import Path
+import re
+
+HTML = Path("app/src/main/assets/index.html")
+JAVA = Path("app/src/main/java/com/rrbexam/bangla/MainActivity.java")
+html = HTML.read_text(encoding="utf-8")
+java = JAVA.read_text(encoding="utf-8")
+
+# Add an in-app Admin destination. The hosted admin panel is rendered inside
+# the app WebView; it never launches an external browser.
+nav = re.search(r'<nav class="tabbar">.*?</nav>', html, re.S)
+if not nav:
+    raise SystemExit("Student bottom navigation not found")
+nav_text = nav.group(0)
+if 'id="rrbAdminTab"' not in nav_text:
+    nav_text = nav_text.replace(
+        "</nav>",
+        '<button id="rrbAdminTab" style="display:none" onclick="showAdminPage()"><b>⚙</b>Admin</button></nav>'
+    )
+    html = html[:nav.start()] + nav_text + html[nav.end():]
+
+if 'id="adminPage"' not in html:
+    page = """
+<section id="adminPage" class="hidden">
+ <div class="row"><button class="back" onclick="goHome()">← Home</button><span class="chip">Admin Control</span></div>
+ <h2>Admin Control Panel</h2>
+ <p class="small">অনুমোদিত Admin / Super Admin এখান থেকে প্রশ্ন ও ফোল্ডার পরিচালনা করতে পারবেন।</p>
+ <iframe id="rrbAdminFrame" title="RRB Admin Control Panel" src="https://rrb-exam-preparation-bangla.web.app/" style="width:100%;height:calc(100vh - 210px);min-height:650px;border:1px solid var(--line);border-radius:12px;background:#fff" referrerpolicy="strict-origin-when-cross-origin"></iframe>
+</section>
+"""
+    marker = '<nav class="tabbar">'
+    if marker not in html:
+        raise SystemExit("Could not locate navigation insertion point")
+    html = html.replace(marker, page + marker, 1)
+
+# Keep the embedded admin page in the same single-page navigation system.
+hide = re.search(r'function hideAll\(\)\s*\{.*?\}', html, re.S)
+if not hide:
+    raise SystemExit("hideAll() not found")
+if "'adminPage'" not in hide.group(0) and '"adminPage"' not in hide.group(0):
+    old = hide.group(0)
+    body = old[:-1] + ";var ap=document.getElementById('adminPage');if(ap)ap.classList.add('hidden');}"
+    html = html.replace(old, body, 1)
+
+# Add app-side admin gating and Firestore-backed published question/folder sync.
+app_script = r"""
+<script id="rrb-in-app-admin-and-live-bank">
+(function(){
+ var adminAllowed=false;
+ function byId(id){return document.getElementById(id);}
+ function setAdminTab(show){var b=byId('rrbAdminTab');if(b)b.style.display=show?'':'none';}
+ window.rrbAdminAccess=function(allowed){
+  adminAllowed=!!allowed;setAdminTab(adminAllowed);
+  if(!adminAllowed&&byId('adminPage'))byId('adminPage').classList.add('hidden');
+ };
+ window.showAdminPage=function(){
+  if(!adminAllowed){alert('এই পেজটি শুধুমাত্র অনুমোদিত Admin-দের জন্য।');return;}
+  if(typeof hideAll==='function')hideAll();
+  if(byId('adminPage'))byId('adminPage').classList.remove('hidden');
+ };
+ window.rrbRemoteDataReceived=function(data){
+  if(!data||!Array.isArray(data.questions)||!Array.isArray(data.folders))return;
+  window.rrbRemoteFolders=data.folders;
+  try{
+   if(typeof applyLiveContent==='function'){
+    var prior=window.liveContentData||{version:1,currentAffairs:[],notifications:[]};
+    window.applyLiveContent({version:prior.version||1,updatedAt:new Date().toISOString(),questions:data.questions,currentAffairs:Array.isArray(prior.currentAffairs)?prior.currentAffairs:[],notifications:Array.isArray(prior.notifications)?prior.notifications:[]});
+   }
+   var examsArray=window.exams;
+   data.folders.forEach(function(f){
+    if(!f||!f.exam)return;
+    if(f.type==='exam'&&Array.isArray(examsArray)&&!examsArray.some(function(x){return x[0]===f.exam;}))examsArray.push([f.exam,'📁']);
+    if(f.type==='subject'||f.type==='fullMock'){
+     if(window.rrbSubjectMap){
+      window.rrbSubjectMap[f.exam]=window.rrbSubjectMap[f.exam]||[];
+      if(!window.rrbSubjectMap[f.exam].includes(f.subject))window.rrbSubjectMap[f.exam].push(f.subject);
+     }
+     if(window.chapterBank&&!Array.isArray(window.chapterBank[f.subject]))window.chapterBank[f.subject]=[];
+    }
+    if(f.type==='chapter'){
+     if(window.chapterBank){
+      window.chapterBank[f.subject]=window.chapterBank[f.subject]||[];
+      if(f.chapter&&!window.chapterBank[f.subject].includes(f.chapter))window.chapterBank[f.subject].push(f.chapter);
+     }
+    }
+   });
+   if(typeof renderExams==='function')renderExams();
+   if(typeof renderNotifications==='function')renderNotifications();
+  }catch(e){console.warn('Remote question bank merge failed',e);}
+ };
+ window.rrbRemoteDataError=function(message){console.warn('Online question sync:',message||'failed');};
+ function syncRemoteData(){
+  try{if(window.RRBAuth&&typeof RRBAuth.syncPublishedData==='function')RRBAuth.syncPublishedData();}catch(e){console.warn(e);}
+ }
+ function checkAdmin(){
+  try{if(window.RRBAuth&&typeof RRBAuth.checkAdminAccess==='function')RRBAuth.checkAdminAccess();}catch(e){setAdminTab(false);}
+ }
+ var oldLogin=window.rrbAccountLoggedIn;
+ window.rrbAccountLoggedIn=function(name,phone){
+  if(typeof oldLogin==='function')oldLogin.apply(this,arguments);
+  checkAdmin();syncRemoteData();
+ };
+ var oldLogout=window.rrbLoggedOut;
+ window.rrbLoggedOut=function(){
+  adminAllowed=false;setAdminTab(false);
+  if(typeof oldLogout==='function')oldLogout.apply(this,arguments);
+ };
+ document.addEventListener('DOMContentLoaded',function(){
+  setAdminTab(false);
+  try{var u=JSON.parse(RRBAuth.getCurrentUserInfo()||'{}');if(u.uid){checkAdmin();syncRemoteData();}}catch(e){}
+ });
+ document.addEventListener('visibilitychange',function(){if(!document.hidden)syncRemoteData();});
+})();
+</script>
+"""
+if 'id="rrb-in-app-admin-and-live-bank"' not in html:
+    html = html.replace("</body>", app_script + "\n</body>", 1)
+
+# The bridge checks the signed-in student's saved Gmail against the owner
+# address or the approved-admin list. The admin website still re-authenticates
+# and enforces verified email + Firestore rules before permitting any changes.
+if "public void checkAdminAccess()" not in java:
+    if "import com.google.firebase.firestore.FirebaseFirestore;" not in java:
+        raise SystemExit("Firestore SDK bridge is missing; account-flow patch must run first")
+    if "import org.json.JSONArray;" not in java:
+        java = java.replace("import org.json.JSONObject;", "import org.json.JSONObject;\nimport org.json.JSONArray;", 1)
+    if "import java.util.HashMap;" not in java:
+        java = java.replace("import org.json.JSONArray;", "import org.json.JSONArray;\nimport java.util.HashMap;\nimport java.util.Map;", 1)
+    start = java.find("private class FirebaseBridge")
+    brace = java.find("{", start)
+    if start < 0 or brace < 0:
+        raise SystemExit("FirebaseBridge class not found")
+    depth = 0
+    quote = None
+    escaped = False
+    close = -1
+    for i in range(brace, len(java)):
+        ch = java[i]
+        if quote:
+            if escaped: escaped = False
+            elif ch == "\\": escaped = True
+            elif ch == quote: quote = None
+            continue
+        if ch in ("'", '"'): quote = ch
+        elif ch == "{": depth += 1
+        elif ch == "}":
+            depth -= 1
+            if depth == 0:
+                close = i
+                break
+    if close < 0:
+        raise SystemExit("Could not match FirebaseBridge class end")
+    methods = r"""
+        @JavascriptInterface
+        public void checkAdminAccess() {
+            runOnUiThread(() -> {
+                FirebaseUser user = firebaseAuth.getCurrentUser();
+                if (user == null) { callJs("window.rrbAdminAccess(false);"); return; }
+                firestore.collection("students").document(user.getUid()).get()
+                    .addOnSuccessListener(profile -> {
+                        String email = profile.getString("gmail");
+                        if (email == null || email.trim().isEmpty()) {
+                            callJs("window.rrbAdminAccess(false);"); return;
+                        }
+                        email = email.trim().toLowerCase();
+                        if ("bishalsarkar2002.net@gmail.com".equals(email)) {
+                            callJs("window.rrbAdminAccess(true);"); return;
+                        }
+                        firestore.collection("admins").document(email).get()
+                            .addOnSuccessListener(invite -> callJs("window.rrbAdminAccess(" +
+                                (invite.exists() && "question_admin".equals(invite.getString("role"))) + ");"))
+                            .addOnFailureListener(e -> callJs("window.rrbAdminAccess(false);"));
+                    })
+                    .addOnFailureListener(e -> callJs("window.rrbAdminAccess(false);"));
+            });
+        }
+
+        @JavascriptInterface
+        public void syncPublishedData() {
+            runOnUiThread(() -> {
+                if (firebaseAuth.getCurrentUser() == null) {
+                    callJs("window.rrbRemoteDataError('Student login required');"); return;
+                }
+                firestore.collection("questionBank").whereEqualTo("published", true).get()
+                    .addOnSuccessListener(questionSnap -> {
+                        JSONArray questions = new JSONArray();
+                        for (com.google.firebase.firestore.DocumentSnapshot d : questionSnap.getDocuments()) {
+                            Map<String,Object> item = new HashMap<>(d.getData() == null ? new HashMap<>() : d.getData());
+                            item.remove("createdAt"); item.remove("updatedAt");
+                            if (!item.containsKey("id")) item.put("id", d.getId());
+                            questions.put(new JSONObject(item));
+                        }
+                        firestore.collection("questionFolders").get()
+                            .addOnSuccessListener(folderSnap -> {
+                                JSONArray folders = new JSONArray();
+                                for (com.google.firebase.firestore.DocumentSnapshot d : folderSnap.getDocuments()) {
+                                    Map<String,Object> item = new HashMap<>(d.getData() == null ? new HashMap<>() : d.getData());
+                                    item.remove("createdAt"); item.remove("updatedAt");
+                                    if (!item.containsKey("id")) item.put("id", d.getId());
+                                    folders.put(new JSONObject(item));
+                                }
+                                JSONObject payload = new JSONObject();
+                                try { payload.put("questions", questions); payload.put("folders", folders); }
+                                catch (Exception ignored) { }
+                                callJs("window.rrbRemoteDataReceived(" + payload.toString() + ");");
+                            })
+                            .addOnFailureListener(e -> callJs("window.rrbRemoteDataError(" + JSONObject.quote(e.getLocalizedMessage() == null ? "Folder sync failed" : e.getLocalizedMessage()) + ");"));
+                    })
+                    .addOnFailureListener(e -> callJs("window.rrbRemoteDataError(" + JSONObject.quote(e.getLocalizedMessage() == null ? "Question sync failed" : e.getLocalizedMessage()) + ");"));
+            });
+        }
+"""
+    java = java[:close] + methods + java[close:]
+
+JAVA.write_text(java, encoding="utf-8")
+HTML.write_text(html, encoding="utf-8")
+print("Integrated an Admin-only in-app page and Firebase sync for published questions and folder metadata.")
