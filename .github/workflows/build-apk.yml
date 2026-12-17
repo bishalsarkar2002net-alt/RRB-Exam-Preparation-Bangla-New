@@ -79,6 +79,18 @@ jobs:
                   app_text = app_text[:i-1] + addition + app_text[i-1:]
           app.write_text(app_text)
           PY
+      - name: Source inspection snapshot
+        uses: actions/upload-artifact@v4
+        with:
+          name: RRB-Source-Inspection
+          path: |
+            app/src/main/assets/index.html
+            app/src/main/java/com/rrbexam/bangla/MainActivity.java
+            app/src/main/AndroidManifest.xml
+            app/build.gradle
+            app/src/main/res
+          if-no-files-found: error
+          retention-days: 2
       - name: Set unique Android version
         run: python3 tools/patch_version_code.py
       - name: Inspect Android source for OTP integration
