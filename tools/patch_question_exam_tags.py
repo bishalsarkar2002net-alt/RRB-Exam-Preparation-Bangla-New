@@ -82,6 +82,15 @@ for q in bank:
         elif re.search(r"CBT\s*[- ]?(?:I|1)\b|Tier\s*I\b", exam, re.I):
             q["stage"] = "CBT-1"
 
+# This supplied source PDF is the Light PYQ bank. Every non-ITI record
+# belongs in Physics > Light, including records whose OCR import omitted
+# the subject/chapter fields. Preserve the one separately tagged ALP trade record.
+for q in bank:
+    is_iti_trade = "ITI Trade" in str(q.get("subject") or "") or "Electronics Mechanic" in str(q.get("chapter") or "")
+    if not is_iti_trade:
+        q["subject"] = "Physics"
+        q["chapter"] = "Light"
+
 # Mark only the first ten PDF pages (Q1-Q122) as visually reviewed.
 # The page-specific verification scripts add further confirmed question ranges.
 for q in bank:
