@@ -48,7 +48,7 @@ app_script = r"""
 (function(){
  var adminAllowed=false;
  function byId(id){return document.getElementById(id);}
- function safeText(v){return String(v==null?'':v).replace(/[&<>\"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','\"':'&quot;',\"'\":'&#39;'}[c];});}
+ function safeText(v){return String(v==null?'':v).replace(/[&<>"']/g,function(c){return ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c];});}
  function setAdminTab(show){var b=byId('rrbAdminTab');if(b)b.style.display=show?'':'none';}
  window.rrbAdminAccess=function(allowed){
   adminAllowed=!!allowed;setAdminTab(adminAllowed);
