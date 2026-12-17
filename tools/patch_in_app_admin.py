@@ -33,14 +33,7 @@ if 'id="adminPage"' not in html:
         raise SystemExit("Could not locate navigation insertion point")
     html = html.replace(marker, page + marker, 1)
 
-# Keep the embedded admin page in the same single-page navigation system.
-hide = re.search(r'function hideAll\(\)\s*\{.*?\}', html, re.S)
-if not hide:
-    raise SystemExit("hideAll() not found")
-if "'adminPage'" not in hide.group(0) and '"adminPage"' not in hide.group(0):
-    old = hide.group(0)
-    body = old[:-1] + ";var ap=document.getElementById('adminPage');if(ap)ap.classList.add('hidden');}"
-    html = html.replace(old, body, 1)
+# Navigation is wrapped at runtime below so nested callbacks are not rewritten.
 
 # Add app-side admin gating and Firestore-backed published question/folder sync.
 app_script = r"""
@@ -48,6 +41,7 @@ app_script = r"""
 (function(){
  var adminAllowed=false;
  function byId(id){return document.getElementById(id);}
+ var originalHideAll=window.hideAll;window.hideAll=function(){if(typeof originalHideAll==='function')originalHideAll();if(byId('adminPage'))byId('adminPage').classList.add('hidden');};
  function safeText(v){return String(v==null?'':v).replace(/[&<>"']/g,function(c){return ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c];});}
  function setAdminTab(show){var b=byId('rrbAdminTab');if(b)b.style.display=show?'':'none';}
  window.rrbAdminAccess=function(allowed){
