@@ -57,7 +57,15 @@ app_script = r"""
  }
  var previousApplyLive=window.applyLiveContent;
  if(typeof previousApplyLive==='function'){
-  window.applyLiveContent=function(data){var result=previousApplyLive.apply(this,arguments);mergePublishedBank();return result;};
+  window.applyLiveContent=function(data){
+   var result=previousApplyLive.apply(this,arguments);mergePublishedBank();
+   if(typeof liveContentData!=='undefined'&&Array.isArray(window.__rrbPublishedBank)){
+    var merged=(Array.isArray(liveContentData.questions)?liveContentData.questions:[]).concat(window.__rrbPublishedBank),seen={};
+    liveContentData.questions=merged.filter(function(q){var id=String(q.id||'');if(seen[id])return false;seen[id]=true;return true;});
+    if(typeof renderNotifications==='function')renderNotifications();
+   }
+   return result;
+  };
  }
  function byId(id){return document.getElementById(id);}
  var originalHideAll=window.hideAll;window.hideAll=function(){if(typeof originalHideAll==='function')originalHideAll();if(byId('adminPage'))byId('adminPage').classList.add('hidden');};
