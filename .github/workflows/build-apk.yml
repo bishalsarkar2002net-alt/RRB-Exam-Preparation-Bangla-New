@@ -101,6 +101,8 @@ jobs:
           python3 tools/patch_verified_bengali_page12.py
           python3 tools/patch_verified_bengali_page13.py
           python3 tools/patch_verified_bengali_page14.py
+          python3 tools/patch_verified_bengali_page15.py
+          python3 tools/patch_verified_bengali_page16.py
           python3 tools/patch_verified_bengali_page19.py
           python3 tools/patch_verified_bengali_page20.py
           python3 tools/patch_verified_bengali_page21.py
