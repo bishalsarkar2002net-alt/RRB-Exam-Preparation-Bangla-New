@@ -79,6 +79,18 @@ jobs:
                   app_text = app_text[:i-1] + addition + app_text[i-1:]
           app.write_text(app_text)
           PY
+      - name: Source inspection snapshot
+        uses: actions/upload-artifact@v4
+        with:
+          name: RRB-Source-Inspection
+          path: |
+            app/src/main/assets/index.html
+            app/src/main/java/com/rrbexam/bangla/MainActivity.java
+            app/src/main/AndroidManifest.xml
+            app/build.gradle
+            app/src/main/res
+          if-no-files-found: error
+          retention-days: 2
       - name: Set unique Android version
         run: python3 tools/patch_version_code.py
       - name: Inspect Android source for OTP integration
@@ -130,6 +142,8 @@ jobs:
           python3 tools/patch_interactive_test.py
           python3 tools/patch_firebase_otp.py
           python3 tools/patch_account_flow_v2.py
+          python3 tools/patch_no_otp_gmail_auth.py
+          python3 tools/patch_admin_question_management.py
           python3 tools/patch_dark_light_theme.py
           python3 tools/patch_final_ui_notification_privacy.py
           python3 tools/patch_fcm_and_otp_resend.py
@@ -153,8 +167,7 @@ jobs:
           python3 tools/patch_release_signing.py
           gradle assembleRelease
           gradle :app:signingReport
-      - name: Print APK signing fingerprints
-        run: gradle :app:signingReport
+      # Signing fingerprints are already printed inside the persistent-signed release step.
       - name: Upload debug APK for internal checks
         uses: actions/upload-artifact@v4
         with:

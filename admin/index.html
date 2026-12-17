@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="bn">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>RRB Question Admin</title>
+<style>
+:root{font-family:system-ui,"Noto Sans Bengali",sans-serif;color:#17243a;background:#f4f7fc}
+*{box-sizing:border-box}body{margin:0}.wrap{max-width:1100px;margin:auto;padding:18px}
+header{background:linear-gradient(120deg,#124db2,#2879ed);color:white;padding:22px;border-radius:0 0 18px 18px}
+h1{margin:0 0 5px;font-size:24px}.muted{color:#63738b;font-size:13px}.card{background:white;border:1px solid #dce5f1;border-radius:15px;padding:16px;margin:14px 0}
+input,select,textarea{width:100%;padding:12px;border:1px solid #ccd8e8;border-radius:10px;font:inherit;margin:6px 0 12px;background:white}
+label{font-size:13px;font-weight:700;display:block}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+button{border:0;border-radius:10px;background:#1457c5;color:white;padding:11px 15px;font:inherit;font-weight:700;cursor:pointer}
+button.secondary{background:#edf3fc;color:#174b91;border:1px solid #d5e0ef}button.danger{background:#fff0f0;color:#b42332;border:1px solid #f2c7cb}
+.tabs{display:flex;gap:8px;flex-wrap:wrap}.hidden{display:none!important}.status{white-space:pre-wrap;font-size:13px;color:#52647b}
+.item{border:1px solid #dce5f1;border-radius:11px;padding:12px;margin:8px 0}.item button{margin:4px}
+.path{background:#f2f6fc;border-radius:9px;padding:8px;margin:6px 0;font-size:13px}
+@media(max-width:650px){.grid{grid-template-columns:1fr}.wrap{padding:12px}header{border-radius:0 0 14px 14px}}
+</style>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+</head>
+<body>
+<header><div class="wrap"><h1>RRB EXAM PREPARATION BANGLA</h1><div>Admin Question Management • Mobile & Computer</div></div></header>
+<div class="wrap">
+<section id="loginCard" class="card">
+<h2>Admin Login</h2><p class="muted">Sign in using your approved Gmail and password. Admin access requires verified Gmail.</p>
+<label>Gmail</label><input id="email" type="email" autocomplete="username" placeholder="your@gmail.com">
+<label>Password</label><input id="password" type="password" autocomplete="current-password">
+<button onclick="login()">Login</button><div id="loginStatus" class="status"></div>
+</section>
+<section id="app" class="hidden">
+<div class="card"><div class="grid"><div><b id="who"></b><div class="muted" id="role"></div></div><div style="text-align:right"><button class="secondary" onclick="logout()">Logout</button></div></div></div>
+<div id="verifyBox" class="card hidden"><b>Gmail verification required</b><p class="muted">Send a verification email, open the link from Gmail, then return and check verification.</p><button onclick="sendVerify()">Send Verification Email</button> <button class="secondary" onclick="checkVerify()">Check Verification</button><div id="verifyStatus" class="status"></div></div>
+<div id="adminApp" class="hidden">
+<div class="card tabs">
+<button class="secondary" onclick="tab('folders')">Exam / Subject / Chapter</button>
+<button class="secondary" onclick="tab('editor')">Create / Edit Question</button>
+<button class="secondary" onclick="tab('bank')">Online Question Bank</button>
+<button id="adminTab" class="secondary hidden" onclick="tab('admins')">Admin Management</button>
+</div>
+<section id="folders" class="card">
+<h2>Folder Explorer</h2>
+<label>Exam</label><select id="exam"><option>ALP</option><option>Technician</option><option>NTPC G</option><option>NTPC UG</option><option>Group D</option><option>RPF</option><option>JE</option></select>
+<label>Subject</label><input id="subject" placeholder="Existing or new subject">
+<label>Chapter</label><input id="chapter" placeholder="Existing or new chapter">
+<label><input id="allExams" type="checkbox" style="width:auto"> Apply this path to all Exams</label>
+<button onclick="addPath()">Add Folder Path</button>
+<div id="paths"></div><div id="folderStatus" class="status"></div>
+</section>
+<section id="editor" class="card hidden">
+<h2 id="editorTitle">Create Question</h2><input type="hidden" id="qid">
+<label>Question</label><textarea id="question" rows="3"></textarea>
+<div class="grid"><div><label>Option A</label><input id="A"></div><div><label>Option B</label><input id="B"></div><div><label>Option C</label><input id="C"></div><div><label>Option D</label><input id="D"></div></div>
+<label>Correct Answer</label><select id="answer"><option value="">Choose</option><option>A</option><option>B</option><option>C</option><option>D</option></select>
+<label>Explanation</label><textarea id="explanation" rows="2"></textarea>
+<label>Exam Tag / Source</label><input id="tag" placeholder="e.g. RRB ALP CBT-I 2024">
+<label>Stage / Shift / Year</label><input id="stage">
+<h3>Selected folder paths</h3><div id="selectedPaths" class="muted">No path selected</div>
+<label>Import a text-based PDF</label><input id="pdf" type="file" accept="application/pdf" onchange="readPdf(this.files[0])">
+<label>Extracted PDF text preview (verify and copy question text manually)</label><textarea id="pdfText" rows="5"></textarea>
+<button onclick="saveQuestion()">Publish Question</button> <button class="secondary" onclick="resetForm()">New Question</button>
+<div id="editorStatus" class="status"></div>
+</section>
+<section id="bank" class="card hidden"><h2>Online Question Bank</h2><input id="search" placeholder="Search question" oninput="renderBank()"><div id="questionList"></div></section>
+<section id="admins" class="card hidden"><h2>Admin Management — Super Admin only</h2><label>Admin Gmail</label><input id="newAdmin" type="email" placeholder="admin@gmail.com"><button onclick="addAdmin()">Add Admin</button><div id="adminList"></div><div id="adminStatus" class="status"></div></section>
+</div>
+</section>
+</div>
+<script type="module">
+import {initializeApp} from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js';
+import {getAuth,signInWithEmailAndPassword,signOut,sendEmailVerification, reload} from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js';
+import {getFirestore,collection,doc,getDoc,getDocs,setDoc,deleteDoc,serverTimestamp,query,where} from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js';
+const firebaseConfig={apiKey:"AIzaSyAvI4C2-68lsH3xtWJ8XgHwbEBepsLcDhQ",authDomain:"rrb-exam-preparation-bangla.firebaseapp.com",projectId:"rrb-exam-preparation-bangla",storageBucket:"rrb-exam-preparation-bangla.firebasestorage.app",messagingSenderId:"298501564451"};
+const app=initializeApp(firebaseConfig),auth=getAuth(app),db=getFirestore(app);
+const OWNER='bishalsarkar2002.net@gmail.com',EXAMS=['ALP','Technician','NTPC G','NTPC UG','Group D','RPF','JE'];
+let owner=false,admin=false,placements=[],bank=[];
+const $=id=>document.getElementById(id), esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function status(id,msg){$(id).textContent=msg||''}
+async function login(){try{status('loginStatus','Signing in…');await signInWithEmailAndPassword(auth,$('email').value.trim().toLowerCase(),$('password').value);await gate()}catch(e){status('loginStatus',e.message)}}
+window.login=login;
+async function gate(){
+ const u=auth.currentUser;if(!u)return;
+ $('loginCard').classList.add('hidden');$('app').classList.remove('hidden');$('who').textContent=u.email;
+ if(!u.emailVerified){$('verifyBox').classList.remove('hidden');$('adminApp').classList.add('hidden');return;}
+ $('verifyBox').classList.add('hidden');
+ owner=u.email.toLowerCase()===OWNER;
+ const invite=await getDoc(doc(db,'admins',u.email.toLowerCase()));
+ admin=owner||invite.exists();
+ if(!admin){$('adminApp').classList.add('hidden');status('role','This Gmail has no admin permission.');return;}
+ $('role').textContent=owner?'Super Admin':'Question Admin';
+ $('adminApp').classList.remove('hidden');$('adminTab').classList.toggle('hidden',!owner);
+ await Promise.all([loadBank(),loadAdmins()]);
+}
+window.sendVerify=async()=>{try{await sendEmailVerification(auth.currentUser);status('verifyStatus','Verification email sent. Check Gmail.')}catch(e){status('verifyStatus',e.message)}};
+window.checkVerify=async()=>{try{await reload(auth.currentUser);await gate();}catch(e){status('verifyStatus',e.message)}};
+window.logout=async()=>{await signOut(auth);location.reload()};
+window.tab=function(t){['folders','editor','bank','admins'].forEach(k=>$(k).classList.toggle('hidden',k!==t));if(t==='admins'&&owner)loadAdmins();if(t==='bank')renderBank()};
+window.addPath=function(){
+ const subject=$('subject').value.trim(),chapter=$('chapter').value.trim(),exam=$('exam').value;
+ if(!subject||!chapter){status('folderStatus','Subject and chapter are required.');return;}
+ const targets=$('allExams').checked?EXAMS:[exam];
+ targets.forEach(e=>{if(!placements.some(p=>p.exam===e&&p.subject===subject&&p.chapter===chapter))placements.push({exam:e,subject,chapter});});
+ $('paths').innerHTML=placements.map(p=>'<div class="path">'+esc(p.exam)+' → '+esc(p.subject)+' → '+esc(p.chapter)+'</div>').join('');
+ $('selectedPaths').innerHTML=$('paths').innerHTML;status('folderStatus','Folder path added.');
+ for(const e of targets){const id=encodeURIComponent(e+'|'+subject+'|'+chapter).replace(/%/g,'_');setDoc(doc(db,'questionFolders',id),{id,exam:e,subject,chapter,updatedBy:auth.currentUser.email,updatedAt:serverTimestamp()},{merge:true}).catch(err=>status('folderStatus',err.message));}
+};
+window.saveQuestion=async()=>{
+ const question=$('question').value.trim(),options={A:$('A').value.trim(),B:$('B').value.trim(),C:$('C').value.trim(),D:$('D').value.trim()},answer=$('answer').value;
+ if(!question||Object.values(options).some(x=>!x)||!answer||!placements.length){status('editorStatus','Question, four options, correct answer and folder path are required.');return;}
+ const id=$('qid').value||'q-'+crypto.randomUUID(),p=placements[0];
+ const data={id,question,options,answer,explanation:$('explanation').value.trim(),exam:$('tag').value.trim()||p.exam,stage:$('stage').value.trim(),subject:p.subject,chapter:p.chapter,placements,folders:[...new Set(placements.map(p=>p.exam))],published:true,updatedBy:auth.currentUser.email,updatedAt:serverTimestamp()};
+ if(!$('qid').value)data.createdBy=auth.currentUser.email,data.createdAt=serverTimestamp();
+ try{await setDoc(doc(db,'questionBank',id),data,{merge:true});status('editorStatus','Question published.');await loadBank();}catch(e){status('editorStatus',e.message)}
+};
+async function loadBank(){const snap=await getDocs(collection(db,'questionBank'));bank=snap.docs.map(d=>({id:d.id,...d.data()}));renderBank()}
+window.renderBank=function(){const q=($('search').value||'').toLowerCase();$('questionList').innerHTML=bank.filter(x=>(x.question||'').toLowerCase().includes(q)).map(x=>'<div class="item"><b>'+esc(x.question)+'</b><div class="muted">'+esc((x.placements||[]).map(p=>p.exam+' / '+p.subject+' / '+p.chapter).join(' • '))+'</div><button class="secondary" onclick="editQuestion(\''+esc(x.id)+'\')">Edit</button><button class="danger" onclick="removeQuestion(\''+esc(x.id)+'\')">Delete</button></div>').join('')};
+window.editQuestion=function(id){const q=bank.find(x=>x.id===id);if(!q)return;$('qid').value=q.id;$('question').value=q.question||'';['A','B','C','D'].forEach(k=>$ (k).value=(q.options||{})[k]||'');$('answer').value=q.answer||'';$('explanation').value=q.explanation||'';$('tag').value=q.exam||'';$('stage').value=q.stage||'';placements=q.placements||[];$('selectedPaths').innerHTML=placements.map(p=>'<div class="path">'+esc(p.exam)+' → '+esc(p.subject)+' → '+esc(p.chapter)+'</div>').join('');$('editorTitle').textContent='Edit Question';tab('editor')};
+window.removeQuestion=async id=>{if(confirm('Delete this question?')){await deleteDoc(doc(db,'questionBank',id));await loadBank()}};
+window.resetForm=function(){['qid','question','A','B','C','D','answer','explanation','tag','stage','pdfText'].forEach(id=>$(id).value='');placements=[];$('selectedPaths').textContent='No path selected';$('editorTitle').textContent='Create Question'};
+async function loadAdmins(){if(!owner)return;const snap=await getDocs(collection(db,'admins'));$('adminList').innerHTML=snap.docs.map(d=>'<div class="item">'+esc(d.id)+' <button class="danger" onclick="removeAdmin(\''+esc(d.id)+'\')">Remove</button></div>').join('')||'<p class="muted">No additional admins.</p>'}
+window.addAdmin=async()=>{const email=$('newAdmin').value.trim().toLowerCase();if(!/^[a-z0-9._%+-]+@gmail\.com$/.test(email)||email===OWNER){status('adminStatus','Enter another valid Gmail.');return;}try{await setDoc(doc(db,'admins',email),{email,role:'question_admin',createdBy:OWNER,createdAt:serverTimestamp()});$('newAdmin').value='';status('adminStatus','Admin invited. They must sign in with this Gmail and verify it.');await loadAdmins()}catch(e){status('adminStatus',e.message)}};
+window.removeAdmin=async email=>{if(!owner)return;if(confirm('Remove admin access for '+email+'?')){await deleteDoc(doc(db,'admins',email));await loadAdmins()}};
+window.readPdf=async file=>{if(!file)return;try{const pdf=await pdfjsLib.getDocument({data:await file.arrayBuffer()}).promise;let text='';for(let n=1;n<=pdf.numPages;n++){const page=await pdf.getPage(n),c=await page.getTextContent();text+=c.items.map(x=>x.str).join(' ')+'\n'}$('pdfText').value=text;status('editorStatus','Extracted text from '+pdf.numPages+' pages. Review and manually verify before publishing.')}catch(e){status('editorStatus','Could not extract. Scanned PDF requires OCR.')}};
+auth.onAuthStateChanged(u=>{if(u)gate()});
+</script>
+</body></html>

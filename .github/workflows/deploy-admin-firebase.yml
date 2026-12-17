@@ -1,0 +1,27 @@
+name: Deploy Admin Panel to Firebase Hosting
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Verify Firebase deployment secret
+        env:
+          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_RRB_EXAM_PREPARATION_BANGLA }}
+        run: |
+          if [ -z "$FIREBASE_SERVICE_ACCOUNT" ]; then
+            echo "::error::Add repository secret FIREBASE_SERVICE_ACCOUNT_RRB_EXAM_PREPARATION_BANGLA before running this workflow."
+            exit 1
+          fi
+      - name: Deploy Admin Panel
+        uses: FirebaseExtended/action-hosting-deploy@v0
+        with:
+          repoToken: ${{ secrets.GITHUB_TOKEN }}
+          firebaseServiceAccount: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_RRB_EXAM_PREPARATION_BANGLA }}
+          projectId: rrb-exam-preparation-bangla
+          channelId: live
+          entryPoint: .
