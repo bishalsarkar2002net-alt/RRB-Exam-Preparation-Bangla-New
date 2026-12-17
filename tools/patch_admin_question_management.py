@@ -402,11 +402,10 @@ admin_markup = r"""
 </section>
 """
 if 'id="adminPanel"' not in html:
-    marker = '</div>\n<nav class="tabbar">'
-    pos = html.rfind(marker)
+    pos = html.rfind("</main>")
     if pos < 0:
-        raise SystemExit("Could not find content/nav boundary for Admin Panel")
-    html = html[:pos] + admin_markup + "\n" + html[pos:]
+        raise SystemExit("Could not find main app container for Admin Panel")
+    html = html[:pos] + '<div class="content">\\n' + admin_markup + '\\n</div>\\n' + html[pos:]
 
 
 # Ensure admin page participates in normal page navigation.
