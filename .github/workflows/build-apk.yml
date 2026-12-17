@@ -154,8 +154,7 @@ jobs:
           python3 tools/patch_release_signing.py
           gradle assembleRelease
           gradle :app:signingReport
-      - name: Print APK signing fingerprints
-        run: gradle :app:signingReport
+      # Signing fingerprints are already printed inside the persistent-signed release step.
       - name: Upload debug APK for internal checks
         uses: actions/upload-artifact@v4
         with:
