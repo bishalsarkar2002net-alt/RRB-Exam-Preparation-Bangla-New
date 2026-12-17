@@ -411,7 +411,7 @@ if 'id="adminPanel"' not in html:
 
 # Ensure admin page participates in normal page navigation.
 if "'adminPanel'" not in html:
-    html = re.sub(r"(function hideAll\(\)\{\[[^\]]*)\]\.forEach", r"\\1,'adminPanel'].forEach", html, count=1)
+    html = re.sub(r"(function hideAll\(\)\{\[[^\]]*)\]\.forEach", r"\1,'adminPanel'].forEach", html, count=1)
 
 admin_js = r"""
 <script id="rrb-question-admin-script">
