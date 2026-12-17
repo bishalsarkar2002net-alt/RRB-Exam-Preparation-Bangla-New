@@ -39,14 +39,18 @@ button.secondary{background:#edf3fc;color:#174b91;border:1px solid #d5e0ef}butto
 <button id="adminTab" class="secondary hidden" onclick="tab('admins')">Admin Management</button>
 </div>
 <section id="folders" class="card">
-<h2>Folder Explorer</h2>
-<label>Exam</label><select id="exam"><option>ALP</option><option>Technician</option><option>NTPC G</option><option>NTPC UG</option><option>Group D</option><option>RPF</option><option>JE</option></select>
-<label>Subject</label><input id="subject" placeholder="Existing or new subject">
-<label>Chapter</label><input id="chapter" placeholder="Existing or new chapter">
-<label><input id="allExams" type="checkbox" style="width:auto"> Apply this path to all Exams</label>
-<button onclick="addPath()">Add Folder Path</button>
-<div id="paths"></div><div id="folderStatus" class="status"></div>
-<h3>Saved Folders</h3><div id="folderList"><p class="muted">Loading folders…</p></div>
+<h2>Folder Manager</h2>
+<p class="muted">শুধু অনুমোদিত Admin / Super Admin ফোল্ডার তৈরি, নাম পরিবর্তন ও মুছতে পারবেন। ফোল্ডার মুছলে প্রকাশিত প্রশ্ন মুছবে না।</p>
+<label>Folder Type</label><select id="folderType" onchange="folderTypeChanged()"><option value="exam">Exam Folder</option><option value="subject">Subject Folder</option><option value="fullMock">Full Mock Test Folder</option><option value="chapter">Chapter Folder</option></select>
+<label>Exam</label><select id="folderExam"><option>ALP</option><option>Technician</option><option>NTPC G</option><option>NTPC UG</option><option>Group D</option><option>RPF</option><option>JE</option></select>
+<label id="newExamLabel" class="hidden">New Exam Name</label><input id="newExamName" class="hidden" placeholder="Enter new exam name">
+<label id="subjectLabel">Subject Name</label><input id="folderSubject" placeholder="Enter subject name">
+<label id="chapterLabel" class="hidden">Chapter Name</label><input id="folderChapter" class="hidden" placeholder="Enter chapter name">
+<label id="chapterParentLabel" class="hidden">Chapter Parent</label><select id="chapterParent" class="hidden"><option value="subject">Subject</option><option value="fullMock">Full Mock Test</option></select>
+<input type="hidden" id="editingFolderId">
+<button id="saveFolderButton" onclick="saveFolder()">Create Folder</button> <button class="secondary" onclick="resetFolderForm()">Clear</button>
+<div id="folderStatus" class="status"></div>
+<h3>Saved Folder Tree</h3><div id="folderList"><p class="muted">Loading folders…</p></div>
 </section>
 <section id="editor" class="card hidden">
 <h2 id="editorTitle">Create Question</h2><input type="hidden" id="qid">
@@ -70,7 +74,7 @@ button.secondary{background:#edf3fc;color:#174b91;border:1px solid #d5e0ef}butto
 <script type="module">
 import {initializeApp} from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js';
 import {getAuth,signInWithEmailAndPassword,signOut,sendEmailVerification, reload} from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js';
-import {getFirestore,collection,doc,getDoc,getDocs,setDoc,deleteDoc,serverTimestamp,query,where} from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js';
+import {getFirestore,collection,doc,getDoc,getDocs,setDoc,deleteDoc,serverTimestamp,query,where,writeBatch} from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js';
 const firebaseConfig={apiKey:"AIzaSyAvI4C2-68lsH3xtWJ8XgHwbEBepsLcDhQ",authDomain:"rrb-exam-preparation-bangla.firebaseapp.com",projectId:"rrb-exam-preparation-bangla",storageBucket:"rrb-exam-preparation-bangla.firebasestorage.app",messagingSenderId:"298501564451"};
 const app=initializeApp(firebaseConfig),auth=getAuth(app),db=getFirestore(app);
 const OWNER='bishalsarkar2002.net@gmail.com',EXAMS=['ALP','Technician','NTPC G','NTPC UG','Group D','RPF','JE'];
@@ -100,36 +104,116 @@ window.sendVerify=async()=>{try{await sendEmailVerification(auth.currentUser);st
 window.checkVerify=async()=>{try{await reload(auth.currentUser);await gate();}catch(e){status('verifyStatus',e.message)}};
 window.logout=async()=>{await signOut(auth);location.reload()};
 window.tab=function(t){['folders','editor','bank','admins'].forEach(k=>$(k).classList.toggle('hidden',k!==t));if(t==='admins'&&owner)loadAdmins();if(t==='bank')renderBank();if(t==='folders')loadFolders().catch(e=>status('folderStatus','Folder list load error: '+e.message))};
-window.addPath=async function(){
- const subject=$('subject').value.trim(),chapter=$('chapter').value.trim(),exam=$('exam').value;
- if(!subject||!chapter){status('folderStatus','Subject and chapter are required.');return;}
- const targets=$('allExams').checked?EXAMS:[exam];
- targets.forEach(e=>{if(!placements.some(p=>p.exam===e&&p.subject===subject&&p.chapter===chapter))placements.push({exam:e,subject,chapter});});
- $('paths').innerHTML=placements.map(p=>'<div class="path">'+esc(p.exam)+' → '+esc(p.subject)+' → '+esc(p.chapter)+'</div>').join('');
- $('selectedPaths').innerHTML=$('paths').innerHTML;status('folderStatus','Saving folder…');
+function folderId(type,exam,subject='',chapter=''){return encodeURIComponent([type,exam,subject,chapter].join('|')).replace(/%/g,'_')}
+function normalizedFolder(d){
+ const type=d.type||(d.chapter?'chapter':'subject');
+ return {...d,type,subject:d.subject||'',chapter:d.chapter||'',parentType:d.parentType||(type==='chapter'?'subject':'')};
+}
+window.folderTypeChanged=function(){
+ const t=$('folderType').value,examMode=t==='exam',chapterMode=t==='chapter';
+ $('newExamLabel').classList.toggle('hidden',!examMode);$('newExamName').classList.toggle('hidden',!examMode);
+ $('subjectLabel').classList.toggle('hidden',examMode);$('folderSubject').classList.toggle('hidden',examMode);
+ $('chapterLabel').classList.toggle('hidden',!chapterMode);$('folderChapter').classList.toggle('hidden',!chapterMode);
+ $('chapterParentLabel').classList.toggle('hidden',!chapterMode);$('chapterParent').classList.toggle('hidden',!chapterMode);
+ if(t==='fullMock'){$('folderSubject').value='Full Mock Test';$('folderSubject').disabled=true;}else{$('folderSubject').disabled=false;if(t==='exam')$('folderSubject').value='';}
+};
+window.resetFolderForm=function(){
+ $('editingFolderId').value='';$('folderType').value='exam';$('newExamName').value='';$('folderSubject').value='';$('folderChapter').value='';$('folderExam').selectedIndex=0;$('chapterParent').value='subject';$('saveFolderButton').textContent='Create Folder';folderTypeChanged();
+};
+function folderMatchesPath(f,p){
+ if(p.type==='exam')return f.exam===p.exam;
+ if(p.type==='subject')return f.exam===p.exam&&f.subject===p.subject&&f.type!=='exam';
+ if(p.type==='fullMock')return f.exam===p.exam&&f.type==='fullMock';
+ return f.exam===p.exam&&f.subject===p.subject&&f.chapter===p.chapter;
+}
+function applyFolderRename(f,oldF,newF){
+ if(oldF.type==='exam'&&f.exam===oldF.exam)f.exam=newF.exam;
+ else if((oldF.type==='subject'||oldF.type==='fullMock')&&f.exam===oldF.exam&&f.subject===oldF.subject)f.subject=newF.subject;
+ else if(oldF.type==='chapter'&&f.exam===oldF.exam&&f.subject===oldF.subject&&f.chapter===oldF.chapter)f.chapter=newF.chapter;
+ if(f.type==='chapter'&&oldF.type==='fullMock'&&f.exam===oldF.exam&&f.subject===oldF.subject)f.subject=newF.subject;
+ return f;
+}
+function placementAffected(p,oldF){
+ if(oldF.type==='exam')return p.exam===oldF.exam;
+ if(oldF.type==='subject'||oldF.type==='fullMock')return p.exam===oldF.exam&&p.subject===oldF.subject;
+ return p.exam===oldF.exam&&p.subject===oldF.subject&&p.chapter===oldF.chapter;
+}
+async function commitBatchOps(ops){
+ for(let i=0;i<ops.length;i+=450){const b=writeBatch(db);ops.slice(i,i+450).forEach(fn=>fn(b));await b.commit();}
+}
+window.saveFolder=async function(){
+ const type=$('folderType').value,oldId=$('editingFolderId').value;
+ const exam=type==='exam'?$('newExamName').value.trim():$('folderExam').value;
+ const subject=type==='exam'?'':type==='fullMock'?'Full Mock Test':$('folderSubject').value.trim();
+ const chapter=type==='chapter'?$('folderChapter').value.trim():'';
+ const parentType=type==='chapter'?$('chapterParent').value:'';
+ if(!exam||(type!=='exam'&&!subject)||(type==='chapter'&&!chapter)){status('folderStatus','সব প্রয়োজনীয় ফোল্ডারের নাম পূরণ করুন।');return;}
+ if(type==='chapter'&&parentType==='fullMock'&&subject!=='Full Mock Test'){status('folderStatus','Full Mock Test-এর Chapter-এর parent ঠিক করুন।');return;}
+ const next={type,exam,subject,chapter,parentType};
+ const id=folderId(type,exam,subject,chapter);next.id=id;next.updatedBy=auth.currentUser.email;next.updatedAt=serverTimestamp();
  try{
-  await Promise.all(targets.map(e=>{const id=encodeURIComponent(e+'|'+subject+'|'+chapter).replace(/%/g,'_');return setDoc(doc(db,'questionFolders',id),{id,exam:e,subject,chapter,updatedBy:auth.currentUser.email,updatedAt:serverTimestamp()},{merge:true})}));
-  status('folderStatus','Folder saved successfully.');await loadFolders();
- }catch(err){status('folderStatus','Folder save failed: '+err.message)}
+  status('folderStatus',oldId?'Updating folder…':'Creating folder…');
+  if(oldId){
+   const snap=await getDocs(collection(db,'questionFolders')),all=snap.docs.map(d=>normalizedFolder({id:d.id,...d.data()}));
+   const old=all.find(x=>x.id===oldId);if(!old)throw new Error('The folder no longer exists. Refresh and try again.');
+   if(old.id!==id){
+    const impacted=all.filter(f=>f.id===old.id||folderMatchesPath(f,old));
+    const ops=[];
+    for(const f0 of impacted){const f=applyFolderRename({...f0},old,next),newDocId=folderId(f.type,f.exam,f.subject,f.chapter);f.id=newDocId;f.updatedBy=auth.currentUser.email;f.updatedAt=serverTimestamp();ops.push(b=>b.set(doc(db,'questionFolders',newDocId),f,{merge:true}));if(f0.id!==newDocId)ops.push(b=>b.delete(doc(db,'questionFolders',f0.id)));}
+    const qs=await getDocs(collection(db,'questionBank'));
+    for(const qd of qs.docs){const q=qd.data(),ps=Array.isArray(q.placements)?q.placements:[];if(!ps.some(p=>placementAffected(p,old)))continue;
+     const updated=ps.map(p=>placementAffected(p,old)?{...p,...(old.type==='exam'?{exam:next.exam}:old.type==='chapter'?{chapter:next.chapter}:{subject:next.subject})}:p);
+     const first=updated[0]||{};ops.push(b=>b.update(doc(db,'questionBank',qd.id),{placements:updated,folders:[...new Set(updated.map(p=>p.exam))],exam:first.exam||q.exam,subject:first.subject||q.subject,chapter:first.chapter||q.chapter,updatedBy:auth.currentUser.email,updatedAt:serverTimestamp()}));
+    }
+    await commitBatchOps(ops);
+   }else await setDoc(doc(db,'questionFolders',id),next,{merge:true});
+   status('folderStatus','Folder updated. Matching child folders and question paths were updated; question content was preserved.');
+  }else{
+   await setDoc(doc(db,'questionFolders',id),next,{merge:true});
+   status('folderStatus','Folder created successfully.');
+  }
+  resetFolderForm();await loadFolders();
+ }catch(e){status('folderStatus','Folder save failed: '+(e.message||e));}
 };
 async function loadFolders(){
  $('folderList').innerHTML='<p class="muted">Loading folders…</p>';
  try{
-  const snap=await getDocs(collection(db,'questionFolders'));
-  const folders=snap.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>(a.exam||'').localeCompare(b.exam||'')||(a.subject||'').localeCompare(b.subject||'')||(a.chapter||'').localeCompare(b.chapter||''));
-  $('folderList').innerHTML=folders.map(f=>'<div class="item"><b>'+esc(f.exam)+'</b><div class="muted">'+esc(f.subject)+' / '+esc(f.chapter)+'</div><button class="danger" onclick="removeFolder(\\''+encodeURIComponent(f.id)+'\\')">Delete Folder</button></div>').join('')||'<p class="muted">No saved folders yet.</p>';
- }catch(e){
-  $('folderList').innerHTML='<p class="muted">Folder loading failed: '+esc(e.code||'unknown')+' — '+esc(e.message||e)+'</p>';
-  status('folderStatus','Folder list load error: '+(e.code||'unknown')+' — '+(e.message||e));
-  throw e;
- }
+  const snap=await getDocs(collection(db,'questionFolders')),folders=snap.docs.map(d=>normalizedFolder({id:d.id,...d.data()}));
+  folders.sort((a,b)=>(a.exam||'').localeCompare(b.exam||'')||(a.subject||'').localeCompare(b.subject||'')||(a.chapter||'').localeCompare(b.chapter||''));
+  const exams=[...new Set(folders.map(f=>f.exam).filter(Boolean))];
+  $('folderList').innerHTML=exams.map(ex=>{
+   const examNode=folders.find(f=>f.type==='exam'&&f.exam===ex);
+   const subjects=[...new Set(folders.filter(f=>f.exam===ex&&f.type==='subject').map(f=>f.subject))];
+   const mocks=folders.filter(f=>f.exam===ex&&f.type==='fullMock');
+   const nodeButtons=f=>'<button class="secondary" onclick="editFolder(\\''+encodeURIComponent(f.id)+'\\')">Edit</button><button class="danger" onclick="deleteFolder(\\''+encodeURIComponent(f.id)+'\\')">Delete</button>';
+   return '<div class="item"><b>📁 '+esc(ex)+'</b> '+(examNode?nodeButtons(examNode):'<span class="muted">Legacy exam</span>')+
+    subjects.map(s=>{const sf=folders.find(f=>f.exam===ex&&f.type==='subject'&&f.subject===s),chs=folders.filter(f=>f.exam===ex&&f.type==='chapter'&&f.subject===s&&f.parentType!=='fullMock');return '<div class="path">📂 '+esc(s)+' '+(sf?nodeButtons(sf):'')+chs.map(c=>'<div class="path">📄 '+esc(c.chapter)+' '+nodeButtons(c)+'</div>').join('')+'</div>'}).join('')+
+    mocks.map(m=>{const chs=folders.filter(f=>f.exam===ex&&f.type==='chapter'&&f.parentType==='fullMock');return '<div class="path">📝 Full Mock Test '+nodeButtons(m)+chs.map(c=>'<div class="path">📄 '+esc(c.chapter)+' '+nodeButtons(c)+'</div>').join('')+'</div>'}).join('')+'</div>';
+  }).join('')||'<p class="muted">No saved folders yet.</p>';
+ }catch(e){$('folderList').innerHTML='<p class="muted">Folder loading failed: '+esc(e.code||'unknown')+' — '+esc(e.message||e)+'</p>';throw e;}
 }
-window.removeFolder=async function(encodedId){
- const id=decodeURIComponent(encodedId);
- if(!confirm('Delete this folder? Questions already published in this folder will NOT be deleted.'))return;
- try{await deleteDoc(doc(db,'questionFolders',id));status('folderStatus','Folder deleted successfully.');await loadFolders();}
- catch(e){status('folderStatus','Folder delete failed: '+e.message)}
+window.editFolder=function(encodedId){
+ const id=decodeURIComponent(encodedId);loadFoldersForEdit(id);
 };
+async function loadFoldersForEdit(id){
+ const snap=await getDoc(doc(db,'questionFolders',id));if(!snap.exists()){status('folderStatus','Folder not found.');return;}
+ const f=normalizedFolder({id:snap.id,...snap.data()});$('editingFolderId').value=id;$('folderType').value=f.type;folderTypeChanged();
+ if(f.type==='exam')$('newExamName').value=f.exam;
+ else{$('folderExam').value=f.exam;$('folderSubject').value=f.subject;}
+ if(f.type==='chapter'){$('folderChapter').value=f.chapter;$('chapterParent').value=f.parentType||'subject';}
+ $('saveFolderButton').textContent='Update Folder';status('folderStatus','Editing: '+[f.exam,f.subject,f.chapter].filter(Boolean).join(' / '));$('folderType').scrollIntoView({behavior:'smooth',block:'center'});
+}
+window.deleteFolder=async function(encodedId){
+ const id=decodeURIComponent(encodedId);if(!confirm('এই ফোল্ডার এবং তার child folder metadata মুছবেন? Published question data মুছবে না।'))return;
+ try{
+  const snap=await getDoc(doc(db,'questionFolders',id));if(!snap.exists())return;
+  const old=normalizedFolder({id:snap.id,...snap.data()}),allSnap=await getDocs(collection(db,'questionFolders')),all=allSnap.docs.map(d=>normalizedFolder({id:d.id,...d.data()}));
+  const targets=all.filter(f=>f.id===id||folderMatchesPath(f,old));
+  await commitBatchOps(targets.map(f=>b=>b.delete(doc(db,'questionFolders',f.id))));
+  status('folderStatus','Folder metadata deleted. Published questions were kept unchanged.');await loadFolders();
+ }catch(e){status('folderStatus','Folder delete failed: '+e.message);}
+};
+window.addPath=async()=>status('folderStatus','Use Folder Manager to create Exam, Subject, Full Mock Test and Chapter folders.');
 window.saveQuestion=async()=>{
  const question=$('question').value.trim(),options={A:$('A').value.trim(),B:$('B').value.trim(),C:$('C').value.trim(),D:$('D').value.trim()},answer=$('answer').value;
  if(!question||Object.values(options).some(x=>!x)||!answer||!placements.length){status('editorStatus','Question, four options, correct answer and folder path are required.');return;}
