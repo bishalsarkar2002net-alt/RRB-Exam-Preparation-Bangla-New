@@ -405,7 +405,7 @@ if 'id="adminPanel"' not in html:
     pos = html.rfind("</main>")
     if pos < 0:
         raise SystemExit("Could not find main app container for Admin Panel")
-    html = html[:pos] + '<div class="content">\\n' + admin_markup + '\\n</div>\\n' + html[pos:]
+    html = html[:pos] + '<div class="content">\n' + admin_markup + '\n</div>\n' + html[pos:]
 
 
 # Ensure admin page participates in normal page navigation.
