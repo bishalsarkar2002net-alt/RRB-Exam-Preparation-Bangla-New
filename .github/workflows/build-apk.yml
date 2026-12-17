@@ -143,6 +143,7 @@ jobs:
           python3 tools/patch_firebase_otp.py
           python3 tools/patch_account_flow_v2.py
           python3 tools/patch_no_otp_gmail_auth.py
+          python3 tools/patch_admin_question_management.py
           python3 tools/patch_dark_light_theme.py
           python3 tools/patch_final_ui_notification_privacy.py
           python3 tools/patch_fcm_and_otp_resend.py
