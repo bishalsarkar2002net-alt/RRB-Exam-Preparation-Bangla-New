@@ -16,6 +16,10 @@ s = re.sub(r"const chapterBank=\{.*?\};", "const chapterBank={'Physics':[],'Math
 s = re.sub(r'<div class="notice">Question bank imported:.*?</div>', '', s, count=1, flags=re.S)
 s = s.replace("Question bank imported: Science → Physics → Light.", "")
 
+practice_markup = "<div class=\"notice\" id=\"chapterNotice\">Select a chapter folder.</div>\n <div id=\"practicePanel\" class=\"hidden\" style=\"margin-top:14px\">\n  <div class=\"section-title\">PRACTICE MODE</div>\n  <div class=\"row\"><span class=\"small\" id=\"practiceProgress\"></span><span class=\"chip\">No Timer • No Marks</span></div>\n  <div class=\"qbox\"><h3 id=\"practiceQuestion\"></h3><div id=\"practiceOptions\"></div></div>\n  <div class=\"row\" style=\"margin-top:12px\"><button class=\"back\" onclick=\"practicePrevious()\">Previous</button><button class=\"primary\" onclick=\"practiceNext()\">Next Question</button></div>\n </div>"
+if 'id="practicePanel"' not in s:
+    s = s.replace("<div class=\"notice\" id=\"chapterNotice\">Select a chapter folder.</div>", practice_markup, 1)
+
 # Expand available practice durations without changing the existing timer engine.
 s = s.replace(
     "const durations={10:15,20:25,75:60,100:90};",
@@ -72,6 +76,37 @@ const rrbFullMockPatterns = {
 function rrbFolderForExam(){
  return currentExam==='RPF Constable'||currentExam==='RPF SI'?'RPF':currentExam;
 }
+
+let practiceQuestions=[],practiceIndex=0,practiceAnswers={};
+function startPracticeMode(){
+ practiceQuestions=getPool();practiceIndex=0;practiceAnswers={};
+ if(!practiceQuestions.length){alert('এই অধ্যায়ে এখনো কোনো প্রশ্ন যোগ করা হয়নি।');return;}
+ document.getElementById('practicePanel').classList.remove('hidden');
+ renderPracticeQuestion();
+}
+function renderPracticeQuestion(){
+ const q=practiceQuestions[practiceIndex];if(!q)return;
+ document.getElementById('practiceProgress').textContent='Question '+(practiceIndex+1)+' of '+practiceQuestions.length+' • No Timer • No Marks';
+ document.getElementById('practiceQuestion').textContent=q.question||'';
+ const selected=practiceAnswers[q.id]||'';
+ const wrap=document.getElementById('practiceOptions');wrap.innerHTML='';
+ ['A','B','C','D'].forEach(k=>{
+  const b=document.createElement('button');
+  const cls=selected?(k===q.answer?' correct':(k===selected?' wrong':'')):'';
+  b.className='option'+cls;b.style.display='block';b.style.width='100%';b.style.textAlign='left';b.style.margin='8px 0';
+  b.textContent=k+'. '+((q.options&&q.options[k])||'');
+  b.addEventListener('click',()=>choosePracticeAnswer(k));wrap.appendChild(b);
+ });
+}
+function choosePracticeAnswer(key){
+ const q=practiceQuestions[practiceIndex];if(!q||practiceAnswers[q.id])return;
+ practiceAnswers[q.id]=key;renderPracticeQuestion();
+}
+function practicePrevious(){if(practiceIndex>0){practiceIndex--;renderPracticeQuestion();}}
+function practiceNext(){
+ if(practiceIndex<practiceQuestions.length-1){practiceIndex++;renderPracticeQuestion();}
+ else{document.getElementById('practiceProgress').textContent='Practice complete • '+practiceQuestions.length+' questions viewed • No marks';}
+}
 function openExam(name){
  currentExam=name;currentStage='';currentSubject='';currentChapter='';
  hideAll();document.getElementById('examPage').classList.remove('hidden');
@@ -119,10 +154,18 @@ function selectChapter(c){
  const pool=getPool();
  const tests=document.getElementById('subjectTests');
  const notice=document.getElementById('chapterNotice');
- tests.innerHTML=[10,20,75,100,120].map(m=>
-  '<button class="test" onclick="startTest('+m+',\'chapter\')"><b>'+m+' Marks</b><span>'+durationLabel(m)+' • Chapter Mock Test</span></button>'
- ).join('');
- notice.textContent=pool.length+' matching questions available for '+currentExam+' → '+currentSubject+' → '+c+'. A test starts only when enough questions are available.';
+ const panel=document.getElementById('practicePanel');
+ if(panel)panel.classList.add('hidden');
+ if(!pool.length){
+  tests.innerHTML='';
+  notice.textContent='এই অধ্যায়ে এখনো কোনো প্রশ্ন যোগ করা হয়নি। প্রশ্ন যুক্ত হলে Practice Mode ও Mock Test চালু হবে।';
+  return;
+ }
+ tests.innerHTML='<button class="test" onclick="startPracticeMode()"><b>Practice Mode</b><span>No Timer • No Marks • One question at a time</span></button>'+
+  [10,20,75,100,120].map(m=>
+   '<button class="test" onclick="startTest('+m+',\\'chapter\\')"><b>'+m+' Marks</b><span>'+durationLabel(m)+' • Chapter Mock Test</span></button>'
+  ).join('');
+ notice.textContent=pool.length+' matching questions available for '+currentExam+' → '+currentSubject+' → '+c+'. Practice has no timer or marks.';
 }
 function durationLabel(m){
  return ({10:'15 Minutes',20:'25 Minutes',75:'60 Minutes',100:'90 Minutes',120:'90 Minutes',150:'120 Minutes'})[m]||'Timed Mock Test';
