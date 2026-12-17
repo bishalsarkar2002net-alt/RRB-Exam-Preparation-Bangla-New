@@ -12,6 +12,10 @@ required = [
     'id="rrbAccountAccessBar"', 'id="notificationsPage"', 'id="questionPalette"',
 ]
 missing = [item for item in required if item not in html]
+required_symbols = ["const rrbSubjectMap", "const rrbFullMockPatterns", "function rrbFolderForExam"]
+missing_symbols = [item for item in required_symbols if item not in html]
+if missing_symbols:
+    raise SystemExit("Missing exam navigation configuration: " + ", ".join(missing_symbols))
 if missing:
     raise SystemExit("Missing required UI elements: " + ", ".join(missing))
 
