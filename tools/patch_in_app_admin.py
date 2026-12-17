@@ -94,6 +94,24 @@ app_script = r"""
      }
     }
    });
+   if(!window.__rrbRemoteSubjectWrapper&&typeof window.openSubject==='function'){
+    window.__rrbRemoteSubjectWrapper=true;
+    window.__rrbStaticChapters=typeof chapterBank!=='undefined'?JSON.parse(JSON.stringify(chapterBank)):{};
+    var previousOpenSubject=window.openSubject;
+    window.openSubject=function(subject){
+     previousOpenSubject(subject);
+     var box=byId('chapterGrid');if(!box)return;
+     var base=window.__rrbStaticChapters[subject]||[];
+     var remote=(window.rrbRemoteFolders||[]).filter(function(f){return f.type==='chapter'&&f.exam===currentExam&&f.subject===subject&&f.chapter;}).map(function(f){return f.chapter;});
+     var chapters=Array.from(new Set(base.concat(remote)));
+     box.innerHTML='';
+     chapters.forEach(function(ch,index){
+      var b=document.createElement('button');b.className='subject';
+      b.innerHTML='<b>📁 '+safeText(ch)+'</b><small>Chapter '+(index+1)+' → Mock Tests</small>';
+      b.addEventListener('click',function(){selectChapter(ch);});box.appendChild(b);
+     });
+    };
+   }
    if(typeof renderExams==='function')renderExams();
    if(typeof renderNotifications==='function')renderNotifications();
    var previousOpenExam=window.openExam;
