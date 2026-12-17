@@ -19,6 +19,14 @@ required_symbols = ["const rrbSubjectMap", "const rrbFullMockPatterns", "functio
 missing_symbols = [item for item in required_symbols if item not in html]
 if missing_symbols:
     raise SystemExit("Missing exam navigation configuration: " + ", ".join(missing_symbols))
+# Syllabus-folder regression checks requested by the user.
+if '"ALP":' not in html or '"Technician":' not in html:
+    raise SystemExit("Missing ALP/Technician syllabus mapping")
+if re.search(r'"ALP":\s*\[[^\]]*Economy', html):
+    raise SystemExit("ALP must not contain an Economy subject folder")
+tech = re.search(r'"Technician":\s*\[([^\]]*)\]', html)
+if not tech or '"Computer"' not in tech.group(1) or '"Computer Basics"' in tech.group(1):
+    raise SystemExit("Technician must have one Computer folder and no duplicate Computer Basics folder")
 if missing:
     raise SystemExit("Missing required UI elements: " + ", ".join(missing))
 
