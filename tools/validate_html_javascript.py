@@ -29,6 +29,8 @@ if not tech or '"Computer"' not in tech.group(1) or '"Computer Basics"' in tech.
     raise SystemExit("Technician must have one Computer folder and no duplicate Computer Basics folder")
 if "if(q.reviewRequired)return false;" not in html:
     raise SystemExit("Source-conflict questions must be excluded from all practice/mock pools")
+if "const duplicate=questionBank.some" not in html or "const incomingId=prefix+" not in html:
+    raise SystemExit("Online question sync must deduplicate content and namespace online IDs")
 if missing:
     raise SystemExit("Missing required UI elements: " + ", ".join(missing))
 
