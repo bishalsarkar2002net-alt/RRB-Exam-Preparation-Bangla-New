@@ -76,17 +76,7 @@ app_script = r"""
   if(!data||!Array.isArray(data.questions)||!Array.isArray(data.folders))return;
   window.rrbRemoteFolders=data.folders;window.__rrbPublishedBank=data.questions;
   try{
-   if(typeof questionBank!=='undefined'&&Array.isArray(questionBank)){
-    if(!window.__rrbAppLocalQuestions)window.__rrbAppLocalQuestions=questionBank.map(function(q){return Object.assign({},q);});
-    questionBank=window.__rrbAppLocalQuestions.map(function(q){return Object.assign({},q);});
-    data.questions.forEach(function(q){
-     if(!q||!q.question||!q.options||q.answer===undefined)return;
-     var remoteId='admin-'+String(q.id||'');
-     var item=Object.assign({},q,{id:remoteId,source:'Online Question Bank'});
-     var at=questionBank.findIndex(function(existing){return String(existing.id)===remoteId;});
-     if(at>=0)questionBank[at]=item;else questionBank.push(item);
-    });
-   }
+   mergePublishedBank();
    var prior=(typeof liveContentData!=='undefined'&&liveContentData)||{version:1,currentAffairs:[],notifications:[]};
    if(typeof liveContentData!=='undefined')liveContentData={version:prior.version||1,updatedAt:new Date().toISOString(),questions:data.questions,currentAffairs:Array.isArray(prior.currentAffairs)?prior.currentAffairs:[],notifications:Array.isArray(prior.notifications)?prior.notifications:[]};
    var examsArray=(typeof exams!=='undefined'?exams:null);
