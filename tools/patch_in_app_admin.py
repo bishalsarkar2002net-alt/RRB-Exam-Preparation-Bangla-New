@@ -48,6 +48,7 @@ app_script = r"""
 (function(){
  var adminAllowed=false;
  function byId(id){return document.getElementById(id);}
+ function safeText(v){return String(v==null?'':v).replace(/[&<>\"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','\"':'&quot;',\"'\":'&#39;'}[c];});}
  function setAdminTab(show){var b=byId('rrbAdminTab');if(b)b.style.display=show?'':'none';}
  window.rrbAdminAccess=function(allowed){
   adminAllowed=!!allowed;setAdminTab(adminAllowed);
@@ -62,30 +63,52 @@ app_script = r"""
   if(!data||!Array.isArray(data.questions)||!Array.isArray(data.folders))return;
   window.rrbRemoteFolders=data.folders;
   try{
-   if(typeof applyLiveContent==='function'){
-    var prior=window.liveContentData||{version:1,currentAffairs:[],notifications:[]};
-    window.applyLiveContent({version:prior.version||1,updatedAt:new Date().toISOString(),questions:data.questions,currentAffairs:Array.isArray(prior.currentAffairs)?prior.currentAffairs:[],notifications:Array.isArray(prior.notifications)?prior.notifications:[]});
+   if(typeof questionBank!=='undefined'&&Array.isArray(questionBank)){
+    if(!window.__rrbAppLocalQuestions)window.__rrbAppLocalQuestions=questionBank.map(function(q){return Object.assign({},q);});
+    questionBank=window.__rrbAppLocalQuestions.map(function(q){return Object.assign({},q);});
+    data.questions.forEach(function(q){
+     if(!q||!q.question||!q.options||q.answer===undefined)return;
+     var remoteId='live-'+String(q.id||'');
+     var item=Object.assign({},q,{id:remoteId,source:'Online Question Bank'});
+     var at=questionBank.findIndex(function(existing){return String(existing.id)===remoteId;});
+     if(at>=0)questionBank[at]=item;else questionBank.push(item);
+    });
    }
-   var examsArray=window.exams;
+   var prior=(typeof liveContentData!=='undefined'&&liveContentData)||{version:1,currentAffairs:[],notifications:[]};
+   if(typeof liveContentData!=='undefined')liveContentData={version:prior.version||1,updatedAt:new Date().toISOString(),questions:data.questions,currentAffairs:Array.isArray(prior.currentAffairs)?prior.currentAffairs:[],notifications:Array.isArray(prior.notifications)?prior.notifications:[]};
+   var examsArray=(typeof exams!=='undefined'?exams:null);
    data.folders.forEach(function(f){
     if(!f||!f.exam)return;
     if(f.type==='exam'&&Array.isArray(examsArray)&&!examsArray.some(function(x){return x[0]===f.exam;}))examsArray.push([f.exam,'📁']);
     if(f.type==='subject'||f.type==='fullMock'){
-     if(window.rrbSubjectMap){
-      window.rrbSubjectMap[f.exam]=window.rrbSubjectMap[f.exam]||[];
-      if(!window.rrbSubjectMap[f.exam].includes(f.subject))window.rrbSubjectMap[f.exam].push(f.subject);
+     if(f.type==='subject'&&typeof rrbSubjectMap!=='undefined'){
+      rrbSubjectMap[f.exam]=rrbSubjectMap[f.exam]||[];
+      if(!rrbSubjectMap[f.exam].includes(f.subject))rrbSubjectMap[f.exam].push(f.subject);
      }
-     if(window.chapterBank&&!Array.isArray(window.chapterBank[f.subject]))window.chapterBank[f.subject]=[];
+     if(typeof chapterBank!=='undefined'&&!Array.isArray(chapterBank[f.subject]))chapterBank[f.subject]=[];
     }
     if(f.type==='chapter'){
-     if(window.chapterBank){
-      window.chapterBank[f.subject]=window.chapterBank[f.subject]||[];
-      if(f.chapter&&!window.chapterBank[f.subject].includes(f.chapter))window.chapterBank[f.subject].push(f.chapter);
+     if(typeof chapterBank!=='undefined'){
+      chapterBank[f.subject]=chapterBank[f.subject]||[];
+      if(f.chapter&&!chapterBank[f.subject].includes(f.chapter))chapterBank[f.subject].push(f.chapter);
      }
     }
    });
    if(typeof renderExams==='function')renderExams();
    if(typeof renderNotifications==='function')renderNotifications();
+   var previousOpenExam=window.openExam;
+   if(previousOpenExam&&!window.__rrbRemoteExamWrapper){
+    window.__rrbRemoteExamWrapper=true;
+    window.openExam=function(name){
+     previousOpenExam(name);
+     var box=byId('fullTests');if(!box)return;
+     (window.rrbRemoteFolders||[]).filter(function(f){return f.exam===name&&f.type==='fullMock';}).forEach(function(f){
+      var b=document.createElement('button');b.className='subject';b.innerHTML='<b>📝 '+safeText(f.subject)+'</b><small>Full Mock Test folder → Chapters</small>';
+      b.addEventListener('click',function(){if(typeof openSubject==='function'){openSubject(f.subject);var title=byId('subjectTitle');if(title)title.textContent=name+' • Full Mock Test • '+f.subject;}});
+      box.appendChild(b);
+     });
+    };
+   }
   }catch(e){console.warn('Remote question bank merge failed',e);}
  };
  window.rrbRemoteDataError=function(message){console.warn('Online question sync:',message||'failed');};
