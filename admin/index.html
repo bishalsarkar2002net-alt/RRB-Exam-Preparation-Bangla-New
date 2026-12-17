@@ -84,12 +84,16 @@ async function gate(){
  if(!u.emailVerified){$('verifyBox').classList.remove('hidden');$('adminApp').classList.add('hidden');return;}
  $('verifyBox').classList.add('hidden');
  owner=u.email.toLowerCase()===OWNER;
- const invite=await getDoc(doc(db,'admins',u.email.toLowerCase()));
- admin=owner||invite.exists();
+ // The owner is authorized directly; do not require an admins/{email} lookup.
+ if(owner){admin=true;}else{
+   try{const invite=await getDoc(doc(db,'admins',u.email.toLowerCase()));admin=invite.exists();}
+   catch(e){$('adminApp').classList.add('hidden');status('role','Admin permission check failed: '+e.message);return;}
+ }
  if(!admin){$('adminApp').classList.add('hidden');status('role','This Gmail has no admin permission.');return;}
  $('role').textContent=owner?'Super Admin':'Question Admin';
  $('adminApp').classList.remove('hidden');$('adminTab').classList.toggle('hidden',!owner);
- await Promise.all([loadBank(),loadAdmins()]);
+ try{await loadBank();}catch(e){status('editorStatus','Question Bank load error: '+e.message);}
+ if(owner){try{await loadAdmins();}catch(e){status('adminStatus','Admin list load error: '+e.message);}}
 }
 window.sendVerify=async()=>{try{await sendEmailVerification(auth.currentUser);status('verifyStatus','Verification email sent. Check Gmail.')}catch(e){status('verifyStatus',e.message)}};
 window.checkVerify=async()=>{try{await reload(auth.currentUser);await gate();}catch(e){status('verifyStatus',e.message)}};
