@@ -86,8 +86,8 @@ if len(je) < 86:
     errors.append(f"expected at least 86 explicitly tagged JE questions, found {len(je)}")
 if len(unassigned) > 8:
     errors.append(f"expected at most 8 ambiguous source labels, found {len(unassigned)}")
-if len(verified) != 260 or len(unverified) != 162:
-    errors.append(f"expected 260 visually verified and 162 pending PDF review; found {len(verified)} verified and {len(unverified)} pending")
+if len(verified) != 281 or len(unverified) != 141:
+    errors.append(f"expected 281 visually verified and 141 pending PDF review; found {len(verified)} verified and {len(unverified)} pending")
 print(f"Question bank: {len(bank)} records; {len(set(ids))} unique IDs; {len(je)} JE-tagged; {len(unassigned)} ambiguous/unassigned source labels; {len(verified)} visually verified; {len(unverified)} still need PDF verification.")
 if unassigned:
     print("Unassigned question IDs (not guessed): " + ", ".join(map(str, unassigned)))
