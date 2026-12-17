@@ -6,9 +6,9 @@ JAVA = Path("app/src/main/java/com/rrbexam/bangla/MainActivity.java")
 html = HTML.read_text(encoding="utf-8")
 java = JAVA.read_text(encoding="utf-8")
 if "import android.webkit.CookieManager;" not in java:
-    java = java.replace("import android.webkit.WebChromeClient;", "import android.webkit.WebChromeClient;\\nimport android.webkit.CookieManager;", 1)
+    java = java.replace("import android.webkit.WebChromeClient;", "import android.webkit.WebChromeClient;" + chr(10) + "import android.webkit.CookieManager;", 1)
 if "CookieManager.getInstance().setAcceptThirdPartyCookies(webView, true);" not in java:
-    java = java.replace("WebSettings settings = webView.getSettings();", "CookieManager.getInstance().setAcceptThirdPartyCookies(webView, true);\\n        WebSettings settings = webView.getSettings();", 1)
+    java = java.replace("WebSettings settings = webView.getSettings();", "CookieManager.getInstance().setAcceptThirdPartyCookies(webView, true);" + chr(10) + "        WebSettings settings = webView.getSettings();", 1)
 java = java.replace("'profilePage'];", "'profilePage','adminPage'];")
 
 
@@ -164,11 +164,11 @@ if "public void checkAdminAccess()" not in java:
     if "import com.google.firebase.firestore.FirebaseFirestore;" not in java:
         raise SystemExit("Firestore SDK bridge is missing; account-flow patch must run first")
     if "import org.json.JSONArray;" not in java:
-        java = java.replace("import org.json.JSONObject;", "import org.json.JSONObject;\nimport org.json.JSONArray;", 1)
+        java = java.replace("import org.json.JSONObject;", "import org.json.JSONObject;" + chr(10) + "import org.json.JSONArray;", 1)
     if "import java.security.MessageDigest;" not in java:
-        java = java.replace("import org.json.JSONObject;", "import org.json.JSONObject;\nimport java.security.MessageDigest;\nimport java.nio.charset.StandardCharsets;", 1)
+        java = java.replace("import org.json.JSONObject;", "import org.json.JSONObject;" + chr(10) + "import java.security.MessageDigest;" + chr(10) + "import java.nio.charset.StandardCharsets;", 1)
     if "import java.util.HashMap;" not in java:
-        java = java.replace("import org.json.JSONObject;", "import org.json.JSONObject;\nimport java.util.HashMap;\nimport java.util.Map;", 1)
+        java = java.replace("import org.json.JSONObject;", "import org.json.JSONObject;" + chr(10) + "import java.util.HashMap;" + chr(10) + "import java.util.Map;", 1)
     start = java.find("private class FirebaseBridge")
     brace = java.find("{", start)
     if start < 0 or brace < 0:
