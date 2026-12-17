@@ -54,8 +54,9 @@ service cloud.firestore {
 
     // Only the verified owner can invite or revoke question admins.
     match /admins/{email} {
-      allow get, list: if isOwner()
-        || (verifiedEmail() && request.auth.token.email == email);
+      allow get: if isOwner()
+        || (signedIn() && request.auth.token.email == email);
+      allow list: if isOwner();
       allow create, update: if isOwner()
         && email.matches('^[a-z0-9._%+-]+@gmail\\.com$')
         && request.resource.data.email == email
