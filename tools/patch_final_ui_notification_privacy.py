@@ -37,6 +37,33 @@ html[data-rrb-theme="light"] .notice,html[data-rrb-theme="light"] .card,
 html[data-rrb-theme="light"] .panel,html[data-rrb-theme="light"] .qbox {color:#172033;}
 #rrbAccountModal .rrb-auth-link {display:block;text-align:center;margin-top:14px;font-size:13px;background:none;border:0;color:#2563eb;text-decoration:underline;}
 #rrbOtpCountdown {font-weight:700;margin:8px 0;color:#b42318;}
+
+/* Keep answer feedback visible in Dark Theme across practice, mock tests and review. */
+html[data-rrb-theme="dark"] .correct,
+html[data-rrb-theme="dark"] .option.correct,
+html[data-rrb-theme="dark"] button.correct,
+html[data-rrb-theme="dark"] .review .correct {
+ color:#86efac!important;
+ background-color:#14532d!important;
+ border-color:#4ade80!important;
+}
+html[data-rrb-theme="dark"] .wrong,
+html[data-rrb-theme="dark"] .option.wrong,
+html[data-rrb-theme="dark"] button.wrong,
+html[data-rrb-theme="dark"] .review .wrong {
+ color:#fecaca!important;
+ background-color:#7f1d1d!important;
+ border-color:#f87171!important;
+}
+html[data-rrb-theme="dark"] .skipped,
+html[data-rrb-theme="dark"] .review .skipped {
+ color:#e2e8f0!important;
+ background-color:#334155!important;
+ border-color:#94a3b8!important;
+}
+html[data-rrb-theme="dark"] #singleQuestionOptions button[style*="background"] {
+ color:#f8fafc!important;
+}
 </style>
 """
 if 'id="rrb-final-ui-fixes"' not in s:
