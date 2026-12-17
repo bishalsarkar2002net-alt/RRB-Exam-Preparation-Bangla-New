@@ -31,7 +31,7 @@ for label, ok in checks.items():
 if not all(checks.values()):
     raise SystemExit("App configuration validation failed.")
 
-file_inputs = re.findall(r'<input\\b[^>]*type=["\\']file["\\'][^>]*>', html, re.I)
+file_inputs = re.findall(r'<input\b[^>]*type=["\']file["\'][^>]*>', html, re.I)
 if any('id="admPdfFile"' not in tag or 'application/pdf' not in tag for tag in file_inputs):
     raise SystemExit("Only the Admin PDF question-import control is permitted; unexpected file input found.")
 if re.search(r'firebase-messaging|FirebaseMessaging|FirebaseMessagingService', gradle + java, re.I):
