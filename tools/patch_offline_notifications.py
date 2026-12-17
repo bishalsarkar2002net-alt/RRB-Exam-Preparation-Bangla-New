@@ -8,10 +8,16 @@ script = r"""
 (function(){
   const KEY='rrb_local_notifications_v1';
   const SEEN='rrb_seen_content_ids_v1';
+  const TTL=30*60*1000;
   function read(key, fallback){try{return JSON.parse(localStorage.getItem(key)||'null')??fallback;}catch(e){return fallback;}}
   function write(key,value){try{localStorage.setItem(key,JSON.stringify(value));}catch(e){}}
   function clean(){
-    const items=read(KEY,[]).filter(x=>x&&x.id!==undefined&&Number(x.createdAt)>0);
+    const now=Date.now();
+    const items=read(KEY,[]).filter(x=>{
+      if(!x||x.id===undefined||Number(x.createdAt)<=0)return false;
+      const permanent=String(x.id).startsWith('q:')||String(x.id).startsWith('ca:')||x.kind==='question';
+      return permanent||(now-Number(x.createdAt)<TTL);
+    });
     write(KEY,items);
     return items;
   }
@@ -19,7 +25,8 @@ script = r"""
   function add(title,body,id){
     const items=clean();
     if(items.some(x=>String(x.id)===String(id)))return;
-    items.push({id:String(id),title:title,body:body,createdAt:Date.now()});
+    const permanent=String(id).startsWith('q:')||String(id).startsWith('ca:');
+    items.push({id:String(id),kind:permanent?'question':'update',title:title,body:body,createdAt:Date.now()});
     write(KEY,items);
   }
   function ids(data){
@@ -59,7 +66,7 @@ script = r"""
     const updates=existing.slice().reverse().map(n=>'<div class="notice"><b>'+escapeHtml(n.title||'Update')+'</b><p>'+escapeHtml(n.description||'New content added')+'</p></div>');
     // Never reveal question text/options in the public notification list.
     // Opening a question goes through the Firebase student-account gate.
-    const questionCards=questions.slice().reverse().slice(0,50).map((q,i)=>'<button type="button" class="notice" style="width:100%;text-align:left" onclick="openSingleQuestion('+JSON.stringify(String(q.id===undefined?i:q.id))+')"><b>💥🔥 NEW QUESTIONS ADDED!</b><p>নতুন প্রশ্ন যোগ হয়েছে। প্রশ্নটি দেখতে Login / Create Account করুন।</p><small>'+escapeHtml(q.exam||q.subject||'Exam Question')+' • Tap to view</small></button>');
+    const questionCards=questions.slice().reverse().map((q,i)=>'<button type="button" class="notice" style="width:100%;text-align:left" onclick="openSingleQuestion('+JSON.stringify(String(q.id===undefined?i:q.id))+')"><b>💥🔥 NEW QUESTIONS ADDED!</b><p>নতুন প্রশ্ন যোগ হয়েছে। প্রশ্নটি দেখতে Login / Create Account করুন।</p><small>'+escapeHtml(q.exam||q.subject||'Exam Question')+' • Tap to view</small></button>');
     const affairCards=affairs.slice().reverse().slice(0,20).map(q=>'<div class="notice"><b>'+escapeHtml(q.topic||q.title||'Current Affairs')+'</b><p>নতুন Current Affairs আপডেট যোগ হয়েছে।</p><small>'+escapeHtml(q.date||'Current Affairs')+'</small></div>');
     const all=alerts.concat(updates,questionCards,affairCards);
     if(!all.length){list.innerHTML='<div class="notice">এখনো কোনো নতুন আপডেট নেই। নতুন প্রশ্ন দেখতে ইন্টারনেট সংযোগ দিয়ে অ্যাপ খুলুন।</div>';return;}
@@ -85,4 +92,4 @@ if 'id="rrb-offline-notifications"' not in s:
         raise SystemExit("HTML body closing tag not found")
     s=s.replace("</body>",script+"\n</body>",1)
 p.write_text(s,encoding="utf-8")
-print("Installed local-only notifications with 30-minute expiry.")
+print("Installed permanent question notifications and 30-minute transient update notifications.")
