@@ -29,7 +29,7 @@ s = s.replace(
 # Direct exam -> subject navigation. Full Mock Test appears as a separate folder.
 subject_map = {
     "ALP": ["Mathematics", "GI / Reasoning", "Physics", "Chemistry", "Biology", "Basic Science & Engineering", "General Awareness", "ITI Trade (ALP CBT-2 Part B)"],
-    "Technician": ["Mathematics", "GI / Reasoning", "Physics", "Chemistry", "Biology", "Computer", "Computer Basics", "Economy", "General Awareness", "Basic Science & Engineering"],
+    "Technician": ["Mathematics", "GI / Reasoning", "Physics", "Chemistry", "Biology", "Computer", "Economy", "General Awareness", "Basic Science & Engineering"],
     "NTPC G": ["Mathematics", "GI / Reasoning", "Physics", "Chemistry", "Biology", "Polity", "History", "Geography", "Static GK", "Computer", "Economy", "Current Affairs", "General Awareness"],
     "NTPC UG": ["Mathematics", "GI / Reasoning", "Physics", "Chemistry", "Biology", "Polity", "History", "Geography", "Static GK", "Computer", "Economy", "Current Affairs", "General Awareness"],
     "Group D": ["Mathematics", "GI / Reasoning", "Physics", "Chemistry", "Biology", "Static GK", "Economy", "General Awareness & Current Affairs"],
