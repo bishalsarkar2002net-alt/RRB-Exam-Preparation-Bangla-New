@@ -55,12 +55,25 @@ Rules প্রকাশ না হওয়া পর্যন্ত Admin/Questio
 - `questionFolders/{folderId}`: Exam → Subject → Chapter folder metadata।
 - Students কেবল `published == true` প্রশ্ন পড়তে পারবে; verified admins question bank পরিচালনা করতে পারবে।
 
-### কম্পিউটার থেকে Browser Admin Panel চালু করুন
+### শুধু ফোন দিয়ে Browser Admin Panel প্রকাশ (প্রথম পদ্ধতি: GitHub Pages)
 
-1. GitHub repository খুলে **Settings → Pages**-এ যান।
-2. **Build and deployment → Source** থেকে **GitHub Actions** নির্বাচন করে Save করুন।
-3. Repository-এর **Actions → Deploy Question Admin Web Panel → Run workflow** চালান।
-4. Deploy সফল হলে GitHub Actions-এর deployment environment-এ দেওয়া Pages URL-এ Browser Panel খুলবে।
-5. একই verified Gmail/password দিয়ে লগইন করুন। Admin role ও Question Bank মোবাইল অ্যাপের সঙ্গে একই Firestore database ব্যবহার করবে।
+1. Chrome-এ GitHub খুলে repository-তে যান।
+2. **Settings → Pages → Build and deployment → Source** থেকে **GitHub Actions** নির্বাচন করে Save করুন। ফোনে Settings মেনু না দেখালে Chrome-এর ⋮ থেকে **Desktop site** চালু করুন।
+3. Repository-র **Actions → Deploy Question Admin Web Panel → Run workflow → Run workflow** চাপুন।
+4. Run সফল হলে workflow-এর **deploy** job এবং `github-pages` environment-এ প্রকাশিত URL দেখা যাবে। ওই URL ফোনের Chrome-এ খুললেই Admin Web Panel।
+5. একই verified Gmail/password দিয়ে লগইন করুন।
 
-GitHub Pages আগে থেকে চালু না থাকলে workflow deploy করতে পারবে না। Pages enable করার জন্য repository owner-এর Settings permission প্রয়োজন।
+এই workflow আর Pages site নিজে তৈরি করার চেষ্টা করে না। তাই GitHub App integration-এর `Resource not accessible by integration` অনুমতি-সমস্যা এড়াতে Pages-কে repository owner-কে একবার Settings থেকে চালু করতে হবে।
+
+### বিকল্প: GitHub Pages ছাড়াই Firebase Hosting-এ ফোন থেকে প্রকাশ
+
+Firebase Hosting একই Firebase project-এ Admin Panel প্রকাশ করবে। একবার শুধু ফোন থেকে GitHub secret যোগ করতে হবে:
+
+1. Firebase Console খুলুন: https://console.firebase.google.com/project/rrb-exam-preparation-bangla/overview
+2. Project settings → Service accounts → Generate new private key থেকে JSON key তৈরি করুন। JSON ফাইলটি নিরাপদে রাখুন; কারও সঙ্গে শেয়ার করবেন না এবং repository-তে আপলোড করবেন না।
+3. GitHub repository → Settings → Secrets and variables → Actions → New repository secret খুলুন।
+4. Secret name দিন **FIREBASE_SERVICE_ACCOUNT_RRB_EXAM_PREPARATION_BANGLA** এবং Secret value-তে JSON ফাইলের সম্পূর্ণ content বসিয়ে Save করুন।
+5. GitHub repository → Actions → **Deploy Admin Panel to Firebase Hosting** → Run workflow চালান।
+6. সফল হলে workflow log-এ Firebase Hosting URL দেখাবে। ফোনের Chrome-এ URL খুলে Admin Gmail দিয়ে লগইন করুন।
+
+Firebase Hosting workflow `admin/` ফোল্ডার প্রকাশ করবে; Android APK build বা signing key পরিবর্তন করবে না। Firestore Rules প্রকাশ করা আলাদা কাজ—এই Hosting deployment Rules deploy করে না। Rules publish না থাকলে online question/admin permission operation কাজ নাও করতে পারে।
