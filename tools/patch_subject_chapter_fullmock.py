@@ -174,6 +174,7 @@ function durationLabel(m){
 function getPool(){
  const folder=rrbFolderForExam();
  return questionBank.filter(q=>{
+  if(q.reviewRequired)return false;
   const folders=Array.isArray(q.folders)?q.folders:[];
   if(!folders.includes(folder))return false;
   const source=String(q.exam||'');
