@@ -113,9 +113,16 @@ window.addPath=async function(){
  }catch(err){status('folderStatus','Folder save failed: '+err.message)}
 };
 async function loadFolders(){
- const snap=await getDocs(collection(db,'questionFolders'));
- const folders=snap.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>(a.exam||'').localeCompare(b.exam||'')||(a.subject||'').localeCompare(b.subject||'')||(a.chapter||'').localeCompare(b.chapter||''));
- $('folderList').innerHTML=folders.map(f=>'<div class="item"><b>'+esc(f.exam)+'</b><div class="muted">'+esc(f.subject)+' / '+esc(f.chapter)+'</div><button class="danger" onclick="removeFolder(\''+encodeURIComponent(f.id)+'\')">Delete Folder</button></div>').join('')||'<p class="muted">No saved folders yet.</p>';
+ $('folderList').innerHTML='<p class="muted">Loading folders…</p>';
+ try{
+  const snap=await getDocs(collection(db,'questionFolders'));
+  const folders=snap.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>(a.exam||'').localeCompare(b.exam||'')||(a.subject||'').localeCompare(b.subject||'')||(a.chapter||'').localeCompare(b.chapter||''));
+  $('folderList').innerHTML=folders.map(f=>'<div class="item"><b>'+esc(f.exam)+'</b><div class="muted">'+esc(f.subject)+' / '+esc(f.chapter)+'</div><button class="danger" onclick="removeFolder(\\''+encodeURIComponent(f.id)+'\\')">Delete Folder</button></div>').join('')||'<p class="muted">No saved folders yet.</p>';
+ }catch(e){
+  $('folderList').innerHTML='<p class="muted">Folder loading failed: '+esc(e.code||'unknown')+' — '+esc(e.message||e)+'</p>';
+  status('folderStatus','Folder list load error: '+(e.code||'unknown')+' — '+(e.message||e));
+  throw e;
+ }
 }
 window.removeFolder=async function(encodedId){
  const id=decodeURIComponent(encodedId);
