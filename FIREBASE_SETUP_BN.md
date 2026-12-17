@@ -54,3 +54,13 @@ Rules প্রকাশ না হওয়া পর্যন্ত Admin/Questio
 - `questionBank/{questionId}`: প্রশ্ন, A-D অপশন, সঠিক উত্তর, ব্যাখ্যা, Exam/Subject/Chapter placements এবং publish status।
 - `questionFolders/{folderId}`: Exam → Subject → Chapter folder metadata।
 - Students কেবল `published == true` প্রশ্ন পড়তে পারবে; verified admins question bank পরিচালনা করতে পারবে।
+
+### কম্পিউটার থেকে Browser Admin Panel চালু করুন
+
+1. GitHub repository খুলে **Settings → Pages**-এ যান।
+2. **Build and deployment → Source** থেকে **GitHub Actions** নির্বাচন করে Save করুন।
+3. Repository-এর **Actions → Deploy Question Admin Web Panel → Run workflow** চালান।
+4. Deploy সফল হলে GitHub Actions-এর deployment environment-এ দেওয়া Pages URL-এ Browser Panel খুলবে।
+5. একই verified Gmail/password দিয়ে লগইন করুন। Admin role ও Question Bank মোবাইল অ্যাপের সঙ্গে একই Firestore database ব্যবহার করবে।
+
+GitHub Pages আগে থেকে চালু না থাকলে workflow deploy করতে পারবে না। Pages enable করার জন্য repository owner-এর Settings permission প্রয়োজন।
