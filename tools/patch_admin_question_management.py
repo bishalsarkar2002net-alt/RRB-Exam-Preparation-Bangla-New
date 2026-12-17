@@ -175,23 +175,23 @@ native_methods = r"""
         public void loadQuestionBank() {
             runOnUiThread(() -> {
                 FirebaseUser u = firebaseAuth.getCurrentUser();
-                if (u == null) { callJs("window.onQuestionBankLoaded([]);"); return; }
+                if (u == null) { callJs("window.onQuestionBankLoaded([],false);"); return; }
                 String email = adminEmail();
                 if (isOwnerAccount()) {
                     firestore.collection("questionBank").get()
-                        .addOnSuccessListener(snap -> callJs("window.onQuestionBankLoaded(" + snapshotArray(snap) + ");"))
-                        .addOnFailureListener(e -> callJs("window.onQuestionBankLoaded([]);"));
+                        .addOnSuccessListener(snap -> callJs("window.onQuestionBankLoaded(" + snapshotArray(snap) + ",true);"))
+                        .addOnFailureListener(e -> callJs("window.onQuestionBankLoaded([],false);"));
                     return;
                 }
                 firestore.collection("admins").document(email).get().addOnSuccessListener(role -> {
                     com.google.firebase.firestore.Query query = firestore.collection("questionBank");
                     if (!role.exists()) query = query.whereEqualTo("published", true);
-                    query.get().addOnSuccessListener(snap -> callJs("window.onQuestionBankLoaded(" + snapshotArray(snap) + ");"))
-                        .addOnFailureListener(e -> callJs("window.onQuestionBankLoaded([]);"));
+                    query.get().addOnSuccessListener(snap -> callJs("window.onQuestionBankLoaded(" + snapshotArray(snap) + ",true);"))
+                        .addOnFailureListener(e -> callJs("window.onQuestionBankLoaded([],false);"));
                 }).addOnFailureListener(e -> {
                     firestore.collection("questionBank").whereEqualTo("published", true).get()
-                        .addOnSuccessListener(snap -> callJs("window.onQuestionBankLoaded(" + snapshotArray(snap) + ");"))
-                        .addOnFailureListener(err -> callJs("window.onQuestionBankLoaded([]);"));
+                        .addOnSuccessListener(snap -> callJs("window.onQuestionBankLoaded(" + snapshotArray(snap) + ",true);"))
+                        .addOnFailureListener(err -> callJs("window.onQuestionBankLoaded([],false);"));
                 });
             });
         }
@@ -461,10 +461,13 @@ admin_js = r"""
  window.onQuestionAdminError=function(m){$('admEditorStatus').textContent=m||'Operation failed.';$('admFolderStatus').textContent=m||'';};
  window.onQuestionAdminSaved=function(m){$('admEditorStatus').textContent=m||'Saved.';$('admFolderStatus').textContent=m||'';};
  window.onQuestionRecordSaved=function(m){$('admEditorStatus').textContent=m||'Saved.';native().loadQuestionBank();};
- window.onQuestionBankLoaded=function(items){
+ window.onQuestionBankLoaded=function(items,synced){
   bank=Array.isArray(items)?items:[];
+  if(!synced&&!bank.length){try{bank=JSON.parse(localStorage.getItem('rrb_firestore_question_cache')||'[]');}catch(e){bank=[];}}
+  if(synced){try{localStorage.setItem('rrb_firestore_question_cache',JSON.stringify(bank));}catch(e){}}
   if(typeof questionBank!=='undefined'&&Array.isArray(questionBank)){
-   const map=new Map(questionBank.map(q=>[String(q.id),q]));
+   const keep=questionBank.filter(q=>!String(q.id||'').startsWith('q-')||!synced);
+   const map=new Map(keep.map(q=>[String(q.id),q]));
    bank.forEach(q=>map.set(String(q.id),q));
    questionBank=Array.from(map.values());
    bank.forEach(q=>(q.placements||[]).forEach(p=>{
