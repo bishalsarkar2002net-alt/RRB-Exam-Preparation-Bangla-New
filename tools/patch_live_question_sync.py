@@ -20,10 +20,20 @@ apply_patch = """function applyLiveContent(data){
   const add=(q,id,defaultFolders)=>{
    if(!q||!q.question||!q.options||q.answer===undefined)return;
    const folders=Array.isArray(q.folders)&&q.folders.length?q.folders:(q.exam?[q.exam]:defaultFolders);
-   const incomingId=q.id!==undefined&&q.id!==null?q.id:id;
+   const normalizedQuestion=String(q.question).trim().replace(/\\s+/g,' ');
+   const duplicate=questionBank.some(existing=>
+    String(existing.question||'').trim().replace(/\\s+/g,' ')===normalizedQuestion &&
+    String(existing.answer||'')===String(q.answer||'') &&
+    JSON.stringify(existing.options||{})===JSON.stringify(q.options||{})
+   );
+   if(duplicate)return;
+   // Keep online IDs in a separate namespace: they must never overwrite
+   // the bundled PDF question IDs with the same numeric value.
+   const prefix=defaultFolders.includes('Current Affairs')?'ca-':'live-';
+   const incomingId=prefix+String(q.id!==undefined&&q.id!==null?q.id:id);
    const item={...q,id:incomingId,folders,exam:q.exam||folders[0]||'Online Questions',source:q.source||'Online Question Bank'};
    const index=questionBank.findIndex(existing=>String(existing.id)===String(incomingId));
-   if(index>=0)questionBank[index]={...questionBank[index],...item,id:questionBank[index].id};
+   if(index>=0)questionBank[index]={...questionBank[index],...item,id:incomingId};
    else questionBank.push(item);
   };
   data.questions.forEach((q,i)=>add(q,'live-'+String((data.version||'v')+'-'+i),[]));
