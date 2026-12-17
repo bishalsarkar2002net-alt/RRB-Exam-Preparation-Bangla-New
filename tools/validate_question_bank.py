@@ -17,6 +17,7 @@ errors = []
 if len(bank) != 422:
     errors.append(f"expected 422 questions, found {len(bank)}")
 ids = [str(q.get("id")) for q in bank]
+by_id = {int(q.get("id") or 0): q for q in bank}
 if len(set(ids)) != len(ids):
     errors.append("duplicate question IDs found")
 light_questions = [q for q in bank if q.get("subject") == "Physics" and q.get("chapter") == "Light"]
