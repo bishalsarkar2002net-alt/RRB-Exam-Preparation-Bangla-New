@@ -385,7 +385,7 @@ admin_markup = r"""
  <div id="admFoldersTab" class="adm-card">
   <h3>Folder Explorer</h3>
   <label class="adm-label">Exam</label><select class="adm-field" id="admExam" onchange="adminRefreshFolderChoices()"></select>
-  <label class="adm-label">Subject</label><select class="adm-field" id="admSubject"></select>
+  <label class="adm-label">Subject</label><select class="adm-field" id="admSubject" onchange="adminRefreshChapters()"></select>
   <div class="adm-row"><input class="adm-field" id="admNewSubject" placeholder="New Subject name"><button class="adm-btn" onclick="adminCreateSubject()">+ Subject</button></div>
   <label class="adm-label">Chapter</label><select class="adm-field" id="admChapter"></select>
   <div class="adm-row"><input class="adm-field" id="admNewChapter" placeholder="New Chapter name"><button class="adm-btn" onclick="adminCreateChapter()">+ Chapter</button></div>
@@ -502,7 +502,11 @@ admin_js = r"""
   const known=[...(examSubjects[ex]||[]),...folders.filter(f=>f.exam===ex).map(f=>f.subject)].filter(Boolean);
   const subjects=[...new Set(known)].sort();
   subj.innerHTML=subjects.map(s=>'<option>'+esc(s)+'</option>').join('')+'<option value="__new">+ New subject</option>';
-  const selected=subj.value||subjects[0]||'';
+  if(!subj.value&&subjects.length)subj.value=subjects[0];
+  adminRefreshChapters();
+ };
+ window.adminRefreshChapters=function(){
+  const ex=$('admExam').value, selected=$('admSubject').value, chap=$('admChapter');
   const chapters=folders.filter(f=>f.exam===ex&&f.subject===selected&&f.chapter).map(f=>f.chapter);
   const fromBank=bank.flatMap(q=>(q.placements||[]).filter(p=>p.exam===ex&&p.subject===selected).map(p=>p.chapter));
   const all=[...new Set([...(chapterBank[selected]||[]),...chapters,...fromBank].filter(Boolean))];
