@@ -453,7 +453,7 @@ admin_js = r"""
  window.onQuestionFoldersLoaded=function(items){folders=Array.isArray(items)?items:[];adminRefreshFolderChoices();};
  window.onQuestionFolderSaved=function(m){$('admFolderStatus').textContent=m;native().loadQuestionFolders();};
  window.onQuestionAdminsLoaded=function(items){
-  $('admAdminList').innerHTML=(items||[]).map(x=>'<div class="adm-placement"><b>'+esc(x.email||x.id)+'</b><div class="adm-row"><span class="adm-small">Question upload/edit permission</span><button class="adm-btn adm-danger" onclick='adminRemoveAdmin('+JSON.stringify(x.email||x.id)+')'>Remove</button></div></div>').join('')||'<p class="adm-small">No additional admins.</p>';
+  $('admAdminList').innerHTML=(items||[]).map(x=>'<div class="adm-placement"><b>'+esc(x.email||x.id)+'</b><div class="adm-row"><span class="adm-small">Question upload/edit permission</span><button class="adm-btn adm-danger" onclick="adminRemoveAdmin('+JSON.stringify(x.email||x.id)+')">Remove</button></div></div>').join('')||'<p class="adm-small">No additional admins.</p>';
  };
  window.openQuestionAdmin=function(){
   if(!role.admin){if(native())native().getQuestionAdminState();return;}
@@ -533,7 +533,7 @@ admin_js = r"""
  window.adminRenderBank=function(){
   const query=($('admBankSearch')?.value||'').toLowerCase();
   const list=bank.filter(q=>String(q.question||'').toLowerCase().includes(query));
-  $('admBankList').innerHTML=list.map(q=>'<div class="adm-question"><b>'+esc(q.question||'')+'</b><div class="adm-small">'+esc((q.placements||[]).map(p=>p.exam+' / '+p.subject+' / '+p.chapter).join(' • '))+'</div><div class="adm-row"><button class="adm-btn" onclick='adminEditQuestion('+JSON.stringify(q.id)+')'>Edit</button><button class="adm-btn adm-danger" onclick='adminDeleteQuestion('+JSON.stringify(q.id)+')'>Delete</button></div></div>').join('')||'<p class="adm-small">No matching questions found.</p>';
+  $('admBankList').innerHTML=list.map(q=>'<div class="adm-question"><b>'+esc(q.question||'')+'</b><div class="adm-small">'+esc((q.placements||[]).map(p=>p.exam+' / '+p.subject+' / '+p.chapter).join(' • '))+'</div><div class="adm-row"><button class="adm-btn" onclick="adminEditQuestion('+JSON.stringify(q.id)+')">Edit</button><button class="adm-btn adm-danger" onclick="adminDeleteQuestion('+JSON.stringify(q.id)+')">Delete</button></div></div>').join('')||'<p class="adm-small">No matching questions found.</p>';
  };
  window.adminAddAdmin=function(){
   const email=$('admNewAdminEmail').value.trim().toLowerCase();
