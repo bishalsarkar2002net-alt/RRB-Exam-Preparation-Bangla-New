@@ -193,7 +193,7 @@ async function loadFolders(){
    const examNode=folders.find(f=>f.type==='exam'&&f.exam===ex);
    const subjects=[...new Set(folders.filter(f=>f.exam===ex&&f.type==='subject').map(f=>f.subject))];
    const mocks=folders.filter(f=>f.exam===ex&&f.type==='fullMock');
-   const nodeButtons=f=>'<button class="secondary" onclick="editFolder(\\''+encodeURIComponent(f.id)+'\\')">Edit</button><button class="danger" onclick="deleteFolder(\\''+encodeURIComponent(f.id)+'\\')">Delete</button>';
+    const nodeButtons=f=>`<button class="secondary" onclick="editFolder('undefined')">Edit</button><button class="danger" onclick="deleteFolder('undefined')">Delete</button>`;
    return '<div class="item"><b>📁 '+esc(ex)+'</b> '+(examNode?nodeButtons(examNode):'<span class="muted">Legacy exam</span>')+
     subjects.map(s=>{const sf=folders.find(f=>f.exam===ex&&f.type==='subject'&&f.subject===s),chs=folders.filter(f=>f.exam===ex&&f.type==='chapter'&&f.subject===s&&f.parentType!=='fullMock');return '<div class="path">📂 '+esc(s)+' '+(sf?nodeButtons(sf):'')+chs.map(c=>'<div class="path">📄 '+esc(c.chapter)+' '+nodeButtons(c)+'</div>').join('')+'</div>'}).join('')+
     mocks.map(m=>{const chs=folders.filter(f=>f.exam===ex&&f.type==='chapter'&&f.parentType==='fullMock');return '<div class="path">📝 '+esc(m.subject)+' '+nodeButtons(m)+chs.map(c=>'<div class="path">📄 '+esc(c.chapter)+' '+nodeButtons(c)+'</div>').join('')+'</div>'}).join('')+'</div>';
