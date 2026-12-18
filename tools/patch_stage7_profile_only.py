@@ -20,9 +20,6 @@ html = html.replace(
 html = html.replace(
 '''  <h3>Personal Details</h3>''',
 '''  <h3>Personal Details</h3>''',1)
-# Restore the static avatar chooser after Stage 7's cleanup has removed its earlier modal.
-if 'id="rrbAvatarModal"' not in html:
-    html = html.replace('</section>', '''<div id="rrbAvatarModal" class="rrb-avatar-modal" style="display:none"><div class="rrb-avatar-dialog"><h3>Choose Avatar</h3><div class="rrb-avatar-choice"><button type="button" id="rrbMaleChoice" onclick="rrbChooseAvatar('Male')"><img src="male_avatar.svg" alt=""><span>Male</span></button><button type="button" id="rrbFemaleChoice" onclick="rrbChooseAvatar('Female')"><img src="female_avatar.svg" alt=""><span>Female</span></button></div><button type="button" onclick="rrbCloseAvatarChooser()">Close</button></div></div></section>''',1)
 avatar_start = html.find('<div id="rrbAvatarModal"')
 if avatar_start >= 0:
     depth = 0
@@ -46,14 +43,29 @@ html = re.sub(r'\.rrb-avatar-button[^\n]*\n', '', html)
 html = re.sub(r'\.rrb-avatar-choice[^\n]*\n', '', html)
 html = re.sub(r'html\[data-rrb-theme="dark"\] \.rrb-avatar-choice[^\n]*\n', '', html)
 
+# Reinsert static avatar chooser only inside the Profile section, after Stage 7 cleanup.
+profile_match = re.search(r'(<section\\s+id="profilePage"[^>]*>.*?)(</section>)', html, re.S)
+if not profile_match:
+    raise SystemExit("profilePage not found for avatar chooser")
+if 'id="rrbAvatarModal"' not in profile_match.group(1):
+    modal = """<div id="rrbAvatarModal" class="rrb-avatar-modal" style="display:none"><div class="rrb-avatar-dialog"><h3>Choose Avatar</h3><div class="rrb-avatar-choice"><button type="button" id="rrbMaleChoice" onclick="rrbChooseAvatar('Male')"><img src="male_avatar.svg" alt=""><span>Male</span></button><button type="button" id="rrbFemaleChoice" onclick="rrbChooseAvatar('Female')"><img src="female_avatar.svg" alt=""><span>Female</span></button></div><button type="button" onclick="rrbCloseAvatarChooser()">Close</button></div></div>"""
+    html = html[:profile_match.end(1)] + modal + html[profile_match.end(1):]
+
 # Remove avatar chooser functions and state; retain profile identity and editable fields.
 html = html.replace(" let gender='Male',activeQuestion=null,answered=false;", " let activeQuestion=null,answered=false;")
-avatar_js_start = html.find(" window.rrbOpenAvatarChooser=")
-if avatar_js_start >= 0:
-    avatar_js_end = html.find(" window.onStudentProfileLoaded=", avatar_js_start)
-    if avatar_js_end < 0:
-        raise SystemExit("Could not safely remove Stage 8 avatar JavaScript")
-    html = html[:avatar_js_start] + html[avatar_js_end:]
+# Stage 7 static avatar chooser (animation is added by Stage 8).
+if "window.rrbOpenAvatarChooser=" not in html:
+    chooser = r"""
+ window.rrbOpenAvatarChooser=()=>{$('rrbAvatarModal').style.display='block';};
+ window.rrbCloseAvatarChooser=()=>{$('rrbAvatarModal').style.display='none';};
+ window.rrbChooseAvatar=g=>{
+  if(g!=='Male'&&g!=='Female')return;gender=g;
+  $('rrbProfileAvatar').src=g==='Male'?'male_avatar.svg':'female_avatar.svg';
+  window.rrbCloseAvatarChooser();
+ };
+"""
+    marker = " window.onStudentProfileLoaded="
+    html = html.replace(marker, chooser + "\\n" + marker, 1)
 html = html.replace("  window.rrbChooseAvatar(d.avatarGender==='Female'?'Female':'Male');\n", "  rrbSetProfileBaseline();\n")
 html = html.replace("  native().saveStudentProfile(JSON.stringify({profileAddress:$('rrbProfileAddress').value.trim(),preparationExam:$('rrbProfileExam').value,age:age,avatarGender:gender}));",
                     "  native().saveStudentProfile(JSON.stringify({profileAddress:$('rrbProfileAddress').value.trim(),preparationExam:$('rrbProfileExam').value,age:age,avatarGender:gender}));")
