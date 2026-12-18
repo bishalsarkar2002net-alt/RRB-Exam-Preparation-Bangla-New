@@ -6,6 +6,17 @@ if 'id="rrb-admin-theme-switch"' in h:
     raise SystemExit("Admin theme switch already exists")
 css=r"""
 <style id="rrb-admin-theme-switch-css">
+/* Admin mode responsive viewport and horizontal overflow containment */
+html,body{width:100%;max-width:100%;min-width:0;margin:0;overflow-x:hidden!important;overscroll-behavior-x:none;touch-action:pan-y pinch-zoom}
+html{overflow-x:clip!important}
+body{position:relative}
+*,*::before,*::after{box-sizing:border-box;max-width:100%}
+.app,#app,.screen,.page,.content,.top{min-width:0;max-width:100%}
+img,video,canvas,svg,iframe{max-width:100%;height:auto}
+input,select,textarea,button{max-width:100%;min-width:0}
+pre,code,.long-text,.question-text{overflow-wrap:anywhere;word-break:break-word}
+#rrbAdminThemeTransition{position:fixed!important;inset:0!important;width:100%!important;height:100%!important;max-width:100vw!important;overflow:hidden!important;contain:strict;clip-path:inset(0)}
+
 #rrbStudentGreeting{position:relative!important}
 #rrbAdminThemeSwitch{position:absolute;right:13px;top:50%;transform:translateY(calc(-50% + 8mm)) rotate(-7deg);width:48px;height:25px;padding:0;border:1px solid #ffffffc9;border-radius:44% 56% 42% 58% / 55% 40% 60% 45%;background:#0005;display:flex;align-items:center;justify-content:flex-start;cursor:pointer;z-index:20;box-shadow:0 2px 9px #0018;transition:background .35s,box-shadow .35s}
 #rrbAdminThemeSwitch .rrb-switch-knob{width:17px;height:17px;margin:2px;border-radius:48% 52% 50% 50%;background:#fff;box-shadow:0 1px 5px #0006;transition:transform .42s cubic-bezier(.2,.8,.2,1)}
@@ -110,6 +121,11 @@ hp.write_text(h,encoding="utf-8")
 
 mp=Path("app/src/main/java/com/rrbexam/bangla/MainActivity.java")
 j=mp.read_text(encoding="utf-8")
+# Prevent pinch/double-tap zoom and horizontal WebView panning on all devices.
+if "settings.setSupportZoom(false);" not in j:
+    j=j.replace("settings.setBuiltInZoomControls(false);", "settings.setSupportZoom(false);\\n        settings.setBuiltInZoomControls(false);\\n        settings.setDisplayZoomControls(false);\\n        settings.setUseWideViewPort(false);\\n        settings.setLoadWithOverviewMode(true);")
+if "webView.setHorizontalScrollBarEnabled(false);" not in j:
+    j=j.replace("webView.setWebViewClient(new WebViewClient());", "webView.setHorizontalScrollBarEnabled(false);\\n        webView.setVerticalScrollBarEnabled(false);\\n        webView.setOverScrollMode(android.view.View.OVER_SCROLL_NEVER);\\n        webView.setWebViewClient(new WebViewClient());")
 if "public void setAdminTheme(String theme)" not in j:
  marker="public void setTheme(String theme) {"
  if marker not in j: raise SystemExit("SystemBarsBridge.setTheme was not found")
