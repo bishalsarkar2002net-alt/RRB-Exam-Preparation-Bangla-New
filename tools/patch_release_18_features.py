@@ -441,6 +441,7 @@ js = r"""
  };
  const oldSelectChapter=window.selectChapter;
  window.selectChapter=function(chapter){
+  if(typeof window.requireStudentAccount==='function'&&!window.requireStudentAccount())return;
   if(oldSelectChapter)oldSelectChapter.apply(this,arguments);
   currentChapter=chapter;
   const pool=getPool();
