@@ -55,7 +55,7 @@ service cloud.firestore {
           ||
           (
             request.resource.data.diff(resource.data).affectedKeys().hasOnly([
-              'profileAddress', 'preparationExam', 'age', 'avatarGender', 'avatar', 'updatedAt'
+              'profileAddress', 'preparationExam', 'age', 'updatedAt'
             ])
             && request.resource.data.profileAddress is string
             && request.resource.data.profileAddress.size() <= 300
@@ -64,8 +64,6 @@ service cloud.firestore {
             && request.resource.data.age is int
             && request.resource.data.age >= 5
             && request.resource.data.age <= 100
-            && request.resource.data.avatarGender in ['Male', 'Female']
-            && request.resource.data.avatar == (request.resource.data.avatarGender == 'Male' ? 'male' : 'female')
             && request.resource.data.updatedAt == request.time
           )
         );
