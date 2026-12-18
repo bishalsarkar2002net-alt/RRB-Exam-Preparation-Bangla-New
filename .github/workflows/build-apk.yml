@@ -1,5 +1,5 @@
 name: Build RRB Exam Preparation APK # Include SHA-1 and SHA-256 signing report
-# Rebuild trigger: refresh indicator label alignment and pill sizing
+# Rebuild trigger: dedicated Main Admin page without Question Management navigation
 on:
   workflow_dispatch:
   push:
