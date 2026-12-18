@@ -30,8 +30,12 @@ if 'id="rrb-animated-avatar-css"' not in html:
 
 # Remove avatar chooser functions and state; retain profile identity and editable fields.
 # Keep the avatar chooser functions and their in-memory selection state.
-html = html.replace("  let savedAvatar='Male';try{savedAvatar=localStorage.getItem('rrb_profile_avatar')||'Male'}catch(e){}
-  window.rrbChooseAvatar(savedAvatar==='Female'?'Female':'Male');\n", "  rrbSetProfileBaseline();\n")
+html = html.replace(
+'''  window.rrbChooseAvatar(d.avatarGender==='Female'?'Female':'Male');''',
+'''  let savedAvatar='Male';try{savedAvatar=localStorage.getItem('rrb_profile_avatar')||'Male'}catch(e){}
+  window.rrbChooseAvatar(savedAvatar==='Female'?'Female':'Male');
+  rrbSetProfileBaseline();'''
+)
 html = html.replace("  native().saveStudentProfile(JSON.stringify({profileAddress:$('rrbProfileAddress').value.trim(),preparationExam:$('rrbProfileExam').value,age:age,avatarGender:gender}));",
                     "  native().saveStudentProfile(JSON.stringify({profileAddress:$('rrbProfileAddress').value.trim(),preparationExam:$('rrbProfileExam').value,age:age}));")
 html = html.replace(" window.onStudentProfileSaved=m=>{$('rrbProfileStatus').textContent=m||'Profile saved.';};",
