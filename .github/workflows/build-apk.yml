@@ -151,6 +151,7 @@ jobs:
           python3 tools/patch_no_otp_gmail_auth.py
           python3 tools/patch_student_profile_notifications.py
           python3 tools/patch_admin_folder_explorer.py
+          python3 tools/patch_contextual_admin.py
           python3 tools/validate_question_bank.py
           python3 tools/validate_html_javascript.py
           python3 tools/validate_app_configuration.py
