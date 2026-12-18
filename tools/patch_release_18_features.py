@@ -55,6 +55,7 @@ if "public void saveAdminNotification(" not in j:
                     data.put("id", id);
                     data.put("title", title);
                     data.put("body", title);
+                    data.put("visibility", "public");
                     data.put("durationMinutes", durationMinutes);
                     data.put("createdBy", adminEmail());
                     data.put("createdAt", FieldValue.serverTimestamp());
