@@ -199,10 +199,11 @@ js=r"""
  const oldProfile=window.showProfile;
  window.showProfile=function(){if(typeof requireStudentAccount==='function'&&!requireStudentAccount())return;if(oldProfile)oldProfile.apply(this,arguments);try{if(native())native().getStudentProfile()}catch(e){}};
  const oldNotices=window.showNotifications;
- if(oldNotices)window.showNotifications=function(){oldNotices.apply(this,arguments);window.renderNotifications();};
+ if(oldNotices)window.showNotifications=function(){try{if(native())native().loadQuestionBank();}catch(e){}oldNotices.apply(this,arguments);window.renderNotifications();};
  function init(){try{if(native()&&native().getCurrentUserInfo){let u=JSON.parse(native().getCurrentUserInfo()||'{}');if(u.email){native().getStudentProfile();native().loadQuestionBank()}}}catch(e){}window.renderNotifications();}
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();
- setInterval(()=>{try{if(native()&&native().getCurrentUserInfo){let u=JSON.parse(native().getCurrentUserInfo()||'{}');if(u.email)native().loadQuestionBank()}}catch(e){}window.renderNotifications()},60000);
+ // Student question data is fetched at login and when Notifications is opened;
+ // do not repeatedly download the entire question bank in the background.
 })();
 </script>
 """
