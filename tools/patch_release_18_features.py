@@ -97,6 +97,30 @@ if "public void saveAdminNotification(" not in j:
         }
 
         @JavascriptInterface
+        public void editAdminNotification(String id, String title) {
+            runOnUiThread(() -> withQuestionAdmin(() -> {
+                String cleanId = id == null ? "" : id.trim();
+                String cleanTitle = title == null ? "" : title.trim();
+                if (cleanId.isEmpty() || cleanTitle.isEmpty() || cleanTitle.length() > 500) {
+                    callJs("window.onAdminNotificationError('Notification text must be 1–500 characters.');");
+                    return;
+                }
+                long expiry = System.currentTimeMillis() + 30L * 60L * 1000L;
+                Map<String,Object> update = new HashMap<>();
+                update.put("title", cleanTitle);
+                update.put("body", cleanTitle);
+                update.put("expiresAt", new Timestamp(new java.util.Date(expiry)));
+                update.put("expiresAtMs", expiry);
+                firestore.collection("adminNotifications").document(cleanId).update(update)
+                    .addOnSuccessListener(v -> {
+                        callJs("window.onAdminNotificationSaved('Notification updated. Its 30-minute period restarted.');");
+                        loadAdminNotifications();
+                    })
+                    .addOnFailureListener(e -> callJs("window.onAdminNotificationError(" + JSONObject.quote(e.getLocalizedMessage() == null ? "Could not update notification." : e.getLocalizedMessage()) + ");"));
+            }));
+        }
+
+        @JavascriptInterface
         public void deleteAdminNotification(String id) {
             runOnUiThread(() -> withQuestionAdmin(() -> {
                 String clean = id == null ? "" : id.trim();
@@ -181,6 +205,18 @@ html[data-rrb-theme="dark"] #singleQuestionFeedback{color:#e5e7eb!important}
 </style>
 """
 h = h.replace("</head>", css + "\n</head>", 1)
+
+# Admin question editor supports configurable negative marking.
+field = '<label class="adm-label">Explanation</label><textarea class="adm-field" id="admExplanation" rows="2"></textarea>'
+if 'id="admNegativeMarking"' not in h:
+    if field not in h: raise SystemExit("Could not locate Admin Explanation field for negative marking")
+    h = h.replace(field, field + '<label class="adm-label">Negative Marking (per wrong answer)</label><input class="adm-field" id="admNegativeMarking" type="number" min="0" max="5" step="0.01" value="0.33">', 1)
+h = h.replace("explanation:$('admExplanation').value.trim(),exam:", "explanation:$('admExplanation').value.trim(),negativeMarking:Number($('admNegativeMarking').value),exam:")
+h = h.replace("$('admAnswer').value='';$('admEditorStatus').textContent='';", "$('admAnswer').value='';if($('admNegativeMarking'))$('admNegativeMarking').value='0.33';$('admEditorStatus').textContent='';")
+h = h.replace("$('admExplanation').value=q.explanation||'';$('admExamTag')", "$('admExplanation').value=q.explanation||'';$('admNegativeMarking').value=q.negativeMarking===undefined?'0.33':String(q.negativeMarking);$('admExamTag')")
+
+# Apply each question's configured negative marking; older questions retain 1/3.
+h = h.replace("let negative=wrong/3,score=correct-negative,total=testQuestions.length,accuracy=", "let negative=testQuestions.reduce((sum,q)=>sum+((answers[q.id]&&answers[q.id]!==q.answer)?(q.negativeMarking===undefined?1/3:Number(q.negativeMarking)||0):0),0),score=correct-negative,total=testQuestions.length,accuracy=")
 
 ui = r"""
 <div id="rrbAdminPostModal">
@@ -284,12 +320,13 @@ js = r"""
   live.forEach(q=>{if(!liveIds.has(String(q.id)))questions.push(q);});
   const activeNotices=adminNotices.slice().reverse();
   const cards=[];
-  activeNotices.forEach(n=>cards.push('<div class="notice rrb-admin-notice"><div class="row"><b>'+esc(n.title||'Admin Notification')+'</b><span class="chip">Admin</span></div><p>'+esc(n.body||n.title||'')+'</p><small>৩০ মিনিটের অস্থায়ী নোটিফিকেশন</small>'+(isAdmin()?'<button class="adm-btn adm-danger" type="button" onclick="rrbDeleteAdminNotice('+JSON.stringify(String(n.id))+')">Delete</button>':'')+'</div>'));
+  activeNotices.forEach(n=>cards.push('<div class="notice rrb-admin-notice"><div class="row"><b>'+esc(n.title||'Admin Notification')+'</b><span class="chip">Admin</span></div><p>'+esc(n.body||n.title||'')+'</p><small>৩০ মিনিটের অস্থায়ী নোটিফিকেশন</small>'+(isAdmin()?'<button class="adm-btn" type="button" onclick="rrbEditAdminNotice('+JSON.stringify(String(n.id))+')">Edit</button><button class="adm-btn adm-danger" type="button" onclick="rrbDeleteAdminNotice('+JSON.stringify(String(n.id))+')">Delete</button>':'')+'</div>'));
   questions.slice().reverse().forEach(q=>cards.push('<button type="button" class="notice" style="width:100%;text-align:left" onclick="openSingleQuestion('+JSON.stringify(String(q.id))+')"><div class="row"><b>💥🔥 NEW QUESTION ADDED!</b><span class="chip">Permanent</span></div><p>'+esc(q.exam||q.subject||'Exam Question')+' • '+esc(q.subject||'')+' • '+esc(q.chapter||'')+'</p><small>Single Question খুলতে চাপ দিন →</small></button>'));
   if(count)count.textContent=String(cards.length);
   list.innerHTML=cards.join('')||'<div class="notice">এখনো কোনো নতুন নোটিফিকেশন নেই।</div>';
   ensurePostButton();
  };
+ window.rrbEditAdminNotice=function(id){if(!isAdmin()||!native())return;const item=adminNotices.find(n=>String(n.id)===String(id));const next=prompt('Edit notification text:',item?item.title:'');if(next&&next.trim())native().editAdminNotification(id,next.trim());};
  window.rrbDeleteAdminNotice=function(id){if(!isAdmin()||!native())return;if(confirm('এই Admin Notification মুছে ফেলবেন?'))native().deleteAdminNotification(id);};
 
  // Question notifications open the actual Firestore question, with a Back
@@ -329,7 +366,7 @@ js = r"""
   if(action.toLowerCase()==='e'){window.rrbOpenContextQuestion(currentExam,currentSubject,currentChapter,id);}
   else if(action.toLowerCase()==='d'){window.adminDeleteQuestion(id);}
   else if(action.toLowerCase()==='p'){
-   const data={id:q.id,question:q.question,options:q.options,answer:q.answer,explanation:q.explanation||'',exam:q.exam||'',stage:q.stage||'',subject:q.subject||'',chapter:q.chapter||'',placements:q.placements||[],folders:q.folders||[],published:q.published===false};
+   const data={id:q.id,question:q.question,options:q.options,answer:q.answer,explanation:q.explanation||'',negativeMarking:q.negativeMarking===undefined?0.33:q.negativeMarking,exam:q.exam||'',stage:q.stage||'',subject:q.subject||'',chapter:q.chapter||'',placements:q.placements||[],folders:q.folders||[],published:q.published===false};
    if(native())native().saveQuestionRecord(JSON.stringify(data));
   }else if(action.toLowerCase()==='c'){
    window.rrbOpenContextQuestion(currentExam,currentSubject,currentChapter,id);
