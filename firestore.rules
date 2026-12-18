@@ -13,13 +13,10 @@ service cloud.firestore {
       return verifiedEmail()
         && request.auth.token.email == 'bishalsarkar2002.net@gmail.com';
     }
-    function isSubAdmin() {
-      return verifiedEmail()
-        && exists(/databases/$(database)/documents/admins/$(request.auth.token.email))
-        && get(/databases/$(database)/documents/admins/$(request.auth.token.email)).data.role == 'question_admin';
-    }
     function isQuestionAdmin() {
-      return isOwner() || isSubAdmin();
+      return isOwner()
+        || (verifiedEmail()
+          && exists(/databases/$(database)/documents/admins/$(request.auth.token.email)));
     }
     function validQuestion() {
       return request.resource.data.id is string
@@ -58,8 +55,9 @@ service cloud.firestore {
           ||
           (
             request.resource.data.diff(resource.data).affectedKeys().hasOnly([
-              'profileAddress', 'preparationExam', 'age', 'updatedAt'
+              'profileAddress', 'preparationExam', 'age', 'avatarGender', 'avatar', 'updatedAt'
             ])
+            && request.resource.data.diff(resource.data).affectedKeys().hasAny(['profileAddress', 'preparationExam', 'age'])
             && request.resource.data.profileAddress is string
             && request.resource.data.profileAddress.size() <= 300
             && request.resource.data.preparationExam is string
@@ -67,6 +65,8 @@ service cloud.firestore {
             && request.resource.data.age is int
             && request.resource.data.age >= 5
             && request.resource.data.age <= 100
+            && request.resource.data.avatarGender in ['Male', 'Female']
+            && request.resource.data.avatar in ['male', 'female']
             && request.resource.data.updatedAt == request.time
           )
         );
@@ -77,75 +77,13 @@ service cloud.firestore {
     match /admins/{email} {
       allow get: if isOwner()
         || (signedIn() && request.auth.token.email == email);
+
       allow list: if isOwner();
       allow create, update: if isOwner()
-        && email.matches('^[a-z0-9._%+-]+@gmail\\.com
-      allow delete: if isOwner();
-    }
-
-    // Students can read only published questions. Verified admins can manage
-    // the shared question bank; Firestore rules prevent client-side role escalation.
-    match /questionBank/{questionId} {
-      allow read: if signedIn() && (resource.data.published == true || isQuestionAdmin());
-      allow create: if isQuestionAdmin()
-        && request.resource.data.id == questionId
-        && validQuestion();
-      allow update: if isQuestionAdmin()
-        && request.resource.data.id == questionId
-        && validQuestion();
-      allow delete: if isQuestionAdmin();
-    }
-
-    // Folder metadata is shared across exams, subjects and chapters.
-    match /questionFolders/{folderId} {
-      allow read: if signedIn();
-      allow create, update: if isQuestionAdmin()
-        && request.resource.data.id == folderId
-        && request.resource.data.exam is string
-        && request.resource.data.subject is string;
-      allow delete: if isQuestionAdmin();
-    }
-
-    // Admin announcements expire after 30 minutes. Students may read the
-    // collection so active posts can be delivered and expired posts cleaned up.
-    match /adminNotifications/{notificationId} {
-      allow read: if signedIn();
-      allow create: if isQuestionAdmin()
-        && request.resource.data.id == notificationId
-        && request.resource.data.title is string
-        && request.resource.data.title.size() > 0
-        && request.resource.data.title.size() <= 500
-        && request.resource.data.body is string
-        && request.resource.data.createdBy == request.auth.token.email
-        && request.resource.data.createdAt == request.time
-        && request.resource.data.createdAtMs is int
-        && request.resource.data.expiresAt is timestamp
-        && request.resource.data.expiresAt > request.time
-        && request.resource.data.expiresAt <= request.time + duration.value(31, 'm')
-        && request.resource.data.expiresAtMs is int;
-      allow update: if isQuestionAdmin()
-        && request.resource.data.id == notificationId
-        && request.resource.data.title is string
-        && request.resource.data.title.size() > 0
-        && request.resource.data.title.size() <= 500
-        && request.resource.data.expiresAt is timestamp
-        && request.resource.data.expiresAt > request.time
-        && request.resource.data.expiresAt <= request.time + duration.value(31, 'm');
-      allow delete: if isQuestionAdmin()
-        || (signedIn() && resource.data.expiresAt is timestamp && resource.data.expiresAt <= request.time);
-    }
-
-    // Default deny for every collection not explicitly listed above.
-    match /{document=**} {
-      allow read, write: if false;
-    }
-  }
-})
-        && request.resource.data.keys().hasOnly(['email', 'role', 'createdBy', 'createdAt'])
+        && email.matches('^[a-z0-9._%+-]+@gmail\\.com$')
         && request.resource.data.email == email
         && request.resource.data.role == 'question_admin'
-        && request.resource.data.createdBy == 'bishalsarkar2002.net@gmail.com'
-        && request.resource.data.createdAt == request.time;
+        && request.resource.data.createdBy == 'bishalsarkar2002.net@gmail.com';
       allow delete: if isOwner();
     }
 
@@ -162,6 +100,40 @@ service cloud.firestore {
       allow delete: if isQuestionAdmin();
     }
 
+    // Short-lived announcements are readable by signed-in students.
+    // Only verified Main/Sub Admins may create, edit, or remove announcements.
+    match /adminNotifications/{notificationId} {
+      allow read: if signedIn();
+      allow create: if isQuestionAdmin()
+        && request.resource.data.keys().hasOnly(['id', 'title', 'body', 'createdBy', 'createdAt', 'createdAtMs', 'expiresAt', 'expiresAtMs'])
+        && request.resource.data.id == notificationId
+        && request.resource.data.title is string
+        && request.resource.data.title.size() > 0
+        && request.resource.data.title.size() <= 500
+        && request.resource.data.body == request.resource.data.title
+        && request.resource.data.createdBy == request.auth.token.email
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.createdAtMs is int
+        && request.resource.data.expiresAt is timestamp
+        && request.resource.data.expiresAt > request.time
+        && request.resource.data.expiresAt <= request.time + duration.value(30, 'm')
+        && request.resource.data.expiresAtMs is int;
+      allow update: if isQuestionAdmin()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['title', 'body', 'expiresAt', 'expiresAtMs'])
+        && request.resource.data.title is string
+        && request.resource.data.title.size() > 0
+        && request.resource.data.title.size() <= 500
+        && request.resource.data.body == request.resource.data.title
+        && request.resource.data.expiresAt is timestamp
+        && request.resource.data.expiresAt > request.time
+        && request.resource.data.expiresAt <= request.time + duration.value(30, 'm')
+        && request.resource.data.expiresAtMs is int;
+      allow delete: if isQuestionAdmin()
+        || (signedIn()
+          && resource.data.expiresAt is timestamp
+          && resource.data.expiresAt <= request.time);
+    }
+
     // Folder metadata is shared across exams, subjects and chapters.
     match /questionFolders/{folderId} {
       allow read: if signedIn();
@@ -170,35 +142,6 @@ service cloud.firestore {
         && request.resource.data.exam is string
         && request.resource.data.subject is string;
       allow delete: if isQuestionAdmin();
-    }
-
-    // Admin announcements expire after 30 minutes. Students may read the
-    // collection so active posts can be delivered and expired posts cleaned up.
-    match /adminNotifications/{notificationId} {
-      allow read: if signedIn();
-      allow create: if isQuestionAdmin()
-        && request.resource.data.id == notificationId
-        && request.resource.data.title is string
-        && request.resource.data.title.size() > 0
-        && request.resource.data.title.size() <= 500
-        && request.resource.data.body is string
-        && request.resource.data.createdBy == request.auth.token.email
-        && request.resource.data.createdAt == request.time
-        && request.resource.data.createdAtMs is int
-        && request.resource.data.expiresAt is timestamp
-        && request.resource.data.expiresAt > request.time
-        && request.resource.data.expiresAt <= request.time + duration.value(31, 'm')
-        && request.resource.data.expiresAtMs is int;
-      allow update: if isQuestionAdmin()
-        && request.resource.data.id == notificationId
-        && request.resource.data.title is string
-        && request.resource.data.title.size() > 0
-        && request.resource.data.title.size() <= 500
-        && request.resource.data.expiresAt is timestamp
-        && request.resource.data.expiresAt > request.time
-        && request.resource.data.expiresAt <= request.time + duration.value(31, 'm');
-      allow delete: if isQuestionAdmin()
-        || (signedIn() && resource.data.expiresAt is timestamp && resource.data.expiresAt <= request.time);
     }
 
     // Default deny for every collection not explicitly listed above.
