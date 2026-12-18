@@ -94,11 +94,8 @@ if "public void beginGoogleSignIn()" not in java:
         raise SystemExit("FirebaseBridge closing brace not found.")
     java = java[:close] + bridge_method + java[close:]
 
-activity_methods = r'''
-    @Override
-    protected void onActivityResult(int requestCode, int resultCode, Intent data) {
-        super.onActivityResult(requestCode, resultCode, data);
-        if (requestCode != GOOGLE_SIGN_IN_REQUEST_CODE) return;
+activity_helper = r'''
+    private void handleGoogleSignInResult(Intent data) {
         try {
             GoogleSignInAccount account = GoogleSignIn.getSignedInAccountFromIntent(data).getResult(ApiException.class);
             if (account == null || account.getIdToken() == null || account.getIdToken().isEmpty()) {
@@ -160,11 +157,24 @@ activity_methods = r'''
         }
     }
 '''
-if "protected void onActivityResult(int requestCode, int resultCode, Intent data)" not in java:
+if "private void handleGoogleSignInResult(Intent data)" not in java:
     anchor = "    @Override\n    @SuppressWarnings(\"deprecation\")\n    public void onBackPressed()"
     if anchor not in java:
         raise SystemExit("onBackPressed insertion anchor not found.")
-    java = java.replace(anchor, activity_methods + "\n" + anchor, 1)
+    java = java.replace(anchor, activity_helper + "\n" + anchor, 1)
+
+# Reuse the existing onActivityResult method installed by the admin PDF picker.
+if not re.search(r'protected void onActivityResult\(int requestCode,\s*int resultCode,\s*(?:android\.content\.)?Intent data\)', java):
+    raise SystemExit("Existing onActivityResult method not found; refusing to add a duplicate.")
+if "handleGoogleSignInResult(data)" not in java:
+    super_call = "super.onActivityResult(requestCode, resultCode, data);"
+    if super_call not in java:
+        raise SystemExit("Existing onActivityResult super call not found.")
+    java = java.replace(
+        super_call,
+        super_call + "\n        if (requestCode == GOOGLE_SIGN_IN_REQUEST_CODE) { handleGoogleSignInResult(data); return; }",
+        1
+    )
 
 if "private FirebaseFirestore firestore;" not in java:
     raise SystemExit("Firestore field missing after existing account-flow patch.")
