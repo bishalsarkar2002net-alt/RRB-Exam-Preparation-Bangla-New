@@ -13,7 +13,7 @@ jp.write_text(j,encoding="utf-8")
 
 # Admin multi-select: choose any subset of destination exams for the same question.
 # Keep the Admin Panel selector and destination checkboxes synchronized with custom exams.
-registration = """window.rrbRegisterExam=function(n){if(n&&!EXAMS.includes(n))EXAMS.push(n);const sel=$('admExam');if(sel&&!Array.from(sel.options).some(o=>o.value===n)){const o=document.createElement('option');o.textContent=n;sel.appendChild(o);}renderTargetExamChecks();};window.rrbUnregisterExam=function(n){const i=EXAMS.indexOf(n);if(i>=0)EXAMS.splice(i,1);const sel=$('admExam');if(sel)Array.from(sel.options).forEach(o=>{if(o.value===n)o.remove();});renderTargetExamChecks();};function renderTargetExamChecks(){"""
+registration = """window.rrbRegisterExam=function(n){if(n&&!EXAMS.includes(n))EXAMS.push(n);const sel=$('admExam');if(sel&&!Array.from(sel.options).some(o=>o.value===n)){const o=document.createElement('option');o.textContent=n;sel.appendChild(o);}renderTargetExamChecks();};window.rrbUnregisterExam=function(n){const i=EXAMS.indexOf(n);if(i>=0)EXAMS.splice(i,1);if(typeof exams!=='undefined')for(let k=exams.length-1;k>=0;k--)if(exams[k][0]===n)exams.splice(k,1);if(typeof rrbSubjectMap!=='undefined')delete rrbSubjectMap[n];const sel=$('admExam');if(sel)Array.from(sel.options).forEach(o=>{if(o.value===n)o.remove();});renderTargetExamChecks();};function renderTargetExamChecks(){"""
 h=h.replace("function renderTargetExamChecks(){",registration,1)
 h=h.replace('<label class="adm-label"><input type="checkbox" id="admAllExams"> Apply this folder path to all Exams</label>',
             '<div class="adm-label">Apply this question to selected Exams</div><div id="admTargetExams" class="adm-target-exams"></div>')
