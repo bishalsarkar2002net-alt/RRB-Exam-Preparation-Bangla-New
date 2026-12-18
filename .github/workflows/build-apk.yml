@@ -6,6 +6,7 @@ on:
       - 'RRB_Exam_Preparation_Bangla_FRESH_GITHUB_PROJECT.zip'
       - 'tools/**'
       - 'data/live_content.json'
+      - 'firebase/google-services.json'
       - '.github/workflows/build-apk.yml'
 jobs:
   build:
