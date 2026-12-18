@@ -13,9 +13,10 @@ if 'id="rrb-notification-three-dot-menu"' in html:
 # Notification cards: remove inline Edit/Delete buttons and use one top-right menu.
 old_card = """   activeNotices.forEach(n=>cards.push('<div class="notice rrb-admin-notice"><div class="row"><b>'+esc(n.title||'Admin Notification')+'</b><span class="chip">Admin</span></div><p>'+esc(n.body||n.title||'')+'</p><small>৩০ মিনিটের অস্থায়ী নোটিফিকেশন</small>'+(isAdmin()?'<button class="adm-btn" type="button" onclick="rrbEditAdminNotice('+JSON.stringify(String(n.id))+')">Edit</button><button class="adm-btn adm-danger" type="button" onclick="rrbDeleteAdminNotice('+JSON.stringify(String(n.id))+')">Delete</button>':'')+'</div>'));"""
 new_card = """   activeNotices.forEach(n=>cards.push('<div class="notice rrb-admin-notice" data-notification-id="'+esc(n.id)+'" data-visibility="'+esc(n.visibility||'public')+'"><div class="row" style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px"><div style="min-width:0"><b>'+esc(n.title||'Admin Notification')+'</b><div style="display:flex;gap:5px;flex-wrap:wrap;margin-top:5px"><span class="chip">Admin</span><span class="chip">'+((n.visibility||'public')==='private'?'Private':'Public')+'</span></div></div>'+(isAdmin()?'<button class="rrb-admin-dot rrb-notice-menu-trigger" type="button" aria-label="Notification options" title="Options" onclick="rrbOpenAdminNoticeMenu('+JSON.stringify(String(n.id))+',this)" style="min-width:32px;min-height:32px;width:32px;height:32px;padding:0;font-size:20px;line-height:1">⋮</button>':'')+'</div><p>'+esc(n.body||n.title||'')+'</p><small>৩০ মিনিটের অস্থায়ী নোটিফিকেশন</small></div>'));"""
-if old_card not in html:
-    raise SystemExit("Could not find the original Admin notification card renderer")
-html = html.replace(old_card, new_card, 1)
+if old_card in html:
+    html = html.replace(old_card, new_card, 1)
+elif 'class="rrb-notice-menu-trigger"' not in html:
+    raise SystemExit("Three-dot Admin notification card renderer is missing")
 
 # New posts are Public unless the admin changes visibility later.
 needle = 'data.put("body", title);'
