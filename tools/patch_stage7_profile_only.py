@@ -21,7 +21,7 @@ avatar_start = html.find('<div id="rrbAvatarModal"')
 if avatar_start >= 0:
     depth = 0
     avatar_end = None
-    for token in re.finditer(r'</?div\\b[^>]*>', html[avatar_start:]):
+    for token in re.finditer(r'</?div\b[^>]*>', html[avatar_start:]):
         if token.group(0).startswith('</div'):
             depth -= 1
         else:
