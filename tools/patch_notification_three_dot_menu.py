@@ -276,6 +276,15 @@ menu_script = r"""
     window.__rrbAdminNotices=Array.isArray(items)?items:[];
     setTimeout(function(){if(typeof window.renderNotifications==='function')window.renderNotifications();},0);
   };
+  function updateNoticeCountdown(node){
+    const expiry=Number(node&&node.getAttribute('data-expires-at')||0);
+    const remaining=Math.max(0,expiry-Date.now());
+    const total=Math.floor(remaining/1000);
+    const hours=Math.floor(total/3600),minutes=Math.floor((total%3600)/60),seconds=total%60;
+    const pad=n=>String(n).padStart(2,'0');
+    node.textContent='⏳ '+(hours>0?hours+':'+pad(minutes)+':'+pad(seconds):pad(minutes)+':'+pad(seconds));
+    node.style.display=remaining>0?'block':'none';
+  }
   function decorateCards(){
     const items=(Array.isArray(window.__rrbAdminNotices)?window.__rrbAdminNotices:[])
       .filter(x=>Number(x.expiresAtMs||0)>Date.now()).slice().reverse();
@@ -292,25 +301,34 @@ menu_script = r"""
       let row=card.querySelector('.row');
       if(!row){row=document.createElement('div');row.className='row';card.insertBefore(row,card.firstChild);}
       row.style.display='flex';row.style.justifyContent='space-between';row.style.alignItems='flex-start';row.style.gap='8px';
-      const chips=Array.from(row.querySelectorAll('.chip'));
-      chips.slice(1).forEach(chip=>chip.remove());
+      row.querySelectorAll('.chip').forEach(chip=>chip.remove());
+      const titleBox=row.querySelector('div')||row;
       if(role().admin===true){
-        let vis=row.querySelector('[data-rrb-visibility]');
-        if(!vis){vis=document.createElement('span');vis.className='chip';vis.setAttribute('data-rrb-visibility','1');row.appendChild(vis);}
-        vis.textContent=visibility==='private'?'Private':'Public';
-      }else{
-        row.querySelectorAll('.chip').forEach(chip=>chip.remove());
-      }
-      if(role().admin===true){
+        let timer=titleBox.querySelector('[data-rrb-notice-countdown]');
+        if(!timer){timer=document.createElement('span');timer.setAttribute('data-rrb-notice-countdown','1');timer.style.cssText='display:block;margin-top:4px;font-size:0.78em;line-height:1.25;font-weight:500;opacity:.78;font-variant-numeric:tabular-nums';titleBox.appendChild(timer);}
+        timer.setAttribute('data-expires-at',String(Number(item.expiresAtMs||0)));
+        updateNoticeCountdown(timer);
+        const tools=document.createElement('div');
+        tools.style.cssText='display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:3px;flex:0 0 auto;min-width:46px';
         const button=document.createElement('button');
         button.type='button';button.className='rrb-admin-dot rrb-notice-menu-trigger';
         button.setAttribute('aria-label','Notification options');button.title='Options';button.textContent='⋮';
-        button.style.cssText='min-width:32px;min-height:32px;width:32px;height:32px;padding:0;font-size:20px;line-height:1;display:'+(adminModeOn()?'inline-flex':'none');
+        button.style.cssText='min-width:26px;min-height:26px;width:26px;height:26px;padding:0;font-size:17px;line-height:1;display:'+(adminModeOn()?'inline-flex':'none');
         button.addEventListener('click',function(){window.rrbOpenAdminNoticeMenu(id,button);});
-        row.appendChild(button);
+        const badges=document.createElement('div');
+        badges.style.cssText='display:flex;align-items:center;justify-content:center;gap:3px;white-space:nowrap';
+        [['Admin','admin'],[visibility==='private'?'Private':'Public','visibility']].forEach(([label,type])=>{
+          const badge=document.createElement('span');badge.textContent=label;badge.setAttribute('data-rrb-'+type,'1');
+          badge.style.cssText='font-size:9px;line-height:1.2;padding:2px 4px;border-radius:5px;background:var(--chip-bg,var(--line,#e2e8f0));color:var(--text,#334155);font-weight:600';
+          badges.appendChild(badge);
+        });
+        tools.append(button,badges);row.appendChild(tools);
+      }else{
+        row.querySelectorAll('[data-rrb-notice-countdown]').forEach(node=>node.remove());
       }
     });
   }
+  setInterval(function(){document.querySelectorAll('[data-rrb-notice-countdown]').forEach(updateNoticeCountdown);},1000);
   const oldRender=window.renderNotifications;
   window.renderNotifications=function(){
     if(oldRender)oldRender.apply(this,arguments);
