@@ -216,7 +216,7 @@ menu_script = r"""
     const visibility=(card&&card.getAttribute('data-visibility')||'public').toLowerCase();
     const rect=trigger?trigger.getBoundingClientRect():{bottom:70,right:window.innerWidth-16};
     const menu=document.createElement('div');activeMenu=menu;
-    menu.style.cssText='position:fixed;z-index:2147483644;top:'+Math.min(rect.bottom+4,window.innerHeight-190)+'px;right:'+Math.max(8,window.innerWidth-rect.right)+'px;min-width:168px;padding:6px;background:var(--card,#fff);color:var(--text,#172033);border:1px solid var(--line,#cbd5e1);border-radius:12px;box-shadow:0 8px 28px #0003';
+    menu.style.cssText='position:fixed;z-index:2147483644;top:'+Math.max(8,Math.min(rect.bottom+4,window.innerHeight-330))+'px;right:'+Math.max(8,window.innerWidth-rect.right)+'px;min-width:168px;padding:6px;background:var(--card,#fff);color:var(--text,#172033);border:1px solid var(--line,#cbd5e1);border-radius:12px;box-shadow:0 8px 28px #0003;max-height:calc(100vh - 16px);overflow-y:auto';
     const options=[['edit','✏️  Edit'],['delete','🗑  Delete'],['private','🔒  Private'],['public','🌐  Public'],['duration','⏱  Duration']];
     menu.innerHTML=options.map(([v,label])=>'<button type="button" data-action="'+v+'" style="display:block;width:100%;text-align:left;padding:10px 12px;margin:2px 0;border:0;border-radius:8px;background:'+(v===visibility?'var(--line,#e2e8f0)':'transparent')+';color:var(--text,#172033);font:inherit;font-weight:'+(v===visibility?'800':'600')+'">'+label+(v===visibility?' ✓':'')+'</button>').join('');
     menu.addEventListener('click',function(e){
