@@ -57,7 +57,7 @@ service cloud.firestore {
             request.resource.data.diff(resource.data).affectedKeys().hasOnly([
               'profileAddress', 'preparationExam', 'age', 'avatarGender', 'avatar', 'updatedAt'
             ])
-            && request.resource.data.diff(resource.data).affectedKeys().hasAny(['profileAddress', 'preparationExam', 'age'])
+            && request.resource.data.diff(resource.data).affectedKeys().hasAny(['profileAddress', 'preparationExam', 'age', 'avatarGender', 'avatar'])
             && request.resource.data.profileAddress is string
             && request.resource.data.profileAddress.size() <= 300
             && request.resource.data.preparationExam is string
