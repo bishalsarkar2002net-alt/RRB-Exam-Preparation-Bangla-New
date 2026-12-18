@@ -111,7 +111,7 @@ js = r"""
     for(var c=0;c<source.length;c++){
       var span=document.createElement('span');
       span.className='rrb-greeting-char'+(c===bang?' rrb-greeting-bang':'');
-      span.style.setProperty('--rrb-char-order',String(bang>=0?Math.max(0,c-bang):c));
+      span.style.setProperty('--rrb-char-order',String(bang>=0?Math.abs(c-bang):c));
       span.textContent=source.charAt(c);
       wrapper.appendChild(span);
     }
