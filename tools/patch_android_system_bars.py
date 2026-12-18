@@ -83,7 +83,7 @@ css = r"""
   box-shadow: none !important;
   outline: 0 !important;
   /* Keep greeting below the Android status icons and above the app title. */
-  padding: 12px 0 14px !important;
+  padding: calc(12px + 10mm) 0 14px !important;
   min-height: 0 !important;
   height: auto !important;
 }
