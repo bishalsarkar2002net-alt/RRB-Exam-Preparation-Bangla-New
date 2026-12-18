@@ -100,7 +100,7 @@ js = r"""
   var g=document.getElementById(greetingId),wrap=g&&g.querySelector('.rrb-greeting-animation-text'),bang=wrap&&wrap.querySelector('.rrb-greeting-bang');
   if(!wrap||!bang)return;
   var w=wrap.offsetWidth,h=wrap.offsetHeight,x=bang.offsetLeft+bang.offsetWidth/2,y=bang.offsetTop+bang.offsetHeight/2;
-  var left=Math.max(0,8-x),right=Math.max(0,w+8-x),down=Math.max(8,h+8-y);
+  var left=8-x,right=w+8-x,down=Math.max(8,h+8-y);
   wrap.style.setProperty('--rrb-orbit-left',left+'px');
   wrap.style.setProperty('--rrb-orbit-right',right+'px');
   wrap.style.setProperty('--rrb-orbit-down',down+'px');
