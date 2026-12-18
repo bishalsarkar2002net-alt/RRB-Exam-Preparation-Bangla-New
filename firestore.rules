@@ -43,11 +43,31 @@ service cloud.firestore {
         && request.resource.data.createdAt == request.time;
       allow update: if signedIn()
         && request.auth.uid == uid
-        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['lastPasswordResetAt'])
-        && request.resource.data.lastPasswordResetAt == request.time
         && (
-          !('lastPasswordResetAt' in resource.data)
-          || resource.data.lastPasswordResetAt <= request.time - duration.value(30, 'd')
+          (
+            request.resource.data.diff(resource.data).affectedKeys().hasOnly(['lastPasswordResetAt'])
+            && request.resource.data.lastPasswordResetAt == request.time
+            && (
+              !('lastPasswordResetAt' in resource.data)
+              || resource.data.lastPasswordResetAt <= request.time - duration.value(30, 'd')
+            )
+          )
+          ||
+          (
+            request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+              'profileAddress', 'preparationExam', 'age', 'avatarGender', 'avatar', 'updatedAt'
+            ])
+            && request.resource.data.profileAddress is string
+            && request.resource.data.profileAddress.size() <= 300
+            && request.resource.data.preparationExam is string
+            && request.resource.data.preparationExam.size() <= 100
+            && request.resource.data.age is int
+            && request.resource.data.age >= 5
+            && request.resource.data.age <= 100
+            && request.resource.data.avatarGender in ['Male', 'Female']
+            && request.resource.data.avatar == (request.resource.data.avatarGender == 'Male' ? 'male' : 'female')
+            && request.resource.data.updatedAt == request.time
+          )
         );
       allow delete: if false;
     }
