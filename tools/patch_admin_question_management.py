@@ -97,7 +97,7 @@ native_methods = r"""
                         callJs("window.onQuestionAdminState({owner:false,admin:false,invited:false,verified:false,email:" + JSONObject.quote(email) + "});");
                     } else {
                         firestore.collection("admins").document(email).get()
-                            .addOnSuccessListener(doc -> callJs("window.onQuestionAdminState({owner:false,admin:false,invited:" + doc.exists() + ",verified:false,email:" + JSONObject.quote(email) + "});"))
+                            .addOnSuccessListener(doc -> callJs("window.onQuestionAdminState({owner:false,admin:false,invited:" + "question_admin".equals(doc.getString("role")) + ",verified:false,email:" + JSONObject.quote(email) + "});"))
                             .addOnFailureListener(e -> callJs("window.onQuestionAdminState({owner:false,admin:false,invited:false,verified:false,email:" + JSONObject.quote(email) + "});"));
                     }
                     return;
@@ -107,7 +107,7 @@ native_methods = r"""
                     return;
                 }
                 firestore.collection("admins").document(email).get()
-                    .addOnSuccessListener(doc -> callJs("window.onQuestionAdminState({owner:false,admin:" + doc.exists() + ",verified:true,email:" + JSONObject.quote(email) + "});"))
+                    .addOnSuccessListener(doc -> callJs("window.onQuestionAdminState({owner:false,admin:" + "question_admin".equals(doc.getString("role")) + ",verified:true,email:" + JSONObject.quote(email) + "});"))
                     .addOnFailureListener(e -> callJs("window.onQuestionAdminState({owner:false,admin:false,email:" + JSONObject.quote(email) + "});"));
             });
         }
