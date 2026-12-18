@@ -10,15 +10,7 @@ java = java_path.read_text(encoding="utf-8")
 if 'id="rrb-notification-three-dot-menu"' in html:
     raise SystemExit("Three-dot notification menu patch already applied")
 
-# Notification cards: remove inline Edit/Delete buttons and use one top-right menu.
-old_card = """   activeNotices.forEach(n=>cards.push('<div class="notice rrb-admin-notice"><div class="row"><b>'+esc(n.title||'Admin Notification')+'</b><span class="chip">Admin</span></div><p>'+esc(n.body||n.title||'')+'</p><small>৩০ মিনিটের অস্থায়ী নোটিফিকেশন</small>'+(isAdmin()?'<button class="adm-btn" type="button" onclick="rrbEditAdminNotice('+JSON.stringify(String(n.id))+')">Edit</button><button class="adm-btn adm-danger" type="button" onclick="rrbDeleteAdminNotice('+JSON.stringify(String(n.id))+')">Delete</button>':'')+'</div>'));"""
-new_card = """   activeNotices.forEach(n=>cards.push('<div class="notice rrb-admin-notice" data-notification-id="'+esc(n.id)+'" data-visibility="'+esc(n.visibility||'public')+'"><div class="row" style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px"><div style="min-width:0"><b>'+esc(n.title||'Admin Notification')+'</b><div style="display:flex;gap:5px;flex-wrap:wrap;margin-top:5px"><span class="chip">Admin</span><span class="chip">'+((n.visibility||'public')==='private'?'Private':'Public')+'</span></div></div>'+(isAdmin()?'<button class="rrb-admin-dot rrb-notice-menu-trigger" type="button" aria-label="Notification options" title="Options" onclick="rrbOpenAdminNoticeMenu('+JSON.stringify(String(n.id))+',this)" style="min-width:32px;min-height:32px;width:32px;height:32px;padding:0;font-size:20px;line-height:1">⋮</button>':'')+'</div><p>'+esc(n.body||n.title||'')+'</p><small>৩০ মিনিটের অস্থায়ী নোটিফিকেশন</small></div>'));"""
-if old_card in html:
-    html = html.replace(old_card, new_card, 1)
-elif 'class="rrb-notice-menu-trigger"' not in html:
-    raise SystemExit("Three-dot Admin notification card renderer is missing")
-
-# New posts are Public unless the admin changes visibility later.
+# Admin notification cards are decorated after the existing renderer runs.\n# New posts are Public unless the admin changes visibility later.
 needle = 'data.put("body", title);'
 if needle not in java:
     raise SystemExit("Could not locate admin notification create payload")
@@ -234,12 +226,56 @@ menu_script = r"""
   window.onAdminNotificationsLoaded=function(items){
     if(oldLoaded)oldLoaded.apply(this,arguments);
     window.__rrbAdminNotices=Array.isArray(items)?items:[];
+    setTimeout(function(){if(typeof window.renderNotifications==='function')window.renderNotifications();},0);
   };
+  function decorateCards(){
+    const items=(Array.isArray(window.__rrbAdminNotices)?window.__rrbAdminNotices:[])
+      .filter(x=>Number(x.expiresAtMs||0)>Date.now()).slice().reverse();
+    const cards=Array.from(document.querySelectorAll('.rrb-admin-notice'));
+    cards.forEach((card,index)=>{
+      const item=items[index];if(!item)return;
+      const id=String(item.id);
+      const visibility=String(item.visibility||'public').toLowerCase()==='private'?'private':'public';
+      card.setAttribute('data-notification-id',id);
+      card.setAttribute('data-visibility',visibility);
+      card.querySelectorAll('button').forEach(button=>button.remove());
+      let row=card.querySelector('.row');
+      if(!row){row=document.createElement('div');row.className='row';card.insertBefore(row,card.firstChild);}
+      row.style.display='flex';row.style.justifyContent='space-between';row.style.alignItems='flex-start';row.style.gap='8px';
+      const chips=Array.from(row.querySelectorAll('.chip'));
+      chips.slice(1).forEach(chip=>chip.remove());
+      let vis=row.querySelector('[data-rrb-visibility]');
+      if(!vis){vis=document.createElement('span');vis.className='chip';vis.setAttribute('data-rrb-visibility','1');row.appendChild(vis);}
+      vis.textContent=visibility==='private'?'Private':'Public';
+      if(role().admin===true){
+        const button=document.createElement('button');
+        button.type='button';button.className='rrb-admin-dot rrb-notice-menu-trigger';
+        button.setAttribute('aria-label','Notification options');button.title='Options';button.textContent='⋮';
+        button.style.cssText='min-width:32px;min-height:32px;width:32px;height:32px;padding:0;font-size:20px;line-height:1;display:'+(adminModeOn()?'inline-flex':'none');
+        button.addEventListener('click',function(){window.rrbOpenAdminNoticeMenu(id,button);});
+        row.appendChild(button);
+      }
+    });
+  }
   const oldRender=window.renderNotifications;
   window.renderNotifications=function(){
     if(oldRender)oldRender.apply(this,arguments);
+    decorateCards();
     if(!adminModeOn())closeMenu();
   };
+  const oldAdminState=window.onQuestionAdminState;
+  window.onQuestionAdminState=function(value){
+    if(oldAdminState)oldAdminState.apply(this,arguments);
+    setTimeout(decorateCards,0);
+  };
+  const switchObserver=new MutationObserver(decorateCards);
+  function observeAdminSwitch(){
+    const sw=$('rrbAdminThemeSwitch');
+    if(sw)switchObserver.observe(sw,{attributes:true,attributeFilter:['aria-checked']});
+    decorateCards();
+  }
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',observeAdminSwitch);
+  else observeAdminSwitch();
   document.addEventListener('click',function(e){
     if(e.target.closest('.rrb-notice-menu-trigger')&&!adminModeOn()){e.preventDefault();e.stopPropagation();closeMenu();}
   },true);
