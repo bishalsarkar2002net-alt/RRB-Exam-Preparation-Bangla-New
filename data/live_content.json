@@ -1,6 +1,6 @@
 {
-  "version": 3,
-  "updatedAt": "2026-12-16",
+  "version": 4,
+  "updatedAt": "2026-12-18",
   "questions": [
     {
       "id": 1,
@@ -438,6 +438,26 @@
       "chapter": "Light",
       "stage": "CBT",
       "pyqVerified": true
+    },
+    {
+      "id": 378,
+      "question": "যদি একটি গোলীয় দর্পণ দ্বারা +1 বিবর্ধনের প্রতিবিম্ব গঠিত হয়, তবে নিচের কোন বিবৃতিটি সত্য?",
+      "options": {
+        "A": "প্রতিবিম্বটি অসদ এবং বস্তুর অর্ধেক আকারের।",
+        "B": "প্রতিবিম্বটি সদ এবং বস্তুর সমান আকারের।",
+        "C": "প্রতিবিম্বটি সদ এবং বস্তুর দ্বিগুণ আকারের।",
+        "D": "প্রতিবিম্বটি অসদ এবং বস্তুর সমান আকারের।"
+      },
+      "answer": "D",
+      "exam": "RRB JE CBT-I 2024 17 Dec 2024 Shift 1",
+      "folders": [
+        "JE"
+      ],
+      "subject": "Physics",
+      "chapter": "Light",
+      "stage": "CBT-I",
+      "pyqVerified": true,
+      "source": "User-confirmed question text and answer"
     }
   ],
   "currentAffairs": [],
