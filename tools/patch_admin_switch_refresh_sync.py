@@ -50,19 +50,6 @@ if s.count(old_restore) != 1:
     raise SystemExit(f"Expected one saved-theme restore sequence, found {s.count(old_restore)}")
 s = s.replace(old_restore, new_restore, 1)
 
-# Make the restored aria state deterministic and prevent any transition during hydration.
-old_sync = """if(b){
-   if(!animate)b.classList.add('rrb-switch-state-sync');
-   b.setAttribute('aria-checked',t?'true':'false');
-   if(!animate)requestAnimationFrame(()=>requestAnimationFrame(()=>b.classList.remove('rrb-switch-state-sync')));
-  }"""
-new_sync = """if(b){
-   if(!animate)b.classList.add('rrb-switch-state-sync');
-   b.setAttribute('aria-checked',t?'true':'false');
-   if(!animate)requestAnimationFrame(()=>requestAnimationFrame(()=>b.classList.remove('rrb-switch-state-sync')));
-  }"""
-if s.count(old_sync) != 1:
-    raise SystemExit("Expected exactly one switch aria-state synchronization block")
 
 p.write_text(s, encoding="utf-8")
-print("Fixed Admin Switch refresh persistence: restore the saved theme using normalized account email plus a role-scoped fallback; page hydration no longer overwrites saved state, and user taps retain animation.")
+print("Fixed Admin Switch refresh persistence: restore saved theme using normalized account email plus role-scoped fallback; hydration does not overwrite saved state and user taps retain animation.")
