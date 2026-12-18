@@ -19,6 +19,10 @@ pre,code,.long-text,.question-text{overflow-wrap:anywhere;word-break:break-word}
 
 #rrbStudentGreeting{position:relative!important}
 #rrbAdminThemeSwitch{position:absolute;right:13px;top:50%;transform:translateY(calc(-50% + 8mm)) rotate(-7deg);width:48px;height:25px;padding:0;border:1px solid #ffffffc9;border-radius:44% 56% 42% 58% / 55% 40% 60% 45%;background:#0005;display:flex;align-items:center;justify-content:flex-start;cursor:pointer;z-index:20;box-shadow:0 2px 9px #0018;transition:background .35s,box-shadow .35s}
+/* Remove Android WebView/browser tap and focus highlight without changing the switch visuals */
+#rrbAdminThemeSwitch,#rrbAdminThemeSwitch:focus,#rrbAdminThemeSwitch:focus-visible,#rrbAdminThemeSwitch:active{outline:none!important;box-shadow:0 2px 9px #0018!important;-webkit-tap-highlight-color:transparent!important;-webkit-appearance:none;appearance:none;}
+#rrbAdminThemeSwitch::-moz-focus-inner{border:0!important;}
+#rrbAdminThemeSwitch{-webkit-user-select:none;user-select:none;touch-action:manipulation;}
 #rrbAdminThemeSwitch .rrb-switch-knob{width:17px;height:17px;margin:2px;border-radius:48% 52% 50% 50%;background:#fff;box-shadow:0 1px 5px #0006;transition:transform .42s cubic-bezier(.2,.8,.2,1)}
 #rrbAdminThemeSwitch::before{content:"";position:absolute;left:10px;top:10px;width:27px;height:6px;border-top:2px solid #ffffff80;border-radius:50%;transform:rotate(-5deg);pointer-events:none}
 #rrbAdminThemeSwitch[aria-checked="true"] .rrb-switch-knob{transform:translateX(22px) rotate(180deg)}
