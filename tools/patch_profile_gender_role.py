@@ -9,8 +9,7 @@ css = r"""
 <style id="rrb-profile-gender-role-final-fix-css">
 #rrbProfileAdminMenu{display:none!important}
 /* The Admin Mode switch belongs on Home only, never on the Profile tab. */
-html[data-rrb-profile-active="1"] #rrbAdminThemeSwitch,
-html[data-rrb-profile-active="1"] #rrbMainAdminSubButton{display:none!important}
+html[data-rrb-profile-active="1"] #rrbAdminThemeSwitch{display:none!important}
 </style>
 """
 js = r"""
