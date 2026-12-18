@@ -14,6 +14,14 @@
       },
       "oauth_client": [
         {
+          "client_id": "298501564451-edt31cfvin60grqj1svv3djon8fqrph6.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.rrbexam.bangla",
+            "certificate_hash": "ff7ae2af2f3bdc142c7e12ba2653dc5ef28b1bd8"
+          }
+        },
+        {
           "client_id": "298501564451-h93ejomkiqj8jdnku73bf7sv209dv2ev.apps.googleusercontent.com",
           "client_type": 1,
           "android_info": {
