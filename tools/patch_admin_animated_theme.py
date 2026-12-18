@@ -23,6 +23,25 @@ pre,code,.long-text,.question-text{overflow-wrap:anywhere;word-break:break-word}
 #rrbAdminThemeSwitch,#rrbAdminThemeSwitch:focus,#rrbAdminThemeSwitch:focus-visible,#rrbAdminThemeSwitch:active{outline:none!important;box-shadow:0 2px 9px #0018!important;-webkit-tap-highlight-color:transparent!important;-webkit-appearance:none;appearance:none;}
 #rrbAdminThemeSwitch::-moz-focus-inner{border:0!important;}
 #rrbAdminThemeSwitch{-webkit-user-select:none;user-select:none;touch-action:manipulation;}
+/* Suppress WebView's rectangular pressed/focus overlay while preserving the switch's own animation */
+#rrbAdminThemeSwitch,
+#rrbAdminThemeSwitch:hover,
+#rrbAdminThemeSwitch:active,
+#rrbAdminThemeSwitch:focus,
+#rrbAdminThemeSwitch:focus-visible{
+  outline:0!important;
+  -webkit-tap-highlight-color:rgba(0,0,0,0)!important;
+  -webkit-focus-ring-color:transparent!important;
+  -webkit-appearance:none!important;
+  appearance:none!important;
+  background-image:none!important;
+  -webkit-user-select:none!important;
+  user-select:none!important;
+  -webkit-touch-callout:none!important;
+}
+#rrbAdminThemeSwitch::-moz-focus-inner{border:0!important;padding:0!important}
+#rrbAdminThemeSwitch:focus{box-shadow:0 2px 9px #0018!important}
+#rrbAdminThemeSwitch *{-webkit-tap-highlight-color:transparent!important}
 #rrbAdminThemeSwitch .rrb-switch-knob{width:17px;height:17px;margin:2px;border-radius:48% 52% 50% 50%;background:#fff;box-shadow:0 1px 5px #0006;transition:transform .42s cubic-bezier(.2,.8,.2,1)}
 #rrbAdminThemeSwitch::before{content:"";position:absolute;left:10px;top:10px;width:27px;height:6px;border-top:2px solid #ffffff80;border-radius:50%;transform:rotate(-5deg);pointer-events:none}
 #rrbAdminThemeSwitch[aria-checked="true"] .rrb-switch-knob{transform:translateX(22px) rotate(180deg)}
@@ -83,7 +102,7 @@ js=r"""
   const g=document.getElementById('rrbStudentGreeting');if(!g)return;
   if(!document.getElementById('rrbAdminThemeSwitch')){
    const b=document.createElement('button');b.id='rrbAdminThemeSwitch';b.type='button';b.setAttribute('role','switch');b.setAttribute('aria-label','Admin colour theme');b.setAttribute('aria-checked','false');b.innerHTML='<span class="rrb-switch-knob"></span>';
-   b.onclick=function(){if(!role.admin||busy)return;setTheme(theme()?'':(role.owner?'main':'sub'),true);};g.appendChild(b);
+   b.onclick=function(){this.blur();if(!role.admin||busy)return;setTheme(theme()?'':(role.owner?'main':'sub'),true);};g.appendChild(b);
   }
   if(!document.getElementById('rrbMainAdminSubButton')){
    const x=document.createElement('button');x.id='rrbMainAdminSubButton';x.type='button';x.innerHTML='👤 <span>Sub Admin</span>';x.setAttribute('aria-label','Sub Admin যোগ করুন');
