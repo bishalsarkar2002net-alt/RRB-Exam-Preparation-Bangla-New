@@ -26,8 +26,21 @@ script = r"""
     if (welcome) welcome.textContent = 'Hello! ' + first;
   }
 
-  // Firebase profile is the source of truth; update the Home greeting whenever
-  // the profile is loaded (including after Home pull-to-refresh).
+  // Never leave the Home header blank while Firebase profile loading is pending.
+  // Prefer the active account's cached name; otherwise show the approved fallback.
+  function restoreGreeting(){
+    var greeting = document.getElementById('rrbStudentGreeting');
+    if (!greeting) return;
+    var cached = '';
+    try { cached = String(localStorage.getItem('rrb_student_name') || '').trim(); } catch(e) {}
+    if (cached) syncGreeting(cached);
+    else {
+      greeting.textContent = 'Hello! Student Name';
+      greeting.classList.remove('hidden');
+    }
+  }
+  restoreGreeting();
+
   var previousProfileLoaded = window.onStudentProfileLoaded;
   window.onStudentProfileLoaded = function(data){
     if (previousProfileLoaded) previousProfileLoaded.apply(this, arguments);
@@ -37,8 +50,6 @@ script = r"""
     } catch(e) {}
   };
 
-  // Keep the greeting correct when the app returns from the background,
-  // without requiring the user to force-close and relaunch the app.
   function refreshProfile(){
     if (document.visibilityState === 'hidden') return;
     var now = Date.now();
@@ -62,16 +73,12 @@ script = r"""
   window.addEventListener('pageshow', refreshProfile);
   window.addEventListener('focus', refreshProfile);
 
-  // A successful account login/switch is the authoritative moment to refresh the
-  // greeting. Do not wait for app resume or a later Home pull-to-refresh.
   var loginHooked = false;
   function hookAccountLogin(){
     if (loginHooked || typeof window.rrbAccountLoggedIn !== 'function') return;
     var previousLogin = window.rrbAccountLoggedIn;
     window.rrbAccountLoggedIn = function(name, phone){
       var result = previousLogin.apply(this, arguments);
-      // Clear any stale cached greeting, then ask Firestore for the active UID's profile.
-      // The profile callback above replaces this temporary auth-name fallback.
       if (name) syncGreeting(name);
       var api = native();
       if (api && typeof api.getStudentProfile === 'function') {
@@ -83,12 +90,12 @@ script = r"""
     loginHooked = true;
   }
   hookAccountLogin();
-  // Some auth scripts register their callback after this script is parsed.
   document.addEventListener('DOMContentLoaded', hookAccountLogin);
-
-  // Refresh once after the WebView has finished restoring its initial page.
   if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', function(){ setTimeout(refreshProfile, 500); });
+    document.addEventListener('DOMContentLoaded', function(){
+      restoreGreeting();
+      setTimeout(refreshProfile, 500);
+    });
   } else {
     setTimeout(refreshProfile, 500);
   }
@@ -97,4 +104,4 @@ script = r"""
 """
 s = s.replace("</body>", script + "\n</body>", 1)
 p.write_text(s, encoding="utf-8")
-print("Added Firebase-backed Home greeting sync for refresh and app resume.")
+print("Restored the visible Home greeting immediately, then syncs the signed-in student's name.")
