@@ -1,0 +1,105 @@
+from pathlib import Path
+import re
+
+main = Path("app/src/main/java/com/rrbexam/bangla/MainActivity.java")
+java = main.read_text(encoding="utf-8")
+
+for imp in ["import android.graphics.Color;","import android.view.View;","import android.view.WindowManager;","import android.os.Build;"]:
+    if imp not in java:
+        java = java.replace("import android.app.Activity;", "import android.app.Activity;\n"+imp, 1)
+
+if "new SystemBarsBridge()" not in java:
+    marker = 'webView.setWebViewClient(new WebViewClient());'
+    if marker not in java:
+        raise SystemExit("Could not locate WebView setup")
+    java = java.replace(marker, marker + '\n        webView.addJavascriptInterface(new SystemBarsBridge(), "RRBSystemBars");', 1)
+
+if "setDecorFitsSystemWindows(true)" not in java:
+    marker = "setContentView(webView);"
+    setup = """
+        // Keep Android's status/notification bar outside the WebView content area.
+        if (Build.VERSION.SDK_INT >= 30) {
+            getWindow().setDecorFitsSystemWindows(true);
+        }
+        getWindow().clearFlags(WindowManager.LayoutParams.FLAG_FULLSCREEN
+                | WindowManager.LayoutParams.FLAG_TRANSLUCENT_STATUS);
+        getWindow().addFlags(WindowManager.LayoutParams.FLAG_DRAWS_SYSTEM_BAR_BACKGROUNDS);
+        getWindow().getDecorView().setSystemUiVisibility(0);
+        applySystemBarTheme(false);
+"""
+    java = java.replace(marker, marker + setup, 1)
+
+if "class SystemBarsBridge" not in java:
+    bridge = """
+    private void applySystemBarTheme(boolean dark) {
+        getWindow().setStatusBarColor(Color.parseColor(dark ? "#101827" : "#1457c5"));
+        getWindow().setNavigationBarColor(Color.parseColor(dark ? "#101827" : "#ffffff"));
+        int flags = dark ? 0 : View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR;
+        getWindow().getDecorView().setSystemUiVisibility(flags);
+    }
+
+    private class SystemBarsBridge {
+        @android.webkit.JavascriptInterface
+        public void setTheme(String theme) {
+            runOnUiThread(() -> applySystemBarTheme("dark".equalsIgnoreCase(theme)));
+        }
+    }
+
+"""
+    marker = "    @Override\n    @SuppressWarnings(\"deprecation\")"
+    if marker not in java:
+        raise SystemExit("Could not locate MainActivity method boundary")
+    java = java.replace(marker, bridge + marker, 1)
+
+main.write_text(java, encoding="utf-8")
+
+html = Path("app/src/main/assets/index.html")
+s = html.read_text(encoding="utf-8")
+
+css = r"""
+<style id="rrb-android-system-bars-css">
+/* The greeting must remain in normal document flow, never cover Android's system bars. */
+#rrbStudentGreeting {
+  position: relative !important;
+  inset: auto !important;
+  top: auto !important;
+  z-index: 1 !important;
+  width: 100%;
+  max-width: 100%;
+  margin: 8px 0 12px;
+  box-sizing: border-box;
+}
+</style>
+"""
+if 'id="rrb-android-system-bars-css"' not in s:
+    s = s.replace("</head>", css + "\n</head>", 1)
+
+script = r"""
+<script id="rrb-android-system-bars-sync">
+(function () {
+  function syncSystemBars() {
+    var theme = document.documentElement.getAttribute('data-rrb-theme') || 'light';
+    try {
+      if (window.RRBSystemBars && typeof window.RRBSystemBars.setTheme === 'function') {
+        window.RRBSystemBars.setTheme(theme);
+      }
+    } catch (e) {}
+  }
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', syncSystemBars);
+  } else {
+    syncSystemBars();
+  }
+  try {
+    new MutationObserver(syncSystemBars).observe(document.documentElement, {
+      attributes: true, attributeFilter: ['data-rrb-theme']
+    });
+  } catch (e) {}
+})();
+</script>
+"""
+if 'id="rrb-android-system-bars-sync"' not in s:
+    s = s.replace("</body>", script + "\n</body>", 1)
+
+html.write_text(s, encoding="utf-8")
+print("Android status/navigation bars are now explicitly inset, visible, and theme-aware.")
