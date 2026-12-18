@@ -90,35 +90,9 @@ java, n = re.subn(load_pattern, load_replacement, java, count=1, flags=re.S)
 if n != 1:
     raise SystemExit("Could not replace loadAdminNotifications with role-aware query")
 
-# Add the authenticated Admin-only visibility update bridge.
+# Add the authenticated Admin-only visibility and duration update bridges.
 if "public void setAdminNotificationVisibility(" not in java:
-    marker = "        @JavascriptInterface
-        public void setAdminNotificationDuration(String id, String durationValue) {
-            runOnUiThread(() -> withQuestionAdmin(() -> {
-                String cleanId = id == null ? "" : id.trim();
-                int minutes;
-                try { minutes = Integer.parseInt(durationValue == null ? "" : durationValue.trim()); }
-                catch (Exception ex) { minutes = -1; }
-                if (cleanId.isEmpty() || !(minutes == 30 || minutes == 45 || minutes == 60
-                        || minutes == 90 || minutes == 120 || minutes == 150 || minutes == 180)) {
-                    callJs("window.onAdminNotificationError('Invalid notification duration.');");
-                    return;
-                }
-                long expiry = System.currentTimeMillis() + minutes * 60L * 1000L;
-                Map<String,Object> update = new HashMap<>();
-                update.put("durationMinutes", minutes);
-                update.put("expiresAt", new Timestamp(new java.util.Date(expiry)));
-                update.put("expiresAtMs", expiry);
-                firestore.collection("adminNotifications").document(cleanId).update(update)
-                    .addOnSuccessListener(v -> {
-                        callJs("window.onAdminNotificationSaved('Notification duration updated.');");
-                        loadAdminNotifications();
-                    })
-                    .addOnFailureListener(e -> callJs("window.onAdminNotificationError(" + JSONObject.quote(e.getLocalizedMessage() == null ? "Could not change notification duration." : e.getLocalizedMessage()) + ");"));
-            }));
-        }
-
-        private void attachPublishedQuestionListener(boolean includeDrafts)"
+    marker = "        private void attachPublishedQuestionListener(boolean includeDrafts)"
     visibility_method = r"""
         @JavascriptInterface
         public void setAdminNotificationVisibility(String id, String visibility) {
@@ -144,6 +118,40 @@ if "public void setAdminNotificationVisibility(" not in java:
     if marker not in java:
         raise SystemExit("Could not find FirebaseBridge insertion point for visibility method")
     java = java.replace(marker, visibility_method + marker, 1)
+
+if "public void setAdminNotificationDuration(" not in java:
+    marker = "        private void attachPublishedQuestionListener(boolean includeDrafts)"
+    duration_method = r"""
+        @JavascriptInterface
+        public void setAdminNotificationDuration(String id, String durationValue) {
+            runOnUiThread(() -> withQuestionAdmin(() -> {
+                String cleanId = id == null ? "" : id.trim();
+                int minutes;
+                try { minutes = Integer.parseInt(durationValue == null ? "" : durationValue.trim()); }
+                catch (Exception ex) { minutes = -1; }
+                if (cleanId.isEmpty() || !(minutes == 30 || minutes == 45 || minutes == 60
+                        || minutes == 90 || minutes == 120 || minutes == 150 || minutes == 180)) {
+                    callJs("window.onAdminNotificationError('Invalid notification duration.');");
+                    return;
+                }
+                long expiry = System.currentTimeMillis() + minutes * 60L * 1000L;
+                Map<String,Object> update = new HashMap<>();
+                update.put("durationMinutes", minutes);
+                update.put("expiresAt", new Timestamp(new java.util.Date(expiry)));
+                update.put("expiresAtMs", expiry);
+                firestore.collection("adminNotifications").document(cleanId).update(update)
+                    .addOnSuccessListener(v -> {
+                        callJs("window.onAdminNotificationSaved('Notification duration updated.');");
+                        loadAdminNotifications();
+                    })
+                    .addOnFailureListener(e -> callJs("window.onAdminNotificationError(" + JSONObject.quote(e.getLocalizedMessage() == null ? "Could not change notification duration." : e.getLocalizedMessage()) + ");"));
+            }));
+        }
+
+"""
+    if marker not in java:
+        raise SystemExit("Could not find FirebaseBridge insertion point for duration method")
+    java = java.replace(marker, duration_method + marker, 1)
 
 # Route the realtime listener through the same role-aware query.
 listener_pattern = r'        @JavascriptInterface\s+public void startAdminNotificationListener\(\) \{.*?\n        \}'
