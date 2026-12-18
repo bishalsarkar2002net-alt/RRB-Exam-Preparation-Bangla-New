@@ -8,47 +8,30 @@ html = html_path.read_text(encoding="utf-8")
 java = java_path.read_text(encoding="utf-8")
 
 # Stage 7 is profile data only. Avatar selection belongs exclusively to Stage 8.
-html = html.replace(
-'''  <div class="rrb-profile-top">
-   <button type="button" class="rrb-avatar-button" onclick="rrbOpenAvatarChooser()"><img id="rrbProfileAvatar" src="male_avatar.svg" alt="Profile avatar"><span>Change Profile Picture</span></button>
-   <div class="rrb-profile-identity"><h2 id="rrbProfileName">Student</h2><p id="rrbProfilePhone">Login phone: —</p><p id="rrbProfileGmail">Login Gmail: —</p></div>
-  </div>''',
-'''  <div class="rrb-profile-top">
-   <div class="rrb-profile-identity"><h2 id="rrbProfileName">Student</h2><p id="rrbProfilePhone">Login phone: —</p><p id="rrbProfileGmail">Login Gmail: —</p></div>
-  </div>'''
-)
-avatar_start = html.find('<div id="rrbAvatarModal"')
-if avatar_start >= 0:
-    depth = 0
-    avatar_end = None
-    for token in re.finditer(r'</?div\b[^>]*>', html[avatar_start:]):
-        if token.group(0).startswith('</div'):
-            depth -= 1
-        else:
-            depth += 1
-        if depth == 0:
-            avatar_end = avatar_start + token.end()
-            break
-    if avatar_end is None:
-        raise SystemExit("Could not safely remove Stage 8 avatar modal")
-    html = html[:avatar_start] + html[avatar_end:]
+# Keep the two-choice animated avatar selector in the student profile.
+# Keep the avatar chooser modal: it contains exactly Animated Male and Animated Female.
+
 html = html.replace(
 '''<button type="button" class="primary" onclick="rrbSaveStudentProfile()">Save Profile</button>''',
 '''<button type="button" id="rrbSaveProfileBtn" class="primary" onclick="rrbSaveStudentProfile()" hidden>Save Profile</button>'''
 )
-html = re.sub(r'\.rrb-avatar-button[^\n]*\n', '', html)
-html = re.sub(r'\.rrb-avatar-choice[^\n]*\n', '', html)
-html = re.sub(r'html\[data-rrb-theme="dark"\] \.rrb-avatar-choice[^\n]*\n', '', html)
+avatar_animation_css = r'''
+<style id="rrb-animated-avatar-css">
+@keyframes rrbAvatarFloat { 0%,100% { transform:translateY(0) rotate(-1deg); } 50% { transform:translateY(-6px) rotate(1deg); } }
+@keyframes rrbAvatarPulse { 0%,100% { box-shadow:0 0 0 2px #94a3b8,0 5px 14px #0002; } 50% { box-shadow:0 0 0 4px #60a5fa,0 8px 20px #3b82f655; } }
+.rrb-avatar-button img,.rrb-avatar-choice img { animation:rrbAvatarFloat 2.4s ease-in-out infinite,rrbAvatarPulse 2.4s ease-in-out infinite; }
+.rrb-avatar-choice button.selected { border-color:#2563eb!important; background:#eff6ff!important; }
+html[data-rrb-theme="dark"] .rrb-avatar-choice button.selected { background:#203b61!important; }
+@media (prefers-reduced-motion: reduce) { .rrb-avatar-button img,.rrb-avatar-choice img { animation:none; } }
+</style>
+'''
+if 'id="rrb-animated-avatar-css"' not in html:
+    html = html.replace("</head>", avatar_animation_css + "\n</head>", 1)
 
 # Remove avatar chooser functions and state; retain profile identity and editable fields.
-html = html.replace(" let gender='Male',activeQuestion=null,answered=false;", " let activeQuestion=null,answered=false;")
-avatar_js_start = html.find(" window.rrbOpenAvatarChooser=")
-if avatar_js_start >= 0:
-    avatar_js_end = html.find(" window.onStudentProfileLoaded=", avatar_js_start)
-    if avatar_js_end < 0:
-        raise SystemExit("Could not safely remove Stage 8 avatar JavaScript")
-    html = html[:avatar_js_start] + html[avatar_js_end:]
-html = html.replace("  window.rrbChooseAvatar(d.avatarGender==='Female'?'Female':'Male');\n", "  rrbSetProfileBaseline();\n")
+# Keep the avatar chooser functions and their in-memory selection state.
+html = html.replace("  let savedAvatar='Male';try{savedAvatar=localStorage.getItem('rrb_profile_avatar')||'Male'}catch(e){}
+  window.rrbChooseAvatar(savedAvatar==='Female'?'Female':'Male');\n", "  rrbSetProfileBaseline();\n")
 html = html.replace("  native().saveStudentProfile(JSON.stringify({profileAddress:$('rrbProfileAddress').value.trim(),preparationExam:$('rrbProfileExam').value,age:age,avatarGender:gender}));",
                     "  native().saveStudentProfile(JSON.stringify({profileAddress:$('rrbProfileAddress').value.trim(),preparationExam:$('rrbProfileExam').value,age:age}));")
 html = html.replace(" window.onStudentProfileSaved=m=>{$('rrbProfileStatus').textContent=m||'Profile saved.';};",
@@ -93,8 +76,10 @@ html_path.write_text(html, encoding="utf-8")
 java_path.write_text(java, encoding="utf-8")
 
 # Fail the build if Stage 8 avatar UI or fields accidentally leak into Stage 7.
-if "rrbOpenAvatarChooser" in html or "rrbAvatarModal" in html or "avatarGender" in html:
-    raise SystemExit("Stage 8 avatar UI leaked into Stage 7")
+if "rrbOpenAvatarChooser" not in html or "rrbAvatarModal" not in html or "Animated Male" not in html or "Animated Female" not in html:
+    raise SystemExit("Stage 7 animated avatar choices are missing")
+if "avatarGender" in html:
+    raise SystemExit("Avatar selection must not be sent to Firebase")
 if "avatarGender" in java or 'p.put("avatar"' in java:
     raise SystemExit("Stage 8 avatar persistence leaked into Stage 7")
 if 'id="rrbSaveProfileBtn"' not in html or "profileAddress" not in java:
