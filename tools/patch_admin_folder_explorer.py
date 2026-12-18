@@ -1,0 +1,194 @@
+from pathlib import Path
+import re
+
+hp=Path("app/src/main/assets/index.html")
+jp=Path("app/src/main/java/com/rrbexam/bangla/MainActivity.java")
+h=hp.read_text(encoding="utf-8")
+j=jp.read_text(encoding="utf-8")
+
+# Mark admin-created folders as published; students only receive published folders.
+j=j.replace('data.put("id", id); data.put("updatedBy", adminEmail());',
+            'data.put("id", id); data.put("published", true); data.put("updatedBy", adminEmail());')
+jp.write_text(j,encoding="utf-8")
+
+# Admin multi-select: choose any subset of destination exams for the same question.
+h=h.replace('<label class="adm-label"><input type="checkbox" id="admAllExams"> Apply this folder path to all Exams</label>',
+            '<div class="adm-label">Apply this question to selected Exams</div><div id="admTargetExams" class="adm-target-exams"></div>')
+h=h.replace("const targets=$('admAllExams').checked?EXAMS:[exam];",
+"""const targets=[...document.querySelectorAll('#admTargetExams input:checked')].map(x=>x.value);
+  if(!targets.length){$('admFolderStatus').textContent='Select at least one destination Exam.';return;}""")
+h=h.replace("function initFolders(){\n  $('admExam').innerHTML=EXAMS.map(e=>'<option>'+e+'</option>').join('');\n  adminRefreshFolderChoices();\n }",
+"""function renderTargetExamChecks(){
+  const box=$('admTargetExams');if(!box)return;
+  box.innerHTML=EXAMS.map((e,i)=>'<label class="adm-target-choice"><input type="checkbox" value="'+esc(e)+'" '+(e===$('admExam').value?'checked':'')+'> '+esc(e)+'</label>').join('');
+ }
+ function initFolders(){
+  $('admExam').innerHTML=EXAMS.map(e=>'<option>'+e+'</option>').join('');
+  adminRefreshFolderChoices();renderTargetExamChecks();
+  $('admExam').addEventListener('change',renderTargetExamChecks);
+ }""")
+# Keep all destinations selected by default only if user explicitly checks them; selected source exam is prechecked.
+if 'id="rrb-admin-folder-explorer"' not in h:
+    addon=r"""
+<style id="rrb-admin-folder-explorer-css">
+.adm-target-exams{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin:8px 0 12px}
+.adm-target-choice{font-size:12px;padding:7px;border:1px solid #d6dfeb;border-radius:9px;background:#fff}
+.rrb-admin-folder-row{display:flex;align-items:stretch;gap:5px;min-width:0}
+.rrb-admin-folder-row>.subject,.rrb-admin-folder-row>.exam{flex:1;min-width:0}
+.rrb-admin-dot{width:38px;min-width:38px;border:1px solid #cbd5e1;border-radius:10px;background:var(--card,#fff);font-size:22px;font-weight:800}
+.rrb-admin-add{width:100%;margin:8px 0;border:1px dashed #2563eb;border-radius:12px;background:transparent;color:#2563eb;padding:11px;font-weight:800}
+html[data-rrb-theme="dark"] .adm-target-choice{background:#111d2d;color:#f8fafc;border-color:#52647e}
+</style>
+"""
+    h=h.replace("</head>",addon+"\n</head>",1)
+
+js=r"""
+<script id="rrb-admin-folder-explorer">
+(function(){
+ const $=id=>document.getElementById(id), esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+ const native=()=>window.RRBAuth||null;
+ window.rrbQuestionAdminState={owner:false,admin:false};
+ const oldState=window.onQuestionAdminState;
+ window.onQuestionAdminState=function(v){if(oldState)oldState(v);window.rrbQuestionAdminState=v||{owner:false,admin:false};setTimeout(refreshVisibleFolders,80);};
+ function isAdmin(){return !!(window.rrbQuestionAdminState&&window.rrbQuestionAdminState.admin);}
+ function folderId(e,s,c){return encodeURIComponent(e+'|'+s+'|'+(c||'')).replace(/%/g,'_');}
+ function saveFolder(e,s,c){if(native())native().saveQuestionFolder(JSON.stringify({id:folderId(e,s,c),exam:e,subject:s,chapter:c||''}));}
+ function cacheFolders(items){window.rrbFolderCache=Array.isArray(items)?items:[];mergeFolders(window.rrbFolderCache);}
+ function mergeFolders(items){
+  items.forEach(f=>{
+   if(!f||!f.exam)return;
+   if(f.subject==='__EXAM__'){
+    if(typeof exams!=='undefined'&&!exams.some(x=>x[0]===f.exam))exams.push([f.exam,'📁']);
+    if(typeof rrbSubjectMap!=='undefined'&&!rrbSubjectMap[f.exam])rrbSubjectMap[f.exam]=[];
+   }else if(f.subject){
+    if(typeof rrbSubjectMap!=='undefined'){if(!rrbSubjectMap[f.exam])rrbSubjectMap[f.exam]=[];if(!rrbSubjectMap[f.exam].includes(f.subject))rrbSubjectMap[f.exam].push(f.subject);}
+    if(f.chapter&&typeof chapterBank!=='undefined'){if(!chapterBank[f.subject])chapterBank[f.subject]=[];if(!chapterBank[f.subject].includes(f.chapter))chapterBank[f.subject].push(f.chapter);}
+   }
+  });
+ }
+ const oldFolders=window.onQuestionFoldersLoaded;
+ window.onQuestionFoldersLoaded=function(items){if(oldFolders)oldFolders(items);cacheFolders(items);setTimeout(refreshVisibleFolders,80);};
+ const oldBank=window.onQuestionBankLoaded;
+ window.onQuestionBankLoaded=function(items,synced){
+  if(oldBank)oldBank(items,synced);
+  if(Array.isArray(items))items.forEach(q=>(q.placements||[]).forEach(p=>{
+   if(typeof rrbSubjectMap!=='undefined'){if(!rrbSubjectMap[p.exam])rrbSubjectMap[p.exam]=[];if(p.subject&&!rrbSubjectMap[p.exam].includes(p.subject))rrbSubjectMap[p.exam].push(p.subject);}
+   if(typeof chapterBank!=='undefined'&&p.subject&&p.chapter){if(!chapterBank[p.subject])chapterBank[p.subject]=[];if(!chapterBank[p.subject].includes(p.chapter))chapterBank[p.subject].push(p.chapter);}
+  }));
+  setTimeout(refreshVisibleFolders,80);
+ };
+ function menuButton(type,e,s,c){return '<button type="button" class="rrb-admin-dot" aria-label="Folder options" onclick="rrbFolderMenu('+JSON.stringify(type)+','+JSON.stringify(e)+','+JSON.stringify(s||'')+','+JSON.stringify(c||'')+')">⋮</button>';}
+ function addButton(label,fn){return '<button type="button" class="rrb-admin-add" onclick="'+fn+'">＋ '+label+'</button>';}
+ function decorateHome(){
+  if(!isAdmin())return;
+  const welcome=document.querySelector('#home .welcome');
+  if(welcome&&!$('rrbAddExamBtn'))welcome.insertAdjacentHTML('beforeend','<button id="rrbAddExamBtn" class="rrb-admin-dot" onclick="rrbAddExam()" aria-label="Add Exam">＋</button>');
+  const grid=$('examGrid');if(!grid)return;
+  Array.from(grid.querySelectorAll('button.exam')).forEach(btn=>{
+   if(btn.parentElement.classList.contains('rrb-admin-folder-row'))return;
+   const name=btn.querySelector('strong')?btn.querySelector('strong').textContent.trim():btn.textContent.trim();
+   const wrap=document.createElement('div');wrap.className='rrb-admin-folder-row';
+   wrap.innerHTML=btn.outerHTML+menuButton('exam',name);
+   btn.replaceWith(wrap);
+  });
+ }
+ function decorateSubjects(exam){
+  if(!isAdmin())return;
+  const grid=$('subjectGrid');if(!grid)return;
+  const list=(typeof rrbSubjectMap!=='undefined'&&rrbSubjectMap[exam])?rrbSubjectMap[exam]:[];
+  grid.innerHTML=list.map(s=>'<div class="rrb-admin-folder-row"><button class="subject" onclick="openSubject('+JSON.stringify(s)+')"><b>📁 '+esc(s)+'</b><small>Subject → Chapters</small></button>'+menuButton('subject',exam,s)+'</div>').join('')+addButton('Add Subject','rrbAddSubject()');
+ }
+ function decorateChapters(exam,subject){
+  if(!isAdmin())return;
+  const grid=$('chapterGrid');if(!grid)return;
+  const list=Array.from(grid.querySelectorAll('button')).map(b=>{
+   const t=b.querySelector('b')?b.querySelector('b').textContent.replace(/^📁\\s*/,'').trim():b.textContent.trim();
+   return t.replace(/^Chapter\\s+\\d+\\s*•?.*$/,'').trim();
+  }).filter(Boolean);
+  const chapters=[...new Set(list)];
+  grid.innerHTML=chapters.map(c=>'<div class="rrb-admin-folder-row"><button class="subject" onclick="selectChapter('+JSON.stringify(c)+')"><b>📁 '+esc(c)+'</b><small>Chapter → Mock Tests</small></button>'+menuButton('chapter',exam,subject,c)+'</div>').join('')+addButton('Add Chapter','rrbAddChapter()');
+ }
+ const oldRender=window.renderExams;
+ if(oldRender)window.renderExams=function(list){oldRender.apply(this,arguments);decorateHome();};
+ const oldOpenExam=window.openExam;
+ if(oldOpenExam)window.openExam=function(name){oldOpenExam.apply(this,arguments);decorateSubjects(name);};
+ const oldOpenSubject=window.openSubject;
+ if(oldOpenSubject)window.openSubject=function(subject){oldOpenSubject.apply(this,arguments);decorateChapters(currentExam,subject);};
+ function refreshVisibleFolders(){
+  if(!$('home'))return;
+  if(!$('home').classList.contains('hidden'))decorateHome();
+  if($('examPage')&&!$('examPage').classList.contains('hidden'))decorateSubjects(currentExam);
+  if($('subjectPage')&&!$('subjectPage').classList.contains('hidden'))decorateChapters(currentExam,currentSubject);
+ }
+ window.rrbAddExam=function(){
+  if(!isAdmin())return;
+  const name=prompt('New Exam folder name:');if(!name||!name.trim())return;
+  const n=name.trim();saveFolder(n,'__EXAM__','');
+ };
+ window.rrbAddSubject=function(){
+  if(!isAdmin())return;
+  const name=prompt('New Subject folder name:');if(!name||!name.trim())return;
+  saveFolder(currentExam,name.trim(),'');
+ };
+ window.rrbAddChapter=function(){
+  if(!isAdmin())return;
+  const name=prompt('New Chapter folder name:');if(!name||!name.trim())return;
+  saveFolder(currentExam,currentSubject,name.trim());
+ };
+ function updateQuestions(type,e,s,c,next){
+  if(typeof questionBank==='undefined'||!Array.isArray(questionBank)||!native())return;
+  questionBank.slice().forEach(q=>{
+   const placements=Array.isArray(q.placements)?q.placements:[];
+   const changed=placements.map(p=>{
+    const hit=type==='exam'?p.exam===e:type==='subject'?p.exam===e&&p.subject===s:p.exam===e&&p.subject===s&&p.chapter===c;
+    if(!hit)return p;
+    return type==='exam'?Object.assign({},p,{exam:next}):type==='subject'?Object.assign({},p,{subject:next}):Object.assign({},p,{chapter:next});
+   });
+   if(JSON.stringify(changed)!==JSON.stringify(placements)){
+    q.placements=changed;q.folders=[...new Set(changed.map(p=>p.exam))];
+    if(changed.length){q.exam=changed[0].exam;q.subject=changed[0].subject;q.chapter=changed[0].chapter;native().saveQuestionRecord(JSON.stringify(q));}
+   }
+  });
+ }
+ function deleteQuestions(type,e,s,c){
+  if(typeof questionBank==='undefined'||!Array.isArray(questionBank)||!native())return;
+  questionBank.slice().forEach(q=>{
+   const before=Array.isArray(q.placements)?q.placements:[];
+   const after=before.filter(p=>!(type==='exam'?p.exam===e:type==='subject'?p.exam===e&&p.subject===s:p.exam===e&&p.subject===s&&p.chapter===c));
+   if(after.length!==before.length){
+    if(after.length){q.placements=after;q.folders=[...new Set(after.map(p=>p.exam))];q.exam=after[0].exam;q.subject=after[0].subject;q.chapter=after[0].chapter;native().saveQuestionRecord(JSON.stringify(q));}
+    else native().deleteQuestionRecord(q.id);
+   }
+  });
+ }
+ window.rrbFolderMenu=function(type,e,s,c){
+  if(!isAdmin())return;
+  const action=prompt('Folder: '+(c||s||e)+'\\nType R to Rename or D to Delete:');
+  if(!action)return;
+  if(action.toLowerCase()==='r'){
+   const next=prompt('New folder name:',c||s||e);if(!next||!next.trim())return;
+   const n=next.trim();
+   if(type==='exam'){
+    updateQuestions('exam',e,'','',n);
+    (window.rrbFolderCache||[]).filter(f=>f.exam===e).forEach(f=>{const old=folderId(f.exam,f.subject,f.chapter);const x=Object.assign({},f,{exam:n,id:folderId(n,f.subject,f.chapter)});native().saveQuestionFolder(JSON.stringify(x));native().deleteQuestionFolder(old);});
+    native().saveQuestionFolder(JSON.stringify({id:folderId(n,'__EXAM__',''),exam:n,subject:'__EXAM__',chapter:''}));
+   }else{
+    updateQuestions(type,e,s,c,n);
+    const old=folderId(e,s,c);
+    const ns=type==='subject'?n:s,nc=type==='chapter'?n:'';
+    saveFolder(e,ns,nc);native().deleteQuestionFolder(old);
+   }
+  }else if(action.toLowerCase()==='d'){
+   if(!confirm('Delete this folder and remove its question placements?'))return;
+   deleteQuestions(type,e,s,c);
+   if(type==='exam')(window.rrbFolderCache||[]).filter(f=>f.exam===e).forEach(f=>native().deleteQuestionFolder(f.id));
+   else native().deleteQuestionFolder(folderId(e,s,c));
+  }else{alert('Type R for Rename or D for Delete.');}
+ };
+ document.addEventListener('DOMContentLoaded',()=>setTimeout(refreshVisibleFolders,250));
+})();
+</script>
+"""
+if 'id="rrb-admin-folder-explorer"' not in h:h=h.replace("</body>",js+"\n</body>",1)
+hp.write_text(h,encoding="utf-8")
+print("Added exam/subject/chapter folder controls, rename/delete actions, and selected-exam question placements.")
