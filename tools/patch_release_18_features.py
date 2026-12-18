@@ -222,7 +222,7 @@ ui = r"""
 <div id="rrbAdminPostModal">
  <div id="rrbAdminPostCard">
   <div class="row"><b>＋ Post Notification</b><button class="back" type="button" onclick="rrbCloseAdminPost()">✕</button></div>
-  <p class="small">বাংলা, English ও Emoji ব্যবহার করুন। পোস্টটি ৩০ মিনিট থাকবে।</p>
+  <p class="small">বাংলা, English ও Emoji ব্যবহার করুন। পোস্টের মেয়াদ বেছে নিন।</p>\n  <label for="rrbAdminPostDuration" class="small">Notification Duration</label>\n  <select id="rrbAdminPostDuration" style="display:block;width:100%;margin:8px 0 14px;padding:12px;border:1px solid var(--line,#cbd5e1);border-radius:10px;background:var(--bg,#fff);color:var(--text,#172033);font:inherit"><option value="30">৩০ মিনিট</option><option value="45">৪৫ মিনিট</option><option value="60">৬০ মিনিট</option><option value="90">৯০ মিনিট</option><option value="120">১২০ মিনিট</option><option value="150">১৫০ মিনিট</option><option value="180">১৮০ মিনিট</option></select>
   <textarea id="rrbAdminPostText" maxlength="500" placeholder="Enjoy Your Mock 🔥&#10;Hey Boss 💥&#10;Let's Dooooo!!! 💯"></textarea>
   <div class="row"><span id="rrbAdminPostStatus" class="small"></span><button class="primary" type="button" onclick="rrbSubmitAdminPost()">Post Now</button></div>
  </div>
@@ -283,7 +283,7 @@ js = r"""
   const title=($('rrbAdminPostText').value||'').trim();
   if(!title){$('rrbAdminPostStatus').textContent='Notification text লিখুন।';return;}
   $('rrbAdminPostStatus').textContent='Posting…';
-  native().saveAdminNotification(JSON.stringify({title}));
+  const durationMinutes=Number(($('rrbAdminPostDuration')||{}).value||30);\n  native().saveAdminNotification(JSON.stringify({title,durationMinutes}));
  };
  function ensurePostButton(){
   const page=$('notificationsPage');if(!page||!isAdmin())return;
