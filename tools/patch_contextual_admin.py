@@ -33,7 +33,7 @@ js=r"""
  function profileDirty(){
   if(!profileBase)return false;
   return JSON.stringify(profileValues())!==JSON.stringify(profileBase) ||
-    (($('rrbProfileAvatar')&&$('rrbProfileAvatar').src)||'').indexOf('female_avatar.svg')!==String(profileBase[3]||'male').indexOf('female');
+    ((($('rrbProfileAvatar')&&$('rrbProfileAvatar').src)||'').indexOf('female_avatar.svg')>=0?'female':'male')!==(profileBase[3]||'male');
  }
  function syncSaveButton(){
   const b=document.querySelector('#profilePage button[onclick="rrbSaveStudentProfile()"]');
@@ -67,7 +67,7 @@ js=r"""
  function renderQuestionList(){
   const box=$('rrbContextQuestionList');
   if(!box||!contextPath)return;
-  const qs=Array.isArray(window.questionBank)?window.questionBank:[];
+  const qs=typeof questionBank!=='undefined'&&Array.isArray(questionBank)?questionBank:[];
   const found=qs.filter(q=>(q.placements||[]).some(p=>p.exam===contextPath.exam&&p.subject===contextPath.subject&&p.chapter===contextPath.chapter));
   if(!found.length){box.innerHTML='<p class="small">এই Chapter-এ এখনো কোনো প্রশ্ন যোগ করা হয়নি। ＋ বোতামে চাপ দিয়ে প্রশ্ন যোগ করুন।</p>';return;}
   box.innerHTML=found.map(q=>'<div class="rrb-context-question"><div class="rrb-context-question-main"><b>'+esc(q.question||'Question')+'</b><div class="small">'+(q.published===false?'Draft':'Published')+'</div></div>'+(admin()?'<button class="rrb-context-question-menu" type="button" aria-label="Question options" onclick="rrbContextQuestionMenu('+JSON.stringify(String(q.id))+')">⋮</button>':'')+'</div>').join('');
@@ -138,7 +138,7 @@ js=r"""
  const oldSelectChapter=window.selectChapter;
  if(oldSelectChapter)window.selectChapter=function(ch){
   const r=oldSelectChapter.apply(this,arguments);
-  contextPath={exam:window.currentExam||'',subject:window.currentSubject||'',chapter:ch};
+  contextPath={exam:(typeof currentExam!=='undefined'?currentExam:''),subject:(typeof currentSubject!=='undefined'?currentSubject:''),chapter:ch};
   addQuestionArea();
   return r;
  };
@@ -152,8 +152,8 @@ js=r"""
  const oldOpenStage=window.openStage;
  if(oldOpenStage)window.openStage=function(stageId){
   const r=oldOpenStage.apply(this,arguments);
-  const exam=window.currentExam||'';
-  const mapped=(window.rrbSubjectMap&&window.rrbSubjectMap[exam])||[];
+  const exam=typeof currentExam!=='undefined'?currentExam:'';
+  const mapped=(typeof rrbSubjectMap!=='undefined'&&rrbSubjectMap[exam])||[];
   if(mapped.length&&$('subjectGrid')){
    const existing=Array.from($('subjectGrid').querySelectorAll('button')).map(b=>{
     const btag=b.querySelector('b');return (btag?btag.textContent:b.textContent).replace(/^📁\s*/,'').replace(/Chapter-wise.*$/,'').trim();
@@ -170,9 +170,9 @@ js=r"""
   if(stageGrid&&!stageGrid.children.length){
    if($('stagePage'))$('stagePage').classList.add('hidden');
    if($('examPage'))$('examPage').classList.remove('hidden');
-   const mapped=(window.rrbSubjectMap&&window.rrbSubjectMap[name])||[];
+   const mapped=(typeof rrbSubjectMap!=='undefined'&&rrbSubjectMap[name])||[];
    if($('subjectGrid')){
-    const subjects=mapped.length?mapped:((window.examSubjects&&window.examSubjects[name])||[]);
+    const subjects=mapped.length?mapped:((typeof examSubjects!=='undefined'&&examSubjects[name])||[]);
     $('subjectGrid').innerHTML=subjects.map(s=>'<div class="rrb-admin-folder-row"><button class="subject" type="button" onclick="openSubject('+JSON.stringify(s)+')"><b>📁 '+esc(s)+'</b><small>Chapter-wise →</small></button>'+(admin()?'<button class="rrb-admin-dot" type="button" onclick="rrbFolderMenu(\'subject\','+JSON.stringify(name)+','+JSON.stringify(s)+',\'\')">⋮</button>':'')+'</div>').join('')+(admin()?'<button class="rrb-admin-add" type="button" onclick="rrbAddSubject()">＋ Add Subject</button>':'');
    }
   }
