@@ -144,7 +144,8 @@ service cloud.firestore {
         && request.resource.data.expiresAt > request.time
         && request.resource.data.durationMinutes in [30, 45, 60, 90, 120, 150, 180]
         && request.resource.data.expiresAt <= request.time + duration.value(180, 'm')
-        && request.resource.data.expiresAtMs is int\n        && (!('style' in request.resource.data) || validNotificationStyle(request.resource.data.style));
+        && request.resource.data.expiresAtMs is int
+        && (!('style' in request.resource.data) || validNotificationStyle(request.resource.data.style));
       allow update: if isQuestionAdmin()
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['title', 'body', 'visibility', 'durationMinutes', 'expiresAt', 'expiresAtMs', 'style'])
         && request.resource.data.diff(resource.data).affectedKeys().hasAny(['title', 'body', 'visibility', 'durationMinutes', 'expiresAt', 'expiresAtMs', 'style'])
