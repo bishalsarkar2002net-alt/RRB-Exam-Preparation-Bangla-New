@@ -8,35 +8,45 @@ if 'id="rrb-home-greeting-cyclic-animation"' in s:
 
 css = r"""
 <style id="rrb-home-greeting-cyclic-animation-css">
-#rrbStudentGreeting .rrb-greeting-animation-text{display:inline-block;position:relative;white-space:nowrap}
-#rrbStudentGreeting .rrb-greeting-char{display:inline-block;position:relative;will-change:transform,text-shadow,filter}
-#rrbStudentGreeting .rrb-greeting-bang{z-index:2;transform-origin:center}
-#rrbStudentGreeting.rrb-greeting-orbit .rrb-greeting-bang{animation:rrbBangOrbit 2200ms cubic-bezier(.42,0,.25,1) both}
-#rrbStudentGreeting.rrb-greeting-orbit .rrb-greeting-char:not(.rrb-greeting-bang){animation:rrbOrbitTextGlow 2200ms ease-out both}
-@keyframes rrbOrbitTextGlow{
-  0%,100%{text-shadow:none;filter:none}
-  35%,70%{text-shadow:0 0 5px #fff,0 0 11px rgba(255,255,255,.95);filter:brightness(1.3)}
+#rrbStudentGreeting .rrb-greeting-animation-text{
+ display:inline-block;position:relative;white-space:nowrap;isolation:isolate;
 }
-#rrbStudentGreeting.rrb-greeting-orbit .rrb-greeting-char{color:inherit}
-.rrb-header-diamond-sweep{position:absolute!important;inset:0!important;z-index:20!important;pointer-events:none!important;overflow:hidden!important;border-radius:inherit!important;opacity:0}
-.rrb-header-diamond-sweep::before{content:"";position:absolute;top:-45%;bottom:-45%;left:-42%;width:30%;transform:skewX(-24deg);background:linear-gradient(90deg,transparent 0%,rgba(255,255,255,.10) 25%,rgba(255,255,255,.95) 48%,rgba(255,255,255,.24) 62%,transparent 100%);filter:drop-shadow(0 0 5px rgba(255,255,255,.95)) drop-shadow(0 0 12px rgba(255,255,255,.7))}
-.rrb-header-diamond-sweep.rrb-sweep-active{opacity:1}
-.rrb-header-diamond-sweep.rrb-sweep-active::before{animation:rrbDiamondSweep 1350ms cubic-bezier(.18,.68,.3,1) both}
-@keyframes rrbDiamondSweep{0%{left:-42%;opacity:0}12%{opacity:1}85%{opacity:.9}100%{left:112%;opacity:0}}
+#rrbStudentGreeting .rrb-greeting-char{
+ display:inline-block;position:relative;z-index:1;will-change:transform,text-shadow,filter;
+}
+#rrbStudentGreeting .rrb-greeting-bang{
+ z-index:5;transform-origin:center center;color:#ef233c!important;
+ text-shadow:0 1px 2px #0005;
+}
+#rrbStudentGreeting.rrb-admin-account .rrb-greeting-bang{
+ color:#080808!important;text-shadow:0 1px 2px #ffffff55;
+}
+#rrbStudentGreeting.rrb-greeting-orbit .rrb-greeting-bang{
+ animation:rrbBangOrbit3D 2600ms cubic-bezier(.42,0,.25,1) both;
+}
+@keyframes rrbBangOrbit3D{
+ 0%{transform:translate(0,0) scale(1);z-index:5;filter:drop-shadow(0 2px 2px #0006)}
+ 12%{transform:translate(0,-16px) scale(1.75);z-index:5;filter:drop-shadow(0 4px 4px #0008)}
+ 28%{transform:translate(var(--rrb-orbit-right),-16px) scale(1.75);z-index:5}
+ 42%{transform:translate(var(--rrb-orbit-right),0) scale(1.55);z-index:5}
+ 54%{transform:translate(var(--rrb-orbit-right),var(--rrb-orbit-down)) scale(1.45);z-index:0;filter:drop-shadow(0 1px 1px #0005)}
+ 68%{transform:translate(var(--rrb-orbit-left),var(--rrb-orbit-down)) scale(1.45);z-index:0}
+ 82%{transform:translate(var(--rrb-orbit-left),-16px) scale(1.65);z-index:5}
+ 94%{transform:translate(0,-10px) scale(1.7);z-index:5}
+ 100%{transform:translate(0,0) scale(1);z-index:5;filter:none}
+}
 @media(prefers-reduced-motion:reduce){
- #rrbStudentGreeting.rrb-greeting-orbit .rrb-greeting-bang,
- #rrbStudentGreeting.rrb-greeting-orbit .rrb-greeting-char{animation-duration:1ms!important}
- .rrb-header-diamond-sweep.rrb-sweep-active::before{animation-duration:1ms!important}
+ #rrbStudentGreeting.rrb-greeting-orbit .rrb-greeting-bang{animation-duration:1ms!important}
 }
 </style>
 """
-s = s.replace("</head>", css + "\\n</head>", 1)
+s = s.replace("</head>", css + "\n</head>", 1)
 
 js = r"""
 <script id="rrb-home-greeting-cyclic-animation">
 (function(){
  'use strict';
- var greetingId='rrbStudentGreeting', timer=null, running=false, sweepTimer=null, sweepHost=null, sweepNode=null;
+ var greetingId='rrbStudentGreeting',timer=null,running=false;
  function visible(el){
   if(!el||!el.isConnected)return false;
   var st=getComputedStyle(el),r=el.getBoundingClientRect();
@@ -44,7 +54,7 @@ js = r"""
  }
  function isHome(){
   if(document.visibilityState==='hidden')return false;
-  var g=document.getElementById(greetingId); if(!visible(g))return false;
+  var g=document.getElementById(greetingId);if(!visible(g))return false;
   var pages=document.querySelectorAll('.screen.active,.page.active,.tab-page.active,[data-page].active,[role="tabpanel"]:not([hidden])');
   for(var i=0;i<pages.length;i++){
    if(!visible(pages[i]))continue;
@@ -61,13 +71,18 @@ js = r"""
   }
   return true;
  }
+ function adminAccount(){
+  var state=window.rrbQuestionAdminState||{};
+  return !!(state.admin||state.owner||state.isAdmin||state.isOwner);
+ }
  function render(){
   var g=document.getElementById(greetingId);if(!g)return;
+  g.classList.toggle('rrb-admin-account',adminAccount());
   var wrap=g.querySelector(':scope > .rrb-greeting-animation-text'),source='';
   if(wrap)source=wrap.getAttribute('data-source')||'';
   else for(var i=0;i<g.childNodes.length;i++)if(g.childNodes[i].nodeType===3)source+=g.childNodes[i].nodeValue;
   if(!source)return;
-  if(wrap&&wrap.getAttribute('data-source')===source)return;
+  if(wrap&&wrap.getAttribute('data-source')===source){prepareOrbit();return;}
   if(!wrap){
    wrap=document.createElement('span');wrap.className='rrb-greeting-animation-text';
    var node=null;for(var n=0;n<g.childNodes.length;n++)if(g.childNodes[n].nodeType===3){node=g.childNodes[n];break;}
@@ -85,39 +100,10 @@ js = r"""
   var g=document.getElementById(greetingId),wrap=g&&g.querySelector('.rrb-greeting-animation-text'),bang=wrap&&wrap.querySelector('.rrb-greeting-bang');
   if(!wrap||!bang)return;
   var w=wrap.offsetWidth,h=wrap.offsetHeight,x=bang.offsetLeft+bang.offsetWidth/2,y=bang.offsetTop+bang.offsetHeight/2;
-  var pad=7,left=pad-x,top=pad-y,right=w+pad-x,bottom=h+pad-y;
-  var path=[
-   '0%{transform:translate(0,0)}',
-   '12%{transform:translate('+left+'px,'+top+'px)}',
-   '35%{transform:translate('+right+'px,'+top+'px)}',
-   '58%{transform:translate('+right+'px,'+bottom+'px)}',
-   '81%{transform:translate('+left+'px,'+bottom+'px)}',
-   '94%{transform:translate('+left+'px,'+top+'px)}',
-   '100%{transform:translate(0,0)}'
-  ].join('');
-  var style=document.getElementById('rrb-bang-orbit-dynamic');
-  if(!style){style=document.createElement('style');style.id='rrb-bang-orbit-dynamic';document.head.appendChild(style);}
-  style.textContent='@keyframes rrbBangOrbit{'+path+'}';
- }
- function clearSweep(){
-  if(sweepTimer)clearTimeout(sweepTimer);sweepTimer=null;
-  if(sweepNode&&sweepNode.parentNode)sweepNode.parentNode.removeChild(sweepNode);
-  sweepNode=null;sweepHost=null;
- }
- function findHeader(g){
-  return g.closest('header,.home-header,.app-header,.top-header')||g.parentElement;
- }
- function runSweep(){
-  if(!isHome())return;
-  var g=document.getElementById(greetingId),host=g&&findHeader(g);
-  if(!host)return;
-  if(host!==sweepHost){clearSweep();sweepHost=host;}
-  if(!sweepNode){
-   var st=getComputedStyle(host);if(st.position==='static')host.style.position='relative';
-   sweepNode=document.createElement('span');sweepNode.className='rrb-header-diamond-sweep';sweepNode.setAttribute('aria-hidden','true');host.appendChild(sweepNode);
-  }
-  sweepNode.classList.remove('rrb-sweep-active');void sweepNode.offsetWidth;sweepNode.classList.add('rrb-sweep-active');
-  sweepTimer=setTimeout(function(){if(sweepNode)sweepNode.classList.remove('rrb-sweep-active');},1450);
+  var left=Math.max(0,8-x),right=Math.max(0,w+8-x),down=Math.max(8,h+8-y);
+  wrap.style.setProperty('--rrb-orbit-left',left+'px');
+  wrap.style.setProperty('--rrb-orbit-right',right+'px');
+  wrap.style.setProperty('--rrb-orbit-down',down+'px');
  }
  function cycle(){
   if(!isHome()){running=false;return;}
@@ -129,9 +115,13 @@ js = r"""
   },10000);
  }
  function sync(){
-  render();var home=isHome();
-  if(home&&!running){running=true;cycle();runSweep();}
-  if(!home&&running){if(timer)clearTimeout(timer);timer=null;running=false;var g=document.getElementById(greetingId);if(g)g.classList.remove('rrb-greeting-orbit');clearSweep();}
+  render();
+  var home=isHome();
+  if(home&&!running){running=true;cycle();}
+  if(!home&&running){
+   if(timer)clearTimeout(timer);timer=null;running=false;
+   var g=document.getElementById(greetingId);if(g)g.classList.remove('rrb-greeting-orbit');
+  }
  }
  function init(){
   render();sync();
@@ -140,13 +130,13 @@ js = r"""
   new MutationObserver(function(){sync();}).observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:['class','style','hidden','aria-selected','aria-current']});
   document.addEventListener('visibilitychange',sync);window.addEventListener('pageshow',sync);window.addEventListener('focus',sync);
   document.addEventListener('click',function(){setTimeout(sync,80);},true);
-  setInterval(function(){sync();if(isHome()&&!sweepTimer)runSweep();},1000);
+  setInterval(sync,1000);
   window.addEventListener('resize',prepareOrbit);
  }
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();
 })();
 </script>
 """
-s=s.replace("</body>",js+"\\n</body>",1)
-p.write_text(s,encoding="utf-8")
-print("Updated Home greeting to white-only exclamation orbit and periodic diamond shimmer across the header.")
+s = s.replace("</body>", js + "\n</body>", 1)
+p.write_text(s, encoding="utf-8")
+print("Applied oversized red student / black admin 3D exclamation orbit; removed diamond shimmer.")
