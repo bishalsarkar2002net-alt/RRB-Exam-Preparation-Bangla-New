@@ -21,7 +21,6 @@ style = r"""
   -webkit-background-clip: text;
   background-clip: text;
   -webkit-text-fill-color: transparent;
-  color: transparent !important;
   animation: rrbHomeHeaderLightSweep 4.8s ease-in-out infinite;
 }
 @keyframes rrbHomeHeaderLightSweep {
@@ -33,7 +32,6 @@ style = r"""
     animation: none !important;
     background-image: none !important;
     -webkit-text-fill-color: currentColor;
-    color: inherit !important;
   }
 }
 </style>
