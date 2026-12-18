@@ -319,7 +319,7 @@ js = r"""
  setInterval(function(){if($('notificationsPage')&&!$('notificationsPage').classList.contains('hidden'))window.renderNotifications();},15000);
  setInterval(function(){try{if(native())native().loadAdminNotifications();}catch(e){}},5*60*1000);
  const oldAnswerSingle=window.answerSingleQuestion;
- if(oldAnswerSingle)window.answerSingleQuestion=function(k){oldAnswerSingle(k);setTimeout(function(){const buttons=document.querySelectorAll('#singleQuestionOptions button');buttons.forEach((b,i)=>{const key=['A','B','C','D'][i];if(b.style.background&&key===String((window.rrbSingleQuestion||{}).answer||'').toUpperCase())b.classList.add('rrb-answer-correct');else if(b.style.background)b.classList.add('rrb-answer-wrong');});},0);};
+ if(oldAnswerSingle)window.answerSingleQuestion=function(k){oldAnswerSingle(k);setTimeout(function(){const correct=typeof rrbSingleQuestion!=='undefined'?String(rrbSingleQuestion.answer||'').toUpperCase():'';const buttons=document.querySelectorAll('#singleQuestionOptions button');buttons.forEach((b,i)=>{const key=['A','B','C','D'][i];if(b.style.background&&key===correct)b.classList.add('rrb-answer-correct');else if(b.style.background)b.classList.add('rrb-answer-wrong');});},0);};
 
  window.rrbContextQuestionMenu=function(id){
   if(!isAdmin())return;
@@ -371,10 +371,10 @@ js = r"""
  }
  function refreshVisibleFolderGrids(){
   if($('examPage')&&!$('examPage').classList.contains('hidden')){
-   const grid=$('subjectGrid');if(grid){const exam=currentExam;const subjects=subjectList(exam);grid.innerHTML=subjects.map(s=>'<div class="rrb-admin-folder-row"><button class="subject" type="button" onclick="openSubject('+JSON.stringify(s)+')"><b>📁 '+esc(s)+'</b><small>Subject → Chapters</small></button>'+(isAdmin()?'<button class="rrb-admin-dot" type="button" aria-label="Subject options" onclick="rrbFolderMenu(\\'subject\\','+JSON.stringify(exam)+','+JSON.stringify(s)+',\\'\\')">⋮</button>':'')+'</div>').join('')+(isAdmin()?'<button class="rrb-admin-add" type="button" onclick="rrbAddSubject()">＋ Add Subject</button>':'');}
+   const grid=$('subjectGrid');if(grid){const exam=currentExam;const subjects=subjectList(exam);grid.innerHTML=subjects.map(s=>'<div class="rrb-admin-folder-row"><button class="subject" type="button" onclick="openSubject('+JSON.stringify(s)+')"><b>📁 '+esc(s)+'</b><small>Subject → Chapters</small></button>'+(isAdmin()?'<button class="rrb-admin-dot" type="button" aria-label="Subject options" onclick="rrbFolderMenu(\'subject\','+JSON.stringify(exam)+','+JSON.stringify(s)+',\'\')">⋮</button>':'')+'</div>').join('')+(isAdmin()?'<button class="rrb-admin-add" type="button" onclick="rrbAddSubject()">＋ Add Subject</button>':'');}
   }
   if($('subjectPage')&&!$('subjectPage').classList.contains('hidden')){
-   const grid=$('chapterGrid');if(grid){const exam=currentExam,subject=currentSubject;const chapters=chapterList(exam,subject);grid.innerHTML=chapters.map(c=>'<div class="rrb-admin-folder-row"><button class="subject" type="button" onclick="selectChapter('+JSON.stringify(c)+')"><b>📁 '+esc(c)+'</b><small>Chapter → Practice Mode</small></button>'+(isAdmin()?'<button class="rrb-admin-dot" type="button" aria-label="Chapter options" onclick="rrbFolderMenu(\\'chapter\\','+JSON.stringify(exam)+','+JSON.stringify(subject)+','+JSON.stringify(c)+')">⋮</button>':'')+'</div>').join('')+(isAdmin()?'<button class="rrb-admin-add" type="button" onclick="rrbAddChapter()">＋ Add Chapter</button>':'');}
+   const grid=$('chapterGrid');if(grid){const exam=currentExam,subject=currentSubject;const chapters=chapterList(exam,subject);grid.innerHTML=chapters.map(c=>'<div class="rrb-admin-folder-row"><button class="subject" type="button" onclick="selectChapter('+JSON.stringify(c)+')"><b>📁 '+esc(c)+'</b><small>Chapter → Practice Mode</small></button>'+(isAdmin()?'<button class="rrb-admin-dot" type="button" aria-label="Chapter options" onclick="rrbFolderMenu(\'chapter\','+JSON.stringify(exam)+','+JSON.stringify(subject)+','+JSON.stringify(c)+')">⋮</button>':'')+'</div>').join('')+(isAdmin()?'<button class="rrb-admin-add" type="button" onclick="rrbAddChapter()">＋ Add Chapter</button>':'');}
   }
  }
  const oldOpenExam=window.openExam;
@@ -386,7 +386,7 @@ js = r"""
   if($('examPage'))$('examPage').classList.remove('hidden');
   const grid=$('subjectGrid');if(grid){
    const subjects=subjectList(name);
-   grid.innerHTML=subjects.map(s=>'<div class="rrb-admin-folder-row"><button class="subject" type="button" onclick="openSubject('+JSON.stringify(s)+')"><b>📁 '+esc(s)+'</b><small>Subject → Chapters</small></button>'+(isAdmin()?'<button class="rrb-admin-dot" type="button" aria-label="Subject options" onclick="rrbFolderMenu(\\'subject\\','+JSON.stringify(name)+','+JSON.stringify(s)+',\\'\\')">⋮</button>':'')+'</div>').join('')+(isAdmin()?'<button class="rrb-admin-add" type="button" onclick="rrbAddSubject()">＋ Add Subject</button>':'');
+   grid.innerHTML=subjects.map(s=>'<div class="rrb-admin-folder-row"><button class="subject" type="button" onclick="openSubject('+JSON.stringify(s)+')"><b>📁 '+esc(s)+'</b><small>Subject → Chapters</small></button>'+(isAdmin()?'<button class="rrb-admin-dot" type="button" aria-label="Subject options" onclick="rrbFolderMenu(\'subject\','+JSON.stringify(name)+','+JSON.stringify(s)+',\'\')">⋮</button>':'')+'</div>').join('')+(isAdmin()?'<button class="rrb-admin-add" type="button" onclick="rrbAddSubject()">＋ Add Subject</button>':'');
   }
   if(native())native().loadQuestionBank();
  };
@@ -398,7 +398,7 @@ js = r"""
   if($('subjectPage'))$('subjectPage').classList.remove('hidden');
   const grid=$('chapterGrid');if(grid){
    const chapters=chapterList(currentExam,subject);
-   grid.innerHTML=chapters.map(c=>'<div class="rrb-admin-folder-row"><button class="subject" type="button" onclick="selectChapter('+JSON.stringify(c)+')"><b>📁 '+esc(c)+'</b><small>Chapter → Practice Mode</small></button>'+(isAdmin()?'<button class="rrb-admin-dot" type="button" aria-label="Chapter options" onclick="rrbFolderMenu(\\'chapter\\','+JSON.stringify(currentExam)+','+JSON.stringify(subject)+','+JSON.stringify(c)+')">⋮</button>':'')+'</div>').join('')+(isAdmin()?'<button class="rrb-admin-add" type="button" onclick="rrbAddChapter()">＋ Add Chapter</button>':'');
+   grid.innerHTML=chapters.map(c=>'<div class="rrb-admin-folder-row"><button class="subject" type="button" onclick="selectChapter('+JSON.stringify(c)+')"><b>📁 '+esc(c)+'</b><small>Chapter → Practice Mode</small></button>'+(isAdmin()?'<button class="rrb-admin-dot" type="button" aria-label="Chapter options" onclick="rrbFolderMenu(\'chapter\','+JSON.stringify(currentExam)+','+JSON.stringify(subject)+','+JSON.stringify(c)+')">⋮</button>':'')+'</div>').join('')+(isAdmin()?'<button class="rrb-admin-add" type="button" onclick="rrbAddChapter()">＋ Add Chapter</button>':'');
   }
   if(native())native().loadQuestionBank();
  };
@@ -429,7 +429,7 @@ js = r"""
  const oldStartPractice=window.startPracticeMode;
  window.startPracticeMode=function(){if(typeof window.requireStudentAccount==='function'&&!window.requireStudentAccount())return;if(!currentChapter){alert('Practice Mode শুধু Chapter-এর ভিতরে পাওয়া যাবে।');return;}if(oldStartPractice)oldStartPractice.apply(this,arguments);};
  const oldRenderBank=window.onQuestionBankLoaded;
- if(oldRenderBank)window.onQuestionBankLoaded=function(items,synced){oldRenderBank(items,synced);setTimeout(function(){refreshVisibleFolderGrids();if($('notificationsPage')&&!$('notificationsPage').classList.contains('hidden'))window.renderNotifications();},100);};
+ if(oldRenderBank)window.onQuestionBankLoaded=function(items,synced){oldRenderBank(items,synced);setTimeout(function(){refreshVisibleFolderGrids();window.renderNotifications();},100);};
  // Rebuild profile identity and admin affordances after every role update.
  profileBadge();ensurePostButton();
 })();
