@@ -76,6 +76,96 @@ java = java.replace('''                    String gender=o.optString("avatarGend
                     Map<String,Object> p=new HashMap<>();
                     p.put("profileAddress",address);p.put("preparationExam",exam);p.put("age",age);
                     p.put("updatedAt",FieldValue.serverTimestamp());''')
+
+# Add explicit profile view/edit mode, gender persistence and a success animation.
+html = html.replace(
+'''  <label class="rrb-profile-label" for="rrbProfileAge">Age</label><input class="field" id="rrbProfileAge" type="number" min="5" max="100" inputmode="numeric" placeholder="Your age">''',
+'''  <label class="rrb-profile-label" for="rrbProfileAge">Age</label><input class="field" id="rrbProfileAge" type="number" min="5" max="100" inputmode="numeric" placeholder="Your age">
+  <label class="rrb-profile-label" for="rrbProfileGender">Gender</label><select class="field" id="rrbProfileGender"><option value="">Select Gender</option><option value="Male">Male</option><option value="Female">Female</option></select>'''
+)
+html = html.replace(
+'''<button type="button" id="rrbSaveProfileBtn" class="primary" onclick="rrbSaveStudentProfile()" hidden>Save Profile</button>''',
+'''<button type="button" id="rrbEditProfileBtn" class="primary" onclick="rrbEditStudentProfile()">Edit Profile</button>
+  <button type="button" id="rrbSaveProfileBtn" class="primary" onclick="rrbSaveStudentProfile()" hidden>Save</button>
+  <div id="rrbProfileSaveAnimation" class="rrb-profile-save-animation" hidden><div class="rrb-save-check">✓</div><b>Profile Saved Successfully!</b></div>'''
+)
+for field_id in ["rrbProfileAddress","rrbProfileExam","rrbProfileAge","rrbProfileGender"]:
+    html = html.replace('id="'+field_id+'"', 'id="'+field_id+'" disabled')
+html = html.replace(
+'''  age:$('rrbProfileAge').value
+ });}''',
+'''  age:$('rrbProfileAge').value,
+  gender:$('rrbProfileGender').value
+ });}'''
+)
+html = html.replace("['rrbProfileAddress','rrbProfileExam','rrbProfileAge'].forEach(id=>{",
+                    "['rrbProfileAddress','rrbProfileExam','rrbProfileAge','rrbProfileGender'].forEach(id=>{")
+html = html.replace(
+'''  $('rrbProfileAddress').value=d.profileAddress||'';$('rrbProfileExam').value=d.preparationExam||'';$('rrbProfileAge').value=d.age||'';''',
+'''  $('rrbProfileAddress').value=d.profileAddress||'';$('rrbProfileExam').value=d.preparationExam||'';$('rrbProfileAge').value=d.age||'';$('rrbProfileGender').value=d.avatarGender||'';'''
+)
+editFns = r"""
+ function rrbSetProfileReadOnly(readOnly){
+  ['rrbProfileAddress','rrbProfileExam','rrbProfileAge','rrbProfileGender'].forEach(id=>$(id).disabled=!!readOnly);
+  $('rrbEditProfileBtn').hidden=!readOnly;$('rrbSaveProfileBtn').hidden=!!readOnly;
+ }
+ window.rrbEditStudentProfile=()=>{rrbSetProfileReadOnly(false);$('rrbProfileStatus').textContent='Edit your details and press Save.';};
+ function rrbShowProfileSaved(){
+  const panel=$('rrbProfileSaveAnimation');panel.hidden=false;panel.classList.remove('show');void panel.offsetWidth;panel.classList.add('show');
+  setTimeout(()=>{panel.hidden=true;rrbSetProfileReadOnly(true);rrbSetProfileBaseline();$('rrbProfileStatus').textContent='';},1400);
+ }
+"""
+if "window.rrbEditStudentProfile" not in html:
+    html = html.replace(" window.rrbSaveStudentProfile=()=>{", editFns + "\n window.rrbSaveStudentProfile=()=>{")
+html = html.replace(
+'''  const age=Number($('rrbProfileAge').value);
+  if(!Number.isInteger(age)||age<5||age>100){window.onStudentProfileError('Age must be between 5 and 100.');return;}''',
+'''  const age=Number($('rrbProfileAge').value),gender=$('rrbProfileGender').value;
+  if(!Number.isInteger(age)||age<5||age>100){window.onStudentProfileError('Age must be between 5 and 100.');return;}
+  if(gender!=='Male'&&gender!=='Female'){window.onStudentProfileError('Please select Male or Female.');return;}'''
+)
+html = html.replace(
+'''  native().saveStudentProfile(JSON.stringify({profileAddress:$('rrbProfileAddress').value.trim(),preparationExam:$('rrbProfileExam').value,age:age}));''',
+'''  native().saveStudentProfile(JSON.stringify({profileAddress:$('rrbProfileAddress').value.trim(),preparationExam:$('rrbProfileExam').value,age:age,avatarGender:gender}));'''
+)
+html = html.replace(
+''' window.onStudentProfileSaved=m=>{$('rrbProfileStatus').textContent=m||'Profile saved.';$('rrbSaveProfileBtn').hidden=true;};''',
+''' window.onStudentProfileSaved=m=>{$('rrbProfileStatus').textContent=m||'Profile saved.';rrbShowProfileSaved();};'''
+)
+successCss = r"""
+<style id="rrb-profile-save-animation-css">
+.rrb-profile-save-animation{margin:14px auto;padding:16px;border-radius:16px;background:#ecfdf5;color:#166534;text-align:center}
+.rrb-profile-save-animation[hidden]{display:none!important}
+.rrb-profile-save-animation.show{animation:rrbProfileSavedPop .55s cubic-bezier(.2,.8,.2,1) both}
+.rrb-save-check{width:48px;height:48px;border-radius:50%;background:#16a34a;color:white;font-size:30px;line-height:48px;margin:0 auto 8px;animation:rrbProfileCheck .5s ease-out both}
+@keyframes rrbProfileSavedPop{0%{opacity:0;transform:translateY(12px) scale(.94)}100%{opacity:1;transform:translateY(0) scale(1)}}
+@keyframes rrbProfileCheck{0%{transform:scale(.3) rotate(-45deg);opacity:0}75%{transform:scale(1.15)}100%{transform:scale(1);opacity:1}}
+html[data-rrb-theme="dark"] .rrb-profile-save-animation{background:#123b2c;color:#bbf7d0}
+</style>
+"""
+if 'id="rrb-profile-save-animation-css"' not in html:
+    html=html.replace("</head>",successCss+"\n</head>",1)
+java = java.replace(
+'''                    int age=o.optInt("age",0);
+                    if(address.length()>300||exam.length()>100||age<5||age>100){
+                        callJs("window.onStudentProfileError('Enter a valid address, exam, and age (5–100).');");return;
+                    }
+                    Map<String,Object> p=new HashMap<>();
+                    p.put("profileAddress",address);p.put("preparationExam",exam);p.put("age",age);
+                    p.put("updatedAt",FieldValue.serverTimestamp());''',
+'''                    String gender=o.optString("avatarGender","").trim();
+                    int age=o.optInt("age",0);
+                    if(address.length()>300||exam.length()>100||age<5||age>100||!("Male".equals(gender)||"Female".equals(gender))){
+                        callJs("window.onStudentProfileError('Enter a valid address, exam, age (5–100), and choose Male or Female.');");return;
+                    }
+                    Map<String,Object> p=new HashMap<>();
+                    p.put("profileAddress",address);p.put("preparationExam",exam);p.put("age",age);
+                    p.put("avatarGender",gender);p.put("avatar","Male".equals(gender)?"male":"female");
+                    p.put("updatedAt",FieldValue.serverTimestamp());'''
+)
+if 'p.put("avatarGender",gender)' not in java: raise SystemExit("Gender persistence insertion failed.")
+if "rrbEditStudentProfile" not in html or "rrbProfileGender" not in html: raise SystemExit("Edit UI validation failed.")
+
 html_path.write_text(html, encoding="utf-8")
 java_path.write_text(java, encoding="utf-8")
 
