@@ -371,7 +371,7 @@ html = re.sub(r'<button id="rrbQuestionAdminHomeButton"[^>]*>.*?</button>\\s*', 
 
 admin_css = r"""
 <style id="rrb-question-admin-css">
-#rrbQuestionAdminHomeButton{display:none!important} #adminPanel{padding:14px 0} .adm-card{background:#f7faff;border:1px solid #dce7f5;border-radius:14px;padding:13px;margin:10px 0}
+#rrbQuestionAdminHomeButton{display:none!important} #admManageAdminsTab{display:none!important} #adminPanel{padding:14px 0} .adm-card{background:#f7faff;border:1px solid #dce7f5;border-radius:14px;padding:13px;margin:10px 0}
 .adm-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}.adm-btn{border:1px solid #d5e0ef;background:#fff;border-radius:10px;padding:10px;color:#174b91;font-weight:700}
 .adm-field{width:100%;border:1px solid #cbd7e7;border-radius:10px;padding:11px;margin:5px 0 10px;font:inherit;background:#fff}
 .adm-label{font-size:12px;font-weight:800;color:#334b6b;display:block;margin-top:8px}
@@ -472,7 +472,7 @@ admin_js = r"""
   if(notice){notice.style.display=((role.email==='bishalsarkar2002.net@gmail.com'||role.invited)&&!role.verified)?'block':'none';}
   const homeAdminShortcut=$('rrbQuestionAdminHomeButton');if(homeAdminShortcut)homeAdminShortcut.style.display='none';
   const canManageAdmins=role.owner===true&&role.admin===true&&role.verified===true;
-  $('admManageAdminsTab').style.display=canManageAdmins?'block':'none';
+  $('admManageAdminsTab').style.display='none';
   $('admAdminsTab').style.display='none';
   $('admRoleLabel').textContent=role.owner?'Main Admin':(role.admin?'Sub Admin':'');
   if(role.admin){native().loadQuestionBank();native().loadQuestionFolders();if(role.owner)native().listQuestionAdmins();}
@@ -513,11 +513,14 @@ admin_js = r"""
   hideAll();$('adminPanel').classList.remove('hidden');showAdminTab('folders');
   native().loadQuestionBank();native().loadQuestionFolders();if(role.owner)native().listQuestionAdmins();
  };
+ // Keep Admin panel hidden on all ordinary app tabs. Main Admin's Sub Admin shortcut opens it explicitly.
+ const originalHideAll=window.hideAll;
+ if(typeof originalHideAll==='function')window.hideAll=function(){originalHideAll.apply(this,arguments);const panel=$('adminPanel');if(panel){panel.classList.add('hidden');panel.style.display='none';}};
  window.showAdminTab=function(tab){
   const canManageAdmins=role.owner===true&&role.admin===true&&role.verified===true;
   if(tab==='admins'&&!canManageAdmins)tab='folders';
   ['folders','editor','bank','admins'].forEach(k=>$('adm'+k[0].toUpperCase()+k.slice(1)+'Tab').style.display=k===tab?'block':'none');
-  $('admManageAdminsTab').style.display=canManageAdmins?'block':'none';
+  $('admManageAdminsTab').style.display='none';
   const adminOnly=tab==='admins'&&canManageAdmins;
   const title=$('admPanelTitle'),description=$('admPanelDescription'),navigation=$('admPanelNavigation');
   if(title)title.textContent=adminOnly?'Admin Management':'Question Management';
