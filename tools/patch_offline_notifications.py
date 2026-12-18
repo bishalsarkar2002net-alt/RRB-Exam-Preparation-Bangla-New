@@ -22,6 +22,28 @@ script = r"""
     return items;
   }
   function escapeHtml(v){return String(v==null?'':v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+  function adminCanManage(){
+    const role=window.rrbQuestionAdminState||{};
+    const sw=document.getElementById('rrbAdminThemeSwitch');
+    return role.admin===true && !!sw && sw.getAttribute('aria-checked')==='true'
+      && !!document.documentElement.getAttribute('data-rrb-admin-theme');
+  }
+  window.rrbEditLocalNotification=function(id){
+    if(!adminCanManage())return;
+    const items=clean(),item=items.find(x=>String(x.id)===String(id));
+    if(!item)return;
+    const title=prompt('Edit notification title:',item.title||'');
+    if(title===null)return;
+    const body=prompt('Edit notification message:',item.body||'');
+    if(body===null)return;
+    if(!title.trim()&&!body.trim()){alert('Title অথবা message লিখুন।');return;}
+    item.title=title.trim();item.body=body.trim();write(KEY,items);render();
+  };
+  window.rrbDeleteLocalNotification=function(id){
+    if(!adminCanManage())return;
+    if(!confirm('এই ৩০ মিনিটের পোস্টটি Delete করবেন?'))return;
+    write(KEY,clean().filter(x=>String(x.id)!==String(id)));render();
+  };
   function add(title,body,id){
     const items=clean();
     if(items.some(x=>String(x.id)===String(id)))return;
@@ -62,7 +84,8 @@ script = r"""
     const affairs=Array.isArray(data.currentAffairs)?data.currentAffairs:[];
     if(count)count.textContent=String(items.length+existing.length+questions.length+affairs.length);
     if(!list)return;
-    const alerts=items.slice().reverse().map(x=>'<div class="notice" style="margin-bottom:10px"><b>'+escapeHtml(x.title)+'</b><p>'+escapeHtml(x.body)+'</p><small>সংরক্ষিত নোটিফিকেশন</small></div>');
+    const canManage=adminCanManage();
+    const alerts=items.slice().reverse().map(x=>'<div class="notice" data-local-notification-id="'+escapeHtml(x.id)+'" style="margin-bottom:10px"><b>'+escapeHtml(x.title)+'</b><p>'+escapeHtml(x.body)+'</p><small>সংরক্ষিত নোটিফিকেশন • ৩০ মিনিট</small>'+(canManage?'<div style="display:flex;gap:8px;margin-top:9px"><button type="button" class="secondary" onclick="rrbEditLocalNotification('+JSON.stringify(String(x.id))+')">✏️ Edit / Update</button><button type="button" class="adm-btn adm-danger" onclick="rrbDeleteLocalNotification('+JSON.stringify(String(x.id))+')">Delete</button></div>':'')+'</div>');
     const updates=existing.slice().reverse().map(n=>'<div class="notice"><b>'+escapeHtml(n.title||'Update')+'</b><p>'+escapeHtml(n.description||'New content added')+'</p></div>');
     // Never reveal question text/options in the public notification list.
     // Opening a question goes through the Firebase student-account gate.
