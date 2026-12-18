@@ -334,7 +334,11 @@ js = r"""
  const oldOpenSingle=window.openSingleQuestion;
  window.openSingleQuestion=function(id){
   if(typeof window.requireStudentAccount==='function'&&!window.requireStudentAccount()){window.__rrbPendingQuestionId=id;return;}
-  const q=publishedFirestoreQuestions().find(x=>String(x.id)===String(id));
+  const liveQuestions=(window.liveContentData&&Array.isArray(window.liveContentData.questions))?window.liveContentData.questions:[];
+  const bank=(typeof questionBank!=='undefined'&&Array.isArray(questionBank))?questionBank:[];
+  const q=publishedFirestoreQuestions().find(x=>String(x.id)===String(id))
+   ||liveQuestions.find(x=>String(x.id)===String(id))
+   ||bank.find(x=>String(x.id)===String(id)||String(x.id)==='live-'+String(id));
   if(!q){if(oldOpenSingle)oldOpenSingle(id);return;}
   activeBankQuestion=q;activeBankAnswered=false;
   if(typeof hideAll==='function')hideAll();
