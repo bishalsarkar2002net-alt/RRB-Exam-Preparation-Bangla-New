@@ -44,7 +44,7 @@ native_methods = r"""
             if (u == null || email.isEmpty()) { adminDenied(); return; }
             if (isOwnerAccount()) { action.run(); return; }
             firestore.collection("admins").document(email).get()
-                .addOnSuccessListener(doc -> { if (doc.exists()) action.run(); else adminDenied(); })
+                .addOnSuccessListener(doc -> { if (doc.exists() && "question_admin".equals(doc.getString("role"))) action.run(); else adminDenied(); })
                 .addOnFailureListener(e -> adminDenied());
         }
         private Object jsonToValue(Object value) throws Exception {
@@ -469,7 +469,7 @@ admin_js = r"""
   if(notice){notice.style.display=((role.email==='bishalsarkar2002.net@gmail.com'||role.invited)&&!role.verified)?'block':'none';}
   $('rrbQuestionAdminHomeButton').style.display=role.admin?'block':'none';
   $('admManageAdminsTab').style.display=role.owner?'block':'none';
-  $('admRoleLabel').textContent=role.owner?'Super Admin':(role.admin?'Question Admin':'');
+  $('admRoleLabel').textContent=role.owner?'Main Admin':(role.admin?'Sub Admin':'');
   if(role.admin){native().loadQuestionBank();native().loadQuestionFolders();if(role.owner)native().listQuestionAdmins();}
  };
  window.onQuestionAdminVerificationSent=function(m){const n=$('rrbAdminVerificationNotice');if(n){n.style.display='block';n.innerHTML=esc(m||'Verification email sent. Check Gmail.')+' <button class="adm-btn" onclick="adminRefreshVerification()">Check Verification</button>';}};
