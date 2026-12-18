@@ -123,9 +123,9 @@ mp=Path("app/src/main/java/com/rrbexam/bangla/MainActivity.java")
 j=mp.read_text(encoding="utf-8")
 # Prevent pinch/double-tap zoom and horizontal WebView panning on all devices.
 if "settings.setSupportZoom(false);" not in j:
-    j=j.replace("settings.setBuiltInZoomControls(false);", "settings.setSupportZoom(false);\\n        settings.setBuiltInZoomControls(false);\\n        settings.setDisplayZoomControls(false);\\n        settings.setUseWideViewPort(false);\\n        settings.setLoadWithOverviewMode(true);")
+    j=j.replace("settings.setBuiltInZoomControls(false);", "settings.setSupportZoom(false);\n        settings.setBuiltInZoomControls(false);\n        settings.setDisplayZoomControls(false);\n        settings.setUseWideViewPort(false);\n        settings.setLoadWithOverviewMode(true);")
 if "webView.setHorizontalScrollBarEnabled(false);" not in j:
-    j=j.replace("webView.setWebViewClient(new WebViewClient());", "webView.setHorizontalScrollBarEnabled(false);\\n        webView.setVerticalScrollBarEnabled(false);\\n        webView.setOverScrollMode(android.view.View.OVER_SCROLL_NEVER);\\n        webView.setWebViewClient(new WebViewClient());")
+    j=j.replace("webView.setWebViewClient(new WebViewClient());", "webView.setHorizontalScrollBarEnabled(false);\n        webView.setVerticalScrollBarEnabled(false);\n        webView.setOverScrollMode(android.view.View.OVER_SCROLL_NEVER);\n        webView.setWebViewClient(new WebViewClient());")
 if "public void setAdminTheme(String theme)" not in j:
  marker="public void setTheme(String theme) {"
  if marker not in j: raise SystemExit("SystemBarsBridge.setTheme was not found")
