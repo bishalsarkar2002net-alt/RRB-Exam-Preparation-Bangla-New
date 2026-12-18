@@ -11,10 +11,10 @@ style = """
 <style id="rrb-sub-admin-visibility-fix">
 /* Keep the original compact Human/Sub Admin shortcut anchored below Admin Switch. */
 #rrbMainAdminSubButton {
-  display: flex;
+  /* Keep visibility controlled by syncSubAdminButton() and verified Admin role. */
   position: absolute !important;
   right: 0 !important;
-  top: calc(50% + 8mm + 18px) !important;
+  top: calc(50% + 8mm + 17px) !important;
   z-index: 21 !important;
   align-items: center !important;
   justify-content: center !important;
