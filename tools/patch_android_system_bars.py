@@ -66,9 +66,15 @@ css = r"""
   z-index: 1 !important;
   width: 100%;
   max-width: 100%;
-  margin: 8px 0 12px !important;
+  /* Greeting sits directly above the hero header; no white margins/gaps. */
+  margin: 0 !important;
   box-sizing: border-box !important;
   display: block !important;
+  width: 100% !important;
+  text-align: center !important;
+  font-size: 18px !important;
+  font-weight: 700 !important;
+  line-height: 1.35 !important;
   background: #1457c5 !important;
   background-color: #1457c5 !important;
   color: #ffffff !important;
@@ -84,6 +90,12 @@ css = r"""
 #rrbStudentGreeting::after {
   content: none !important;
   display: none !important;
+}
+/* Keep the hero header the exact same blue as the greeting and Android status bar. */
+.top {
+  background: #1457c5 !important;
+  background-image: none !important;
+  border-radius: 0 0 25px 25px !important;
 }
 </style>
 """
