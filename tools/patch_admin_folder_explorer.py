@@ -80,6 +80,7 @@ js=r"""
    if(typeof chapterBank!=='undefined'&&p.subject&&p.chapter){if(!chapterBank[p.subject])chapterBank[p.subject]=[];if(!chapterBank[p.subject].includes(p.chapter))chapterBank[p.subject].push(p.chapter);}
   }));
   setTimeout(refreshVisibleFolders,80);
+  setTimeout(()=>{if(typeof window.renderNotifications==='function')window.renderNotifications();},100);
  };
  function menuButton(type,e,s,c){return '<button type="button" class="rrb-admin-dot" aria-label="Folder options" onclick="rrbFolderMenu('+JSON.stringify(type)+','+JSON.stringify(e)+','+JSON.stringify(s||'')+','+JSON.stringify(c||'')+')">⋮</button>';}
  function addButton(label,fn){return '<button type="button" class="rrb-admin-add" onclick="'+fn+'">＋ '+label+'</button>';}
