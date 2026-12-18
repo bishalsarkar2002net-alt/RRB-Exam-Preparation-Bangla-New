@@ -28,6 +28,8 @@ jobs:
         run: |
           unzip -o RRB_Exam_Preparation_Bangla_FRESH_GITHUB_PROJECT.zip -d extracted
           cp -a extracted/RRB_Exam_Preparation_Bangla_Android_Project/. .
+          test -f firebase/google-services.json
+          cp firebase/google-services.json google-services.json
           test -f settings.gradle
           test -f app/build.gradle
           test -f google-services.json

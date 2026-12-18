@@ -1,0 +1,55 @@
+{
+  "project_info": {
+    "project_number": "298501564451",
+    "project_id": "rrb-exam-preparation-bangla",
+    "storage_bucket": "rrb-exam-preparation-bangla.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:298501564451:android:a8ac6164048682bd4d2996",
+        "android_client_info": {
+          "package_name": "com.rrbexam.bangla"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "298501564451-h93ejomkiqj8jdnku73bf7sv209dv2ev.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.rrbexam.bangla",
+            "certificate_hash": "866210ae8a536cdef679c1142f965248b03b0ded"
+          }
+        },
+        {
+          "client_id": "298501564451-ll4kl6lffejiugg7isbpscovsb5pkurn.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.rrbexam.bangla",
+            "certificate_hash": "6e16915b54a6b5e9bef0750eaf0718e466b059c6"
+          }
+        },
+        {
+          "client_id": "298501564451-fqffvgquk0tg297ut7b4rf0tvfgmp39g.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAvI4C2-68lsH3xtWJ8XgHwbEBepsLcDhQ"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "298501564451-fqffvgquk0tg297ut7b4rf0tvfgmp39g.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
