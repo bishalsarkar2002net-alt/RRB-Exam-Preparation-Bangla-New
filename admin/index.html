@@ -62,7 +62,7 @@ button.secondary{background:#edf3fc;color:#174b91;border:1px solid #d5e0ef}butto
 <div id="editorStatus" class="status"></div>
 </section>
 <section id="bank" class="card hidden"><h2>Online Question Bank</h2><input id="search" placeholder="Search question" oninput="renderBank()"><div id="questionList"></div></section>
-<section id="admins" class="card hidden"><h2>Admin Management — Super Admin only</h2><label>Admin Gmail</label><input id="newAdmin" type="email" placeholder="admin@gmail.com"><button onclick="addAdmin()">Add Admin</button><div id="adminList"></div><div id="adminStatus" class="status"></div></section>
+<section id="admins" class="card hidden"><h2>Admin Management — Main Admin only</h2><label>Admin Gmail</label><input id="newAdmin" type="email" placeholder="admin@gmail.com"><button onclick="addAdmin()">Add Admin</button><div id="adminList"></div><div id="adminStatus" class="status"></div></section>
 </div>
 </section>
 </div>
@@ -85,9 +85,9 @@ async function gate(){
  $('verifyBox').classList.add('hidden');
  owner=u.email.toLowerCase()===OWNER;
  const invite=await getDoc(doc(db,'admins',u.email.toLowerCase()));
- admin=owner||invite.exists();
- if(!admin){$('adminApp').classList.add('hidden');status('role','This Gmail has no admin permission.');return;}
- $('role').textContent=owner?'Super Admin':'Question Admin';
+ admin=owner||(invite.exists()&&invite.data().role==='question_admin');
+ if(!admin){$('adminApp').classList.add('hidden');status('role','This Gmail has no active Sub Admin permission.');return;}
+ $('role').textContent=owner?'Main Admin':'Sub Admin';
  $('adminApp').classList.remove('hidden');$('adminTab').classList.toggle('hidden',!owner);
  await Promise.all([loadBank(),loadAdmins()]);
 }
