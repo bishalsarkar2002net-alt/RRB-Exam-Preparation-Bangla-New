@@ -315,7 +315,6 @@ for obsolete_import in (
     "import com.google.firebase.auth.PhoneAuthCredential;\n",
     "import com.google.firebase.auth.PhoneAuthOptions;\n",
     "import com.google.firebase.auth.PhoneAuthProvider;\n",
-    "import java.util.concurrent.TimeUnit;\n",
 ):
     java = java.replace(obsolete_import, "")
 if re.search(r"PhoneAuth|sendOtp\(|resendOtp\(|verifyOtp\(", java):
