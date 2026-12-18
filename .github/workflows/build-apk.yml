@@ -166,6 +166,7 @@ jobs:
           python3 tools/patch_release_18_features.py
           python3 tools/patch_admin_animated_theme.py
           python3 tools/patch_pull_to_refresh.py
+          python3 tools/patch_student_greeting_sync.py
           python3 tools/validate_question_bank.py
           python3 tools/validate_html_javascript.py
           python3 tools/validate_app_configuration.py
