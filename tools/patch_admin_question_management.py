@@ -385,9 +385,9 @@ if 'id="rrb-question-admin-css"' not in html:
 admin_markup = r"""
 <section id="adminPanel" class="hidden">
  <div class="row"><button class="back" onclick="goHome()">← Home</button><span class="chip" id="admRoleLabel">Question Admin</span></div>
- <h2>Question Management</h2>
- <p class="small">Create, edit and publish questions to the shared online Question Bank.</p>
- <div class="adm-grid">
+ <h2 id="admPanelTitle">Question Management</h2>
+ <p class="small" id="admPanelDescription">Create, edit and publish questions to the shared online Question Bank.</p>
+ <div class="adm-grid" id="admPanelNavigation">
   <button class="adm-btn" onclick="showAdminTab('folders')">📁 Exam / Subject / Chapter</button>
   <button class="adm-btn" onclick="showAdminTab('editor')">✍ Create / Edit Question</button>
   <button class="adm-btn" onclick="showAdminTab('bank')">☷ Online Question Bank</button>
@@ -515,6 +515,11 @@ admin_js = r"""
   if(tab==='admins'&&!canManageAdmins)tab='folders';
   ['folders','editor','bank','admins'].forEach(k=>$('adm'+k[0].toUpperCase()+k.slice(1)+'Tab').style.display=k===tab?'block':'none');
   $('admManageAdminsTab').style.display=canManageAdmins?'block':'none';
+  const adminOnly=tab==='admins'&&canManageAdmins;
+  const title=$('admPanelTitle'),description=$('admPanelDescription'),navigation=$('admPanelNavigation');
+  if(title)title.textContent=adminOnly?'Admin Management':'Question Management';
+  if(description)description.style.display=adminOnly?'none':'';
+  if(navigation)navigation.style.display=adminOnly?'none':'';
   if(tab==='admins'&&canManageAdmins)native().listQuestionAdmins();
   if(tab==='bank')adminRenderBank();
  };
