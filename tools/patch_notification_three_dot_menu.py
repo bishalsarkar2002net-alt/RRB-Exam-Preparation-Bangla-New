@@ -303,25 +303,23 @@ menu_script = r"""
       row.style.display='flex';row.style.justifyContent='space-between';row.style.alignItems='flex-start';row.style.gap='8px';
       row.querySelectorAll('.chip').forEach(chip=>chip.remove());
       const titleBox=row.querySelector('div')||row;
-      // Bright, theme-independent topic ribbon: natural text width, bounded to
-      // roughly the left half of the notice row, with responsive type sizing.
+      // Neutral notification title; visual styling is controlled only by the
+      // per-notification Custom Design saved in Firestore.
       if(titleBox!==row){
-        titleBox.setAttribute('data-rrb-notice-topic-ribbon','1');
-        titleBox.style.cssText='display:inline-block;flex:0 1 auto;width:fit-content;max-width:min(64vw,calc(100% - 54px));box-sizing:border-box;align-self:flex-start;margin:0;padding:7px 11px;border-radius:7px;background:#ffeb3b;color:#d50000;box-shadow:0 0 5px #ffeb3b,0 0 11px #ff5252;overflow:hidden';
+        titleBox.removeAttribute('data-rrb-notice-topic-ribbon');
+        titleBox.style.removeProperty('background');
+        titleBox.style.removeProperty('background-color');
+        titleBox.style.removeProperty('box-shadow');
+        titleBox.style.removeProperty('padding');
+        titleBox.style.removeProperty('border-radius');
         const topic=titleBox.querySelector('b,strong,h1,h2,h3')||titleBox;
-        topic.style.cssText='display:block;margin:0;color:#d50000!important;font-size:clamp(14px,4.2vw,21px);font-weight:900;line-height:1.2;letter-spacing:.1px;text-shadow:0 0 2px #ff5252,0 0 6px #ff1744;white-space:normal;overflow-wrap:anywhere;word-break:normal';
-        topic.setAttribute('data-rrb-notice-topic-text','1');
-        const fitTopic=()=>{
-          let size=Math.min(21,Math.max(14,window.innerWidth*.042));
-          topic.style.fontSize=size+'px';
-          const maxWidth=Math.max(90,Math.min(window.innerWidth*.64,(row.clientWidth||window.innerWidth)-54));
-          titleBox.style.maxWidth=maxWidth+'px';
-          while(size>12 && (topic.scrollWidth>titleBox.clientWidth+1 || topic.scrollHeight>Math.max(52,titleBox.clientHeight+2))){
-            size-=.5;topic.style.fontSize=size+'px';
-          }
-        };
-        fitTopic();
-        if(!titleBox.__rrbTopicResize){titleBox.__rrbTopicResize=new ResizeObserver(fitTopic);titleBox.__rrbTopicResize.observe(row);}
+        topic.removeAttribute('data-rrb-notice-topic-text');
+        topic.style.removeProperty('color');
+        topic.style.removeProperty('font-size');
+        topic.style.removeProperty('font-weight');
+        topic.style.removeProperty('text-shadow');
+        topic.style.removeProperty('font-family');
+        topic.style.removeProperty('font-style');
       }
       if(role().admin===true){
         let timer=titleBox.querySelector('[data-rrb-notice-countdown]');
