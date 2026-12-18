@@ -132,6 +132,7 @@ js=r"""
  window.rrbCloseAvatarChooser=()=>{if($('rrbAvatarModal'))$('rrbAvatarModal').style.display='none';};
  window.rrbChooseAvatar=g=>{
   if(g!=='Male'&&g!=='Female')return;gender=g;
+  try{localStorage.setItem('rrb_profile_avatar',g)}catch(e){}
   $('rrbProfileAvatar').src=g==='Male'?'male_avatar.svg':'female_avatar.svg';
   ['rrbMaleChoice','rrbFemaleChoice'].forEach(id=>$(id).classList.remove('selected'));
   $(g==='Male'?'rrbMaleChoice':'rrbFemaleChoice').classList.add('selected');window.rrbCloseAvatarChooser();
