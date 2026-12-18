@@ -92,7 +92,33 @@ if n != 1:
 
 # Add the authenticated Admin-only visibility update bridge.
 if "public void setAdminNotificationVisibility(" not in java:
-    marker = "        private void attachPublishedQuestionListener(boolean includeDrafts)"
+    marker = "        @JavascriptInterface
+        public void setAdminNotificationDuration(String id, String durationValue) {
+            runOnUiThread(() -> withQuestionAdmin(() -> {
+                String cleanId = id == null ? "" : id.trim();
+                int minutes;
+                try { minutes = Integer.parseInt(durationValue == null ? "" : durationValue.trim()); }
+                catch (Exception ex) { minutes = -1; }
+                if (cleanId.isEmpty() || !(minutes == 30 || minutes == 45 || minutes == 60
+                        || minutes == 90 || minutes == 120 || minutes == 150 || minutes == 180)) {
+                    callJs("window.onAdminNotificationError('Invalid notification duration.');");
+                    return;
+                }
+                long expiry = System.currentTimeMillis() + minutes * 60L * 1000L;
+                Map<String,Object> update = new HashMap<>();
+                update.put("durationMinutes", minutes);
+                update.put("expiresAt", new Timestamp(new java.util.Date(expiry)));
+                update.put("expiresAtMs", expiry);
+                firestore.collection("adminNotifications").document(cleanId).update(update)
+                    .addOnSuccessListener(v -> {
+                        callJs("window.onAdminNotificationSaved('Notification duration updated.');");
+                        loadAdminNotifications();
+                    })
+                    .addOnFailureListener(e -> callJs("window.onAdminNotificationError(" + JSONObject.quote(e.getLocalizedMessage() == null ? "Could not change notification duration." : e.getLocalizedMessage()) + ");"));
+            }));
+        }
+
+        private void attachPublishedQuestionListener(boolean includeDrafts)"
     visibility_method = r"""
         @JavascriptInterface
         public void setAdminNotificationVisibility(String id, String visibility) {
@@ -191,13 +217,27 @@ menu_script = r"""
     const rect=trigger?trigger.getBoundingClientRect():{bottom:70,right:window.innerWidth-16};
     const menu=document.createElement('div');activeMenu=menu;
     menu.style.cssText='position:fixed;z-index:2147483644;top:'+Math.min(rect.bottom+4,window.innerHeight-190)+'px;right:'+Math.max(8,window.innerWidth-rect.right)+'px;min-width:168px;padding:6px;background:var(--card,#fff);color:var(--text,#172033);border:1px solid var(--line,#cbd5e1);border-radius:12px;box-shadow:0 8px 28px #0003';
-    const options=[['edit','✏️  Edit'],['delete','🗑  Delete'],['private','🔒  Private'],['public','🌐  Public']];
+    const options=[['edit','✏️  Edit'],['delete','🗑  Delete'],['private','🔒  Private'],['public','🌐  Public'],['duration','⏱  Duration']];
     menu.innerHTML=options.map(([v,label])=>'<button type="button" data-action="'+v+'" style="display:block;width:100%;text-align:left;padding:10px 12px;margin:2px 0;border:0;border-radius:8px;background:'+(v===visibility?'var(--line,#e2e8f0)':'transparent')+';color:var(--text,#172033);font:inherit;font-weight:'+(v===visibility?'800':'600')+'">'+label+(v===visibility?' ✓':'')+'</button>').join('');
     menu.addEventListener('click',function(e){
       const b=e.target.closest('button[data-action]');if(!b)return;
       if(!adminModeOn())return closeMenu();
       const action=b.getAttribute('data-action');
       if(action==='edit'||action==='delete'){openModal(action,id);return;}
+      if(action==='duration'){
+        const choices=[30,45,60,90,120,150,180];
+        menu.innerHTML='<div style="padding:8px 10px;font-weight:800">Notification Duration</div><button type="button" data-action="back" style="display:block;width:100%;text-align:left;padding:9px 10px;border:0;background:transparent;color:var(--text,#172033)">‹ Back</button>'+choices.map(v=>'<button type="button" data-action="set-duration" data-minutes="'+v+'" style="display:block;width:100%;text-align:left;padding:9px 10px;border:0;border-radius:8px;background:transparent;color:var(--text,#172033);font:inherit">'+v+' min</button>').join('');
+        return;
+      }
+      if(action==='back'){window.rrbOpenAdminNoticeMenu(id,trigger);return;}
+      if(action==='set-duration'){
+        const minutes=Number(b.getAttribute('data-minutes'));
+        closeMenu();
+        if(!native()||typeof native().setAdminNotificationDuration!=='function'){showToast('Duration service unavailable.');return;}
+        showToast('Duration updating…');
+        native().setAdminNotificationDuration(String(id),String(minutes));
+        return;
+      }
       if(action==='private'||action==='public'){
         closeMenu();
         if(action===visibility){showToast('এই পোস্টটি ইতিমধ্যেই '+(action==='public'?'Public':'Private')+' আছে।');return;}
@@ -236,6 +276,8 @@ menu_script = r"""
       const item=items[index];if(!item)return;
       const id=String(item.id);
       const visibility=String(item.visibility||'public').toLowerCase()==='private'?'private':'public';
+      // Students see only the topic; never expose expiry/duration metadata.
+      card.querySelectorAll('p,small').forEach(node=>node.remove());
       card.setAttribute('data-notification-id',id);
       card.setAttribute('data-visibility',visibility);
       card.querySelectorAll('button').forEach(button=>button.remove());
@@ -244,9 +286,13 @@ menu_script = r"""
       row.style.display='flex';row.style.justifyContent='space-between';row.style.alignItems='flex-start';row.style.gap='8px';
       const chips=Array.from(row.querySelectorAll('.chip'));
       chips.slice(1).forEach(chip=>chip.remove());
-      let vis=row.querySelector('[data-rrb-visibility]');
-      if(!vis){vis=document.createElement('span');vis.className='chip';vis.setAttribute('data-rrb-visibility','1');row.appendChild(vis);}
-      vis.textContent=visibility==='private'?'Private':'Public';
+      if(role().admin===true){
+        let vis=row.querySelector('[data-rrb-visibility]');
+        if(!vis){vis=document.createElement('span');vis.className='chip';vis.setAttribute('data-rrb-visibility','1');row.appendChild(vis);}
+        vis.textContent=visibility==='private'?'Private':'Public';
+      }else{
+        row.querySelectorAll('.chip').forEach(chip=>chip.remove());
+      }
       if(role().admin===true){
         const button=document.createElement('button');
         button.type='button';button.className='rrb-admin-dot rrb-notice-menu-trigger';
