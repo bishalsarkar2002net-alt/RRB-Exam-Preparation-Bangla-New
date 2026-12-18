@@ -468,7 +468,9 @@ admin_js = r"""
   const notice=$('rrbAdminVerificationNotice');
   if(notice){notice.style.display=((role.email==='bishalsarkar2002.net@gmail.com'||role.invited)&&!role.verified)?'block':'none';}
   $('rrbQuestionAdminHomeButton').style.display=role.admin?'block':'none';
-  $('admManageAdminsTab').style.display=role.owner?'block':'none';
+  const canManageAdmins=role.owner===true&&role.admin===true&&role.verified===true;
+  $('admManageAdminsTab').style.display=canManageAdmins?'block':'none';
+  $('admAdminsTab').style.display='none';
   $('admRoleLabel').textContent=role.owner?'Main Admin':(role.admin?'Sub Admin':'');
   if(role.admin){native().loadQuestionBank();native().loadQuestionFolders();if(role.owner)native().listQuestionAdmins();}
  };
@@ -509,8 +511,11 @@ admin_js = r"""
   native().loadQuestionBank();native().loadQuestionFolders();if(role.owner)native().listQuestionAdmins();
  };
  window.showAdminTab=function(tab){
+  const canManageAdmins=role.owner===true&&role.admin===true&&role.verified===true;
+  if(tab==='admins'&&!canManageAdmins)tab='folders';
   ['folders','editor','bank','admins'].forEach(k=>$('adm'+k[0].toUpperCase()+k.slice(1)+'Tab').style.display=k===tab?'block':'none');
-  if(tab==='admins'&&role.owner)native().listQuestionAdmins();
+  $('admManageAdminsTab').style.display=canManageAdmins?'block':'none';
+  if(tab==='admins'&&canManageAdmins)native().listQuestionAdmins();
   if(tab==='bank')adminRenderBank();
  };
  window.adminRefreshFolderChoices=function(){
