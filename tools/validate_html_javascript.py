@@ -33,9 +33,9 @@ if "const duplicate=questionBank.some" not in html or "const incomingId=prefix+"
     raise SystemExit("Online question sync must deduplicate content and namespace online IDs")
 # Student-only folder access: Home/exam list remains public, but subject/chapter/practice/full-mock content is gated.
 for function_name, signature in {
-    "openSubject": r"function\s+openSubject\s*\(\\s*s\s*\)\s*\{",
+    "openSubject": r"function\s+openSubject\s*\(\s*s\s*\)\s*\{",
     "openFullMockFolder": r"function\s+openFullMockFolder\s*\(\s*\)\s*\{",
-    "selectChapter": r"function\s+selectChapter\s*\(\\s*c\s*\)\s*\{",
+    "selectChapter": r"function\s+selectChapter\s*\(\s*c\s*\)\s*\{",
     "startPracticeMode": r"function\s+startPracticeMode\s*\(\s*\)\s*\{",
 }.items():
     found = re.search(signature, html)
