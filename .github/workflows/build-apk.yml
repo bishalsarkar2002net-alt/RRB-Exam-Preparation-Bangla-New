@@ -152,6 +152,7 @@ jobs:
           python3 tools/patch_no_otp_gmail_auth.py
           python3 tools/patch_student_folder_gates.py
           python3 tools/patch_student_profile_notifications.py
+          python3 tools/patch_stage7_profile_only.py
           python3 tools/patch_admin_folder_explorer.py
           python3 tools/patch_contextual_admin.py
           python3 tools/patch_release_18_features.py
