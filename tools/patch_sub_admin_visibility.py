@@ -9,27 +9,39 @@ if marker in s:
 
 style = """
 <style id="rrb-sub-admin-visibility-fix">
-/* Improve legibility and hit-target without overriding auth-controlled display state. */
+/* Keep the original compact Human/Sub Admin shortcut anchored below Admin Switch. */
 #rrbMainAdminSubButton {
+  display: flex;
+  position: absolute !important;
+  right: 0 !important;
+  top: calc(50% + 8mm + 18px) !important;
+  z-index: 21 !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 3px !important;
+  min-height: 18px !important;
+  padding: 1px 5px !important;
+  border: 1px solid #ffffffa8 !important;
+  border-radius: 9px !important;
+  background: #173b2b !important;
+  color: #ffffff !important;
+  font-size: 9px !important;
+  font-weight: 700 !important;
+  line-height: 1 !important;
+  white-space: nowrap !important;
+  cursor: pointer !important;
   filter: none !important;
-  opacity: 1 !important;
-  visibility: visible;
-  pointer-events: auto !important;
   -webkit-filter: none !important;
   backdrop-filter: none !important;
   -webkit-backdrop-filter: none !important;
-  color: #f7f9fc !important;
   text-shadow: none !important;
-  position: relative;
-  z-index: 5;
-  min-height: 42px;
-  cursor: pointer;
+  box-shadow: 0 1px 5px #0015 !important;
+  pointer-events: auto !important;
 }
-#rrbMainAdminSubButton * {
-  filter: none !important;
+#rrbMainAdminSubButton span {
+  color: #ffffff !important;
   opacity: 1 !important;
-  -webkit-filter: none !important;
-  color: inherit;
+  filter: none !important;
 }
 </style>
 """
@@ -38,4 +50,4 @@ if "</head>" not in s:
     raise SystemExit("HTML head closing tag not found; refusing unsafe insertion")
 s = s.replace("</head>", style + "\n</head>", 1)
 p.write_text(s, encoding="utf-8")
-print("Improved Sub Admin button visibility and tap target without overriding its display/auth state.")
+print("Restored the compact Sub Admin shortcut to its original absolute position directly below Admin Switch.")
