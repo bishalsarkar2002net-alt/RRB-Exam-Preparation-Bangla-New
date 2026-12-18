@@ -28,7 +28,45 @@ script = r"""
     return role.admin===true && !!sw && sw.getAttribute('aria-checked')==='true'
       && !!document.documentElement.getAttribute('data-rrb-admin-theme');
   }
-  function closeManageDialog(){\n    const old=document.getElementById('rrbNotificationManageDialog');\n    if(old)old.remove();\n  }\n  function openManageDialog(id,mode){\n    if(!adminCanManage())return;\n    const item=clean().find(x=>String(x.id)===String(id));\n    if(!item)return;\n    closeManageDialog();\n    const overlay=document.createElement('div');\n    overlay.id='rrbNotificationManageDialog';\n    overlay.style.cssText='position:fixed;inset:0;z-index:2147483000;background:rgba(0,0,0,.72);display:flex;align-items:center;justify-content:center;padding:18px;box-sizing:border-box;';\n    const editing=mode==='edit';\n    overlay.innerHTML='<section role=\"dialog\" aria-modal=\"true\" aria-labelledby=\"rrbNoticeDialogTitle\" style=\"width:100%;max-width:440px;max-height:85vh;overflow:auto;background:#fff;color:#172033;border-radius:16px;padding:18px;box-sizing:border-box;box-shadow:0 12px 40px rgba(0,0,0,.35)\"><h3 id=\"rrbNoticeDialogTitle\" style=\"margin:0 0 14px;font-size:19px\">'+(editing?'নোটিফিকেশন Edit / Update':'নোটিফিকেশন Delete')+'</h3>'+(editing?'<label style=\"display:block;font-weight:600;margin:8px 0 5px\">Title</label><input id=\"rrbNoticeEditTitle\" maxlength=\"160\" style=\"width:100%;box-sizing:border-box;padding:11px;border:1px solid #9ca3af;border-radius:8px;font-size:16px\" value=\"'+escapeHtml(item.title||'')+'\"><label style=\"display:block;font-weight:600;margin:12px 0 5px\">Message</label><textarea id=\"rrbNoticeEditBody\" rows=\"5\" style=\"width:100%;box-sizing:border-box;padding:11px;border:1px solid #9ca3af;border-radius:8px;font-size:16px;resize:vertical\">'+escapeHtml(item.body||'')+'</textarea><p style=\"font-size:12px;color:#64748b;margin:8px 0 0\">মূল ৩০ মিনিটের সময়সীমা অপরিবর্তিত থাকবে।</p>':'<p style=\"line-height:1.5\">আপনি কি এই ৩০ মিনিটের পোস্টটি Delete করতে চান? এই কাজটি আর ফিরিয়ে আনা যাবে না।</p>')+'<div style=\"display:flex;gap:10px;justify-content:flex-end;margin-top:18px\"><button type=\"button\" id=\"rrbNoticeDialogCancel\" style=\"padding:10px 15px;border:1px solid #64748b;border-radius:8px;background:#fff;color:#172033;font-weight:600\">Cancel</button><button type=\"button\" id=\"rrbNoticeDialogConfirm\" style=\"padding:10px 15px;border:0;border-radius:8px;background:'+(editing?'#166534':'#b91c1c')+';color:#fff;font-weight:700\">'+(editing?'Update':'Delete')+'</button></div></section>';\n    document.body.appendChild(overlay);\n    overlay.addEventListener('click',function(e){if(e.target===overlay)closeManageDialog();});\n    document.getElementById('rrbNoticeDialogCancel').addEventListener('click',closeManageDialog);\n    document.getElementById('rrbNoticeDialogConfirm').addEventListener('click',function(){\n      if(!adminCanManage()){closeManageDialog();return;}\n      const items=clean(),current=items.find(x=>String(x.id)===String(id));\n      if(!current){closeManageDialog();render();return;}\n      if(editing){\n        const title=(document.getElementById('rrbNoticeEditTitle').value||'').trim();\n        const body=(document.getElementById('rrbNoticeEditBody').value||'').trim();\n        if(!title&&!body){\n          const msg=document.createElement('p');msg.textContent='Title অথবা message লিখুন।';msg.style.cssText='color:#b91c1c;font-weight:600;margin:10px 0 0';\n          const section=overlay.querySelector('section');const old=section.querySelector('[data-validation]');if(old)old.remove();msg.setAttribute('data-validation','1');section.insertBefore(msg,section.querySelector('div'));return;\n        }\n        current.title=title;current.body=body;\n        write(KEY,items);\n      }else{\n        write(KEY,items.filter(x=>String(x.id)!==String(id)));\n      }\n      closeManageDialog();render();\n    });\n  }\n  window.rrbEditLocalNotification=function(id){openManageDialog(id,'edit');};\n  window.rrbDeleteLocalNotification=function(id){openManageDialog(id,'delete');};\n  function add(title,body,id){
+  function closeManageDialog(){
+    const old=document.getElementById('rrbNotificationManageDialog');
+    if(old)old.remove();
+  }
+  function openManageDialog(id,mode){
+    if(!adminCanManage())return;
+    const item=clean().find(x=>String(x.id)===String(id));
+    if(!item)return;
+    closeManageDialog();
+    const overlay=document.createElement('div');
+    overlay.id='rrbNotificationManageDialog';
+    overlay.style.cssText='position:fixed;inset:0;z-index:2147483000;background:rgba(0,0,0,.72);display:flex;align-items:center;justify-content:center;padding:18px;box-sizing:border-box;';
+    const editing=mode==='edit';
+    overlay.innerHTML='<section role=\"dialog\" aria-modal=\"true\" aria-labelledby=\"rrbNoticeDialogTitle\" style=\"width:100%;max-width:440px;max-height:85vh;overflow:auto;background:#fff;color:#172033;border-radius:16px;padding:18px;box-sizing:border-box;box-shadow:0 12px 40px rgba(0,0,0,.35)\"><h3 id=\"rrbNoticeDialogTitle\" style=\"margin:0 0 14px;font-size:19px\">'+(editing?'নোটিফিকেশন Edit / Update':'নোটিফিকেশন Delete')+'</h3>'+(editing?'<label style=\"display:block;font-weight:600;margin:8px 0 5px\">Title</label><input id=\"rrbNoticeEditTitle\" maxlength=\"160\" style=\"width:100%;box-sizing:border-box;padding:11px;border:1px solid #9ca3af;border-radius:8px;font-size:16px\" value=\"'+escapeHtml(item.title||'')+'\"><label style=\"display:block;font-weight:600;margin:12px 0 5px\">Message</label><textarea id=\"rrbNoticeEditBody\" rows=\"5\" style=\"width:100%;box-sizing:border-box;padding:11px;border:1px solid #9ca3af;border-radius:8px;font-size:16px;resize:vertical\">'+escapeHtml(item.body||'')+'</textarea><p style=\"font-size:12px;color:#64748b;margin:8px 0 0\">মূল ৩০ মিনিটের সময়সীমা অপরিবর্তিত থাকবে।</p>':'<p style=\"line-height:1.5\">আপনি কি এই ৩০ মিনিটের পোস্টটি Delete করতে চান? এই কাজটি আর ফিরিয়ে আনা যাবে না।</p>')+'<div style=\"display:flex;gap:10px;justify-content:flex-end;margin-top:18px\"><button type=\"button\" id=\"rrbNoticeDialogCancel\" style=\"padding:10px 15px;border:1px solid #64748b;border-radius:8px;background:#fff;color:#172033;font-weight:600\">Cancel</button><button type=\"button\" id=\"rrbNoticeDialogConfirm\" style=\"padding:10px 15px;border:0;border-radius:8px;background:'+(editing?'#166534':'#b91c1c')+';color:#fff;font-weight:700\">'+(editing?'Update':'Delete')+'</button></div></section>';
+    document.body.appendChild(overlay);
+    overlay.addEventListener('click',function(e){if(e.target===overlay)closeManageDialog();});
+    document.getElementById('rrbNoticeDialogCancel').addEventListener('click',closeManageDialog);
+    document.getElementById('rrbNoticeDialogConfirm').addEventListener('click',function(){
+      if(!adminCanManage()){closeManageDialog();return;}
+      const items=clean(),current=items.find(x=>String(x.id)===String(id));
+      if(!current){closeManageDialog();render();return;}
+      if(editing){
+        const title=(document.getElementById('rrbNoticeEditTitle').value||'').trim();
+        const body=(document.getElementById('rrbNoticeEditBody').value||'').trim();
+        if(!title&&!body){
+          const msg=document.createElement('p');msg.textContent='Title অথবা message লিখুন।';msg.style.cssText='color:#b91c1c;font-weight:600;margin:10px 0 0';
+          const section=overlay.querySelector('section');const old=section.querySelector('[data-validation]');if(old)old.remove();msg.setAttribute('data-validation','1');section.insertBefore(msg,section.querySelector('div'));return;
+        }
+        current.title=title;current.body=body;
+        write(KEY,items);
+      }else{
+        write(KEY,items.filter(x=>String(x.id)!==String(id)));
+      }
+      closeManageDialog();render();
+    });
+  }
+  window.rrbEditLocalNotification=function(id){openManageDialog(id,'edit');};
+  window.rrbDeleteLocalNotification=function(id){openManageDialog(id,'delete');};
+  function add(title,body,id){
     const items=clean();
     if(items.some(x=>String(x.id)===String(id)))return;
     const permanent=String(id).startsWith('q:')||String(id).startsWith('ca:');
