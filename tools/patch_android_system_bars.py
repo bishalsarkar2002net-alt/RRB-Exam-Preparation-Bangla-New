@@ -117,4 +117,106 @@ if 'id="rrb-android-system-bars-sync"' not in s:
     s = s.replace("</body>", script + "\n</body>", 1)
 
 html.write_text(s, encoding="utf-8")
-print("Android status/navigation bars are now explicitly inset, visible, and theme-aware.")
+
+# Move the greeting out of its white strip and into the blue home hero.
+# The source HTML renders this greeting dynamically after student login, so
+# locate it by its visible text rather than relying on a brittle source ID.
+greeting_fix = r"""
+<style id="rrb-greeting-blue-header-css">
+.rrb-greeting-on-blue {
+  color: #ffffff !important;
+  background: transparent !important;
+  background-color: transparent !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  outline: 0 !important;
+  padding: 4px 8px 10px !important;
+  margin: 0 auto 8px !important;
+  width: 100% !important;
+  box-sizing: border-box !important;
+  text-align: center !important;
+  position: relative !important;
+  z-index: 2 !important;
+  display: block !important;
+  font-weight: 700 !important;
+}
+.rrb-greeting-on-blue * {
+  color: #ffffff !important;
+  background: transparent !important;
+  background-color: transparent !important;
+  border: 0 !important;
+  box-shadow: none !important;
+}
+</style>
+<script id="rrb-greeting-blue-header-fix">
+(function () {
+  function colorIsBlue(el) {
+    var cs = getComputedStyle(el);
+    var bg = cs.backgroundColor || '';
+    var m = bg.match(/rgba?\((\d+),\s*(\d+),\s*(\d+)/i);
+    if (m) {
+      var r=+m[1], g=+m[2], b=+m[3];
+      if (b > 90 && b > r * 1.18 && b > g * 1.04) return true;
+    }
+    var image = cs.backgroundImage || '';
+    return /gradient/i.test(image) && /#0?[0-9a-f]{2,6}/i.test(image);
+  }
+  function fixGreeting() {
+    var all = Array.prototype.slice.call(document.querySelectorAll('body *'));
+    var candidates = all.filter(function(el) {
+      if (!el.children.length && !el.textContent.trim()) return false;
+      var t = (el.innerText || el.textContent || '').replace(/\s+/g,' ').trim();
+      return /^Hello!\s*/i.test(t) && t.length < 100;
+    }).sort(function(a,b) {
+      return (a.innerText || a.textContent || '').length -
+             (b.innerText || b.textContent || '').length;
+    });
+    if (!candidates.length) return;
+    var greeting = candidates[0];
+    var blue = null, node = greeting;
+    while (node && node !== document.body) {
+      if (node !== greeting && colorIsBlue(node)) { blue = node; break; }
+      node = node.parentElement;
+    }
+    if (!blue) {
+      blue = all.filter(function(el) {
+        var rect=el.getBoundingClientRect();
+        return rect.height >= 100 && rect.top < 320 && colorIsBlue(el);
+      }).sort(function(a,b) {
+        return a.getBoundingClientRect().height - b.getBoundingClientRect().height;
+      })[0] || null;
+    }
+    if (blue && !blue.contains(greeting)) {
+      blue.insertBefore(greeting, blue.firstChild);
+    }
+    greeting.classList.add('rrb-greeting-on-blue');
+    greeting.style.setProperty('color','#ffffff','important');
+    greeting.style.setProperty('background','transparent','important');
+    greeting.style.setProperty('border','0','important');
+    greeting.style.setProperty('box-shadow','none','important');
+    var p = greeting.parentElement;
+    if (p && p !== blue && p.children.length === 1 &&
+        !(p.innerText || '').trim() && p.parentElement) p.remove();
+  }
+  function start() {
+    fixGreeting();
+    try {
+      new MutationObserver(fixGreeting).observe(document.body, {
+        childList:true, subtree:true, characterData:true
+      });
+    } catch(e) {}
+  }
+  if (document.readyState === 'loading')
+    document.addEventListener('DOMContentLoaded', start);
+  else start();
+  setTimeout(fixGreeting, 500);
+  setTimeout(fixGreeting, 1500);
+})();
+</script>
+"""
+if 'id="rrb-greeting-blue-header-fix"' not in s:
+    s = s.replace("</body>", greeting_fix + "\\n</body>", 1)
+    html.write_text(s, encoding="utf-8")
+
+print("Greeting moved into the blue header with white text; white greeting strip removed.")
