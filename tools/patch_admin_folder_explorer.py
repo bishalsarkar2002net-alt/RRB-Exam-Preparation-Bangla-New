@@ -58,6 +58,7 @@ js=r"""
   items.forEach(f=>{
    if(!f||!f.exam)return;
    if(f.subject==='__EXAM__'){
+    if(typeof window.rrbRegisterExam==='function')window.rrbRegisterExam(f.exam);
     if(typeof exams!=='undefined'&&!exams.some(x=>x[0]===f.exam))exams.push([f.exam,'📁']);
     if(typeof rrbSubjectMap!=='undefined'&&!rrbSubjectMap[f.exam])rrbSubjectMap[f.exam]=[];
    }else if(f.subject){
@@ -65,6 +66,12 @@ js=r"""
     if(f.chapter&&typeof chapterBank!=='undefined'){if(!chapterBank[f.subject])chapterBank[f.subject]=[];if(!chapterBank[f.subject].includes(f.chapter))chapterBank[f.subject].push(f.chapter);}
    }
   });
+ }
+ // Keep the Admin Panel's own exam selector and multi-exam checkbox list in sync.
+ const oldAdminScript=Array.from(document.scripts).find(x=>x.id==='rrb-question-admin-script');
+ if(oldAdminScript){
+  oldAdminScript.textContent=oldAdminScript.textContent.replace('function renderTargetExamChecks(){',
+   "window.rrbRegisterExam=function(n){if(n&&!EXAMS.includes(n))EXAMS.push(n);const sel=$('admExam');if(sel&&!Array.from(sel.options).some(o=>o.value===n)){const o=document.createElement('option');o.textContent=n;sel.appendChild(o);}renderTargetExamChecks();};window.rrbUnregisterExam=function(n){const i=EXAMS.indexOf(n);if(i>=0)EXAMS.splice(i,1);const sel=$('admExam');if(sel)Array.from(sel.options).forEach(o=>{if(o.value===n)o.remove();});renderTargetExamChecks();};function renderTargetExamChecks(){");
  }
  const oldFolders=window.onQuestionFoldersLoaded;
  window.onQuestionFoldersLoaded=function(items){if(oldFolders)oldFolders(items);cacheFolders(items);setTimeout(refreshVisibleFolders,80);};
@@ -170,19 +177,32 @@ js=r"""
    const n=next.trim();
    if(type==='exam'){
     updateQuestions('exam',e,'','',n);
+    if(typeof window.rrbUnregisterExam==='function')window.rrbUnregisterExam(e);
     (window.rrbFolderCache||[]).filter(f=>f.exam===e).forEach(f=>{const old=folderId(f.exam,f.subject,f.chapter);const x=Object.assign({},f,{exam:n,id:folderId(n,f.subject,f.chapter)});native().saveQuestionFolder(JSON.stringify(x));native().deleteQuestionFolder(old);});
     native().saveQuestionFolder(JSON.stringify({id:folderId(n,'__EXAM__',''),exam:n,subject:'__EXAM__',chapter:''}));
    }else{
     updateQuestions(type,e,s,c,n);
-    const old=folderId(e,s,c);
-    const ns=type==='subject'?n:s,nc=type==='chapter'?n:'';
-    saveFolder(e,ns,nc);native().deleteQuestionFolder(old);
+    if(type==='subject'&&typeof rrbSubjectMap!=='undefined'&&rrbSubjectMap[e])rrbSubjectMap[e]=rrbSubjectMap[e].map(x=>x===s?n:x);
+    if(type==='chapter'&&typeof chapterBank!=='undefined'&&chapterBank[s])chapterBank[s]=chapterBank[s].map(x=>x===c?n:x);
+    if(type==='subject'){
+     (window.rrbFolderCache||[]).filter(f=>f.exam===e&&f.subject===s).forEach(f=>{const old=folderId(f.exam,f.subject,f.chapter);const x=Object.assign({},f,{subject:n,id:folderId(e,n,f.chapter)});native().saveQuestionFolder(JSON.stringify(x));native().deleteQuestionFolder(old);});
+    }else{
+     const old=folderId(e,s,c);saveFolder(e,s,n);native().deleteQuestionFolder(old);
+    }
    }
   }else if(action.toLowerCase()==='d'){
    if(!confirm('Delete this folder and remove its question placements?'))return;
    deleteQuestions(type,e,s,c);
-   if(type==='exam')(window.rrbFolderCache||[]).filter(f=>f.exam===e).forEach(f=>native().deleteQuestionFolder(f.id));
-   else native().deleteQuestionFolder(folderId(e,s,c));
+   if(type==='exam'){
+    if(typeof window.rrbUnregisterExam==='function')window.rrbUnregisterExam(e);
+    (window.rrbFolderCache||[]).filter(f=>f.exam===e).forEach(f=>native().deleteQuestionFolder(f.id));
+   }else if(type==='subject'){
+    if(typeof rrbSubjectMap!=='undefined'&&rrbSubjectMap[e])rrbSubjectMap[e]=rrbSubjectMap[e].filter(x=>x!==s);
+    (window.rrbFolderCache||[]).filter(f=>f.exam===e&&f.subject===s).forEach(f=>native().deleteQuestionFolder(f.id));
+   }else{
+    if(typeof chapterBank!=='undefined'&&chapterBank[s])chapterBank[s]=chapterBank[s].filter(x=>x!==c);
+    native().deleteQuestionFolder(folderId(e,s,c));
+   }
   }else{alert('Type R for Rename or D for Delete.');}
  };
  document.addEventListener('DOMContentLoaded',()=>setTimeout(refreshVisibleFolders,250));
