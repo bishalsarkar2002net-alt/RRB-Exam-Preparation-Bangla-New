@@ -32,3 +32,5 @@ s = s.replace(old, new, 1)
 
 p.write_text(s, encoding="utf-8")
 print("Fixed Admin Switch refresh: restore saved ON/OFF position without replaying the knob transition; user-triggered animation remains enabled.")
+
+# Rebuild trigger: ensure the latest workflow invokes this refresh-state correction.
