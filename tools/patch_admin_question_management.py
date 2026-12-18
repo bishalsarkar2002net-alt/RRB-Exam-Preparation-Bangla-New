@@ -509,8 +509,8 @@ admin_js = r"""
   $('admAdminList').innerHTML=(items||[]).map(x=>'<div class="adm-placement"><b>'+esc(x.email||x.id)+'</b><div class="adm-row"><span class="adm-small">Question upload/edit permission</span><button class="adm-btn adm-danger" onclick="adminRemoveAdmin('+jsArg(x.email||x.id)+')">Remove</button></div></div>').join('')||'<p class="adm-small">No additional admins.</p>';
  };
  window.openQuestionAdmin=function(){
-  if(!role.admin){if(native())native().getQuestionAdminState();return;}
-  hideAll();$('adminPanel').classList.remove('hidden');showAdminTab('folders');
+  if(!role.admin||!role.verified){if(native())native().getQuestionAdminState();return;}
+  hideAll();const panel=$('adminPanel');panel.classList.remove('hidden');panel.style.display='block';showAdminTab('folders');
   native().loadQuestionBank();native().loadQuestionFolders();if(role.owner)native().listQuestionAdmins();
  };
  // Keep Admin panel hidden on all ordinary app tabs. Main Admin's Sub Admin shortcut opens it explicitly.
