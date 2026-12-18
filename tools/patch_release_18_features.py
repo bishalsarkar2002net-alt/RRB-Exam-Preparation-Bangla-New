@@ -33,6 +33,7 @@ if "public void saveAdminNotification(" not in j:
     if close < 0: raise SystemExit("FirebaseBridge closing brace not found")
     methods = r"""
         private com.google.firebase.firestore.ListenerRegistration adminNotificationRegistration;
+        private com.google.firebase.firestore.ListenerRegistration publishedQuestionRegistration;
 
         @JavascriptInterface
         public void saveAdminNotification(String rawJson) {
@@ -109,6 +110,28 @@ if "public void saveAdminNotification(" not in j:
             }));
         }
 
+        private void attachPublishedQuestionListener(boolean includeDrafts) {
+            if (publishedQuestionRegistration != null) publishedQuestionRegistration.remove();
+            com.google.firebase.firestore.Query query = firestore.collection("questionBank");
+            if (!includeDrafts) query = query.whereEqualTo("published", true);
+            publishedQuestionRegistration = query.addSnapshotListener((snap, error) -> {
+                if (error != null || snap == null) return;
+                callJs("window.onQuestionBankLoaded(" + snapshotArray(snap) + ",true);");
+            });
+        }
+
+        @JavascriptInterface
+        public void startPublishedQuestionListener() {
+            runOnUiThread(() -> {
+                if (firebaseAuth.getCurrentUser() == null) return;
+                if (isOwnerAccount()) { attachPublishedQuestionListener(true); return; }
+                String email = adminEmail();
+                firestore.collection("admins").document(email).get()
+                    .addOnSuccessListener(doc -> attachPublishedQuestionListener(doc.exists()))
+                    .addOnFailureListener(e -> attachPublishedQuestionListener(false));
+            });
+        }
+
         @JavascriptInterface
         public void startAdminNotificationListener() {
             runOnUiThread(() -> {
@@ -143,8 +166,8 @@ css = r"""
 .rrb-admin-post{width:100%;margin:8px 0;padding:12px;border-radius:12px;border:1px solid #2563eb;background:#2563eb;color:white;font-weight:800}
 .rrb-admin-notice{white-space:pre-wrap;overflow-wrap:anywhere}
 .rrb-single-explanation{margin-top:12px;padding:12px;border-radius:10px;background:var(--card,#fff);border:1px solid var(--line,#dbe3ee)}
-.rrb-answer-correct{background:#dcfce7!important;border:1px solid #16a34a!important;color:#166534!important}
-.rrb-answer-wrong{background:#fee2e2!important;border:1px solid #dc2626!important;color:#991b1b!important}
+.rrb-answer-correct{background:#d9f7e7!important;border:1px solid #14804a!important;color:#166534!important}
+.rrb-answer-wrong{background:#ffe1e4!important;border:1px solid #c43d4b!important;color:#991b1b!important}
 html[data-rrb-theme="dark"] .rrb-answer-correct,
 html[data-rrb-theme="dark"] .option.rrb-answer-correct,
 html[data-rrb-theme="dark"] #singleQuestionOptions .rrb-answer-correct{background:#153d2a!important;border-color:#4ade80!important;color:#86efac!important}
@@ -202,7 +225,10 @@ js = r"""
  window.onQuestionAdminState=function(v){if(oldAdminState)oldAdminState(v);window.rrbQuestionAdminState=v||{owner:false,admin:false};profileBadge();ensurePostButton();};
  const oldShowProfile=window.showProfile;
  window.showProfile=function(){if(oldShowProfile)oldShowProfile.apply(this,arguments);profileBadge();};
- document.addEventListener('DOMContentLoaded',profileBadge);
+ document.addEventListener('DOMContentLoaded',function(){
+  profileBadge();
+  try{if(native()){const u=JSON.parse(native().getCurrentUserInfo()||'{}');if(u.uid||u.email||u.phone){native().startPublishedQuestionListener();native().loadAdminNotifications();native().startAdminNotificationListener();}}}catch(e){}
+ });
 
  // Admin notifications: stored centrally, expire at 30 minutes, never mixed
  // with permanent question notifications.
@@ -236,7 +262,7 @@ js = r"""
   ensurePostButton();window.renderNotifications();
  };
  const oldAccountLoggedIn=window.rrbAccountLoggedIn;
- if(oldAccountLoggedIn)window.rrbAccountLoggedIn=function(){oldAccountLoggedIn.apply(this,arguments);setTimeout(function(){if(native()){native().loadQuestionBank();native().loadAdminNotifications();native().startAdminNotificationListener();native().getQuestionAdminState();}},250);};
+ if(oldAccountLoggedIn)window.rrbAccountLoggedIn=function(){oldAccountLoggedIn.apply(this,arguments);setTimeout(function(){if(native()){native().loadQuestionBank();native().startPublishedQuestionListener();native().loadAdminNotifications();native().startAdminNotificationListener();native().getQuestionAdminState();}},250);};
 
  function publishedFirestoreQuestions(){
   if(typeof questionBank==='undefined'||!Array.isArray(questionBank))return [];
@@ -289,8 +315,25 @@ js = r"""
   const ex=$('rrbSingleExplanation');if(ex){ex.textContent=activeBankQuestion.explanation||'এই প্রশ্নের জন্য কোনো ব্যাখ্যা দেওয়া হয়নি।';ex.style.display='block';}
  };
  setInterval(function(){if($('notificationsPage')&&!$('notificationsPage').classList.contains('hidden'))window.renderNotifications();},15000);
+ setInterval(function(){try{if(native())native().loadAdminNotifications();}catch(e){}},5*60*1000);
  const oldAnswerSingle=window.answerSingleQuestion;
  if(oldAnswerSingle)window.answerSingleQuestion=function(k){oldAnswerSingle(k);setTimeout(function(){const buttons=document.querySelectorAll('#singleQuestionOptions button');buttons.forEach((b,i)=>{const key=['A','B','C','D'][i];if(b.style.background&&key===String((window.rrbSingleQuestion||{}).answer||'').toUpperCase())b.classList.add('rrb-answer-correct');else if(b.style.background)b.classList.add('rrb-answer-wrong');});},0);};
+
+ window.rrbContextQuestionMenu=function(id){
+  if(!isAdmin())return;
+  const action=prompt('Question options:\\nE = Edit\\nD = Delete\\nP = Publish / Unpublish\\nC = Duplicate');
+  if(!action)return;
+  const q=(typeof questionBank!=='undefined'?questionBank:[]).find(x=>String(x.id)===String(id));if(!q)return;
+  if(action.toLowerCase()==='e'){window.rrbOpenContextQuestion(currentExam,currentSubject,currentChapter,id);}
+  else if(action.toLowerCase()==='d'){window.adminDeleteQuestion(id);}
+  else if(action.toLowerCase()==='p'){
+   const data={id:q.id,question:q.question,options:q.options,answer:q.answer,explanation:q.explanation||'',exam:q.exam||'',stage:q.stage||'',subject:q.subject||'',chapter:q.chapter||'',placements:q.placements||[],folders:q.folders||[],published:q.published===false};
+   if(native())native().saveQuestionRecord(JSON.stringify(data));
+  }else if(action.toLowerCase()==='c'){
+   window.rrbOpenContextQuestion(currentExam,currentSubject,currentChapter,id);
+   setTimeout(function(){$('admQuestionId').value='';$('admEditorTitle').textContent='Duplicate Question';$('admEditorStatus').textContent='Save this copy as a new question.';},250);
+  }else alert('E, D, P অথবা C লিখুন।');
+ };
 
  // Use Firestore placements as the source of truth. This restores old chapter
  // questions even when the first placement belongs to another exam.
