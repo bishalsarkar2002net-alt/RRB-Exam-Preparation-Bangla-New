@@ -32,7 +32,7 @@ js=r"""
  function profileValues(){return ['rrbProfileAddress','rrbProfileExam','rrbProfileAge'].map(id=>$(id)?$(id).value:'');}
  function profileDirty(){
   if(!profileBase)return false;
-  return JSON.stringify(profileValues())!==JSON.stringify(profileBase) ||
+  return JSON.stringify(profileValues())!==JSON.stringify(profileBase.slice(0,3)) ||
     ((($('rrbProfileAvatar')&&$('rrbProfileAvatar').src)||'').indexOf('female_avatar.svg')>=0?'female':'male')!==(profileBase[3]||'male');
  }
  function syncSaveButton(){
@@ -101,7 +101,9 @@ js=r"""
     $('admSubject').value=subject;
     window.adminRefreshChapters();
     $('admChapter').value=chapter;
-    if(typeof window.adminAddPlacement==='function')window.adminAddPlacement();
+    const targetBox=$('admTargetExams');if(targetBox){const label=document.createElement('div');label.className='adm-label';label.textContent='Publish this question to selected Exams';const ed=$('admEditorTab');ed.insertBefore(label,$('admPlacements'));ed.insertBefore(targetBox,$('admPlacements'));}
+    const examSelect=$('admExam');if(examSelect)examSelect.dispatchEvent(new Event('change'));
+    setTimeout(()=>{const checks=document.querySelectorAll('#admTargetExams input[type=checkbox]');checks.forEach(c=>c.checked=c.value===exam);if(typeof window.adminAddPlacement==='function')window.adminAddPlacement();},0);
     $('admExamTag').value=exam;
    }
    const row=document.querySelector('#adminPanel .row');
