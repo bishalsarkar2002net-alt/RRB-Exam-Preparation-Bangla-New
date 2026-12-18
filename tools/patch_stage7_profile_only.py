@@ -17,7 +17,21 @@ html = html.replace(
    <div class="rrb-profile-identity"><h2 id="rrbProfileName">Student</h2><p id="rrbProfilePhone">Login phone: —</p><p id="rrbProfileGmail">Login Gmail: —</p></div>
   </div>'''
 )
-html = re.sub(r'\s*<div id="rrbAvatarModal".*?</div>\s*</div>\s*</div>', '', html, count=1, flags=re.S)
+avatar_start = html.find('<div id="rrbAvatarModal"')
+if avatar_start >= 0:
+    depth = 0
+    avatar_end = None
+    for token in re.finditer(r'</?div\\b[^>]*>', html[avatar_start:]):
+        if token.group(0).startswith('</div'):
+            depth -= 1
+        else:
+            depth += 1
+        if depth == 0:
+            avatar_end = avatar_start + token.end()
+            break
+    if avatar_end is None:
+        raise SystemExit("Could not safely remove Stage 8 avatar modal")
+    html = html[:avatar_start] + html[avatar_end:]
 html = html.replace(
 '''<button type="button" class="primary" onclick="rrbSaveStudentProfile()">Save Profile</button>''',
 '''<button type="button" id="rrbSaveProfileBtn" class="primary" onclick="rrbSaveStudentProfile()" hidden>Save Profile</button>'''
@@ -28,7 +42,12 @@ html = re.sub(r'html\[data-rrb-theme="dark"\] \.rrb-avatar-choice[^\n]*\n', '', 
 
 # Remove avatar chooser functions and state; retain profile identity and editable fields.
 html = html.replace(" let gender='Male',activeQuestion=null,answered=false;", " let activeQuestion=null,answered=false;")
-html = re.sub(r'\s*window\.rrbOpenAvatarChooser=.*?window\.rrbChooseAvatar=.*?\n \};', '', html, count=1, flags=re.S)
+avatar_js_start = html.find(" window.rrbOpenAvatarChooser=")
+if avatar_js_start >= 0:
+    avatar_js_end = html.find(" window.onStudentProfileLoaded=", avatar_js_start)
+    if avatar_js_end < 0:
+        raise SystemExit("Could not safely remove Stage 8 avatar JavaScript")
+    html = html[:avatar_js_start] + html[avatar_js_end:]
 html = html.replace("  window.rrbChooseAvatar(d.avatarGender==='Female'?'Female':'Male');\n", "  rrbSetProfileBaseline();\n")
 html = html.replace("  native().saveStudentProfile(JSON.stringify({profileAddress:$('rrbProfileAddress').value.trim(),preparationExam:$('rrbProfileExam').value,age:age,avatarGender:gender}));",
                     "  native().saveStudentProfile(JSON.stringify({profileAddress:$('rrbProfileAddress').value.trim(),preparationExam:$('rrbProfileExam').value,age:age}));")
