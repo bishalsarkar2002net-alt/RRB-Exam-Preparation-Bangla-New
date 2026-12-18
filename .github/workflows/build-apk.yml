@@ -5,6 +5,7 @@ on:
     paths:
       - 'RRB_Exam_Preparation_Bangla_FRESH_GITHUB_PROJECT.zip'
       - 'tools/**'
+      - 'data/live_content.json'
       - '.github/workflows/build-apk.yml'
 jobs:
   build:
