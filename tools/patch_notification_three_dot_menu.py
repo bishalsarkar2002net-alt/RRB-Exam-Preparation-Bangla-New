@@ -1,0 +1,252 @@
+from pathlib import Path
+import re
+
+ROOT = Path("app/src/main")
+html_path = ROOT / "assets/index.html"
+java_path = ROOT / "java/com/rrbexam/bangla/MainActivity.java"
+html = html_path.read_text(encoding="utf-8")
+java = java_path.read_text(encoding="utf-8")
+
+if 'id="rrb-notification-three-dot-menu"' in html:
+    raise SystemExit("Three-dot notification menu patch already applied")
+
+# Notification cards: remove inline Edit/Delete buttons and use one top-right menu.
+old_card = """   activeNotices.forEach(n=>cards.push('<div class="notice rrb-admin-notice"><div class="row"><b>'+esc(n.title||'Admin Notification')+'</b><span class="chip">Admin</span></div><p>'+esc(n.body||n.title||'')+'</p><small>৩০ মিনিটের অস্থায়ী নোটিফিকেশন</small>'+(isAdmin()?'<button class="adm-btn" type="button" onclick="rrbEditAdminNotice('+JSON.stringify(String(n.id))+')">Edit</button><button class="adm-btn adm-danger" type="button" onclick="rrbDeleteAdminNotice('+JSON.stringify(String(n.id))+')">Delete</button>':'')+'</div>'));"""
+new_card = """   activeNotices.forEach(n=>cards.push('<div class="notice rrb-admin-notice" data-notification-id="'+esc(n.id)+'" data-visibility="'+esc(n.visibility||'public')+'"><div class="row" style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px"><div style="min-width:0"><b>'+esc(n.title||'Admin Notification')+'</b><div style="display:flex;gap:5px;flex-wrap:wrap;margin-top:5px"><span class="chip">Admin</span><span class="chip">'+((n.visibility||'public')==='private'?'Private':'Public')+'</span></div></div>'+(isAdmin()?'<button class="rrb-admin-dot rrb-notice-menu-trigger" type="button" aria-label="Notification options" title="Options" onclick="rrbOpenAdminNoticeMenu('+JSON.stringify(String(n.id))+',this)" style="min-width:32px;min-height:32px;width:32px;height:32px;padding:0;font-size:20px;line-height:1">⋮</button>':'')+'</div><p>'+esc(n.body||n.title||'')+'</p><small>৩০ মিনিটের অস্থায়ী নোটিফিকেশন</small></div>'));"""
+if old_card not in html:
+    raise SystemExit("Could not find the original Admin notification card renderer")
+html = html.replace(old_card, new_card, 1)
+
+# New posts are Public unless the admin changes visibility later.
+needle = 'data.put("body", title);'
+if needle not in java:
+    raise SystemExit("Could not locate admin notification create payload")
+java = java.replace(needle, needle + '\n                    data.put("visibility", "public");', 1)
+
+# Preserve the original expiry when editing a post.
+old_edit = """                long expiry = System.currentTimeMillis() + 30L * 60L * 1000L;
+                Map<String,Object> update = new HashMap<>();
+                update.put("title", cleanTitle);
+                update.put("body", cleanTitle);
+                update.put("expiresAt", new Timestamp(new java.util.Date(expiry)));
+                update.put("expiresAtMs", expiry);"""
+new_edit = """                Map<String,Object> update = new HashMap<>();
+                update.put("title", cleanTitle);
+                update.put("body", cleanTitle);"""
+if old_edit not in java:
+    raise SystemExit("Could not locate the edit expiry-reset code")
+java = java.replace(old_edit, new_edit, 1)
+java = java.replace("Notification updated. Its 30-minute period restarted.", "Notification updated. Original expiry time preserved.", 1)
+
+# Students must query only Public documents; admins can query all documents.
+load_pattern = r'        @JavascriptInterface\s+public void loadAdminNotifications\(\) \{.*?\n        \}\n\n        private void cleanupExpiredAdminNotifications'
+load_replacement = r"""        @JavascriptInterface
+        public void loadAdminNotifications() {
+            runOnUiThread(() -> loadAdminNotificationsForCurrentUser(false));
+        }
+
+        private void loadAdminNotificationsForCurrentUser(boolean listen) {
+            if (firebaseAuth.getCurrentUser() == null) {
+                callJs("window.onAdminNotificationsLoaded([]);");
+                return;
+            }
+            String email = adminEmail();
+            if (isOwnerAccount()) {
+                queryAdminNotifications(true, listen);
+                return;
+            }
+            firestore.collection("admins").document(email).get()
+                .addOnSuccessListener(doc -> queryAdminNotifications(doc.exists(), listen))
+                .addOnFailureListener(e -> queryAdminNotifications(false, listen));
+        }
+
+        private void queryAdminNotifications(boolean admin, boolean listen) {
+            com.google.firebase.firestore.Query query = firestore.collection("adminNotifications");
+            if (!admin) query = query.whereEqualTo("visibility", "public");
+            if (admin) cleanupExpiredAdminNotifications();
+            if (listen) {
+                if (adminNotificationRegistration != null) adminNotificationRegistration.remove();
+                adminNotificationRegistration = query.addSnapshotListener((snap, error) -> {
+                    if (error != null || snap == null) return;
+                    if (admin) migrateLegacyPublicNotifications(snap);
+                    callJs("window.onAdminNotificationsLoaded(" + snapshotArray(snap) + ");");
+                });
+            } else {
+                query.get()
+                    .addOnSuccessListener(snap -> {
+                        if (admin) migrateLegacyPublicNotifications(snap);
+                        callJs("window.onAdminNotificationsLoaded(" + snapshotArray(snap) + ");");
+                    })
+                    .addOnFailureListener(e -> callJs("window.onAdminNotificationsLoaded([]);"));
+            }
+        }
+
+        private void migrateLegacyPublicNotifications(com.google.firebase.firestore.QuerySnapshot snap) {
+            for (com.google.firebase.firestore.DocumentSnapshot doc : snap.getDocuments()) {
+                if (!doc.contains("visibility") && doc.getLong("expiresAtMs") != null
+                        && doc.getLong("expiresAtMs") > System.currentTimeMillis()) {
+                    Map<String,Object> migration = new HashMap<>();
+                    migration.put("visibility", "public");
+                    doc.getReference().update(migration);
+                }
+            }
+        }
+
+        private void cleanupExpiredAdminNotifications"""
+java, n = re.subn(load_pattern, load_replacement, java, count=1, flags=re.S)
+if n != 1:
+    raise SystemExit("Could not replace loadAdminNotifications with role-aware query")
+
+# Add the authenticated Admin-only visibility update bridge.
+if "public void setAdminNotificationVisibility(" not in java:
+    marker = "        private void attachPublishedQuestionListener(boolean includeDrafts)"
+    visibility_method = r"""
+        @JavascriptInterface
+        public void setAdminNotificationVisibility(String id, String visibility) {
+            runOnUiThread(() -> withQuestionAdmin(() -> {
+                String cleanId = id == null ? "" : id.trim();
+                String cleanVisibility = visibility == null ? "" : visibility.trim().toLowerCase(java.util.Locale.ROOT);
+                if (cleanId.isEmpty() || !("public".equals(cleanVisibility) || "private".equals(cleanVisibility))) {
+                    callJs("window.onAdminNotificationError('Invalid notification visibility.');");
+                    return;
+                }
+                Map<String,Object> update = new HashMap<>();
+                update.put("visibility", cleanVisibility);
+                firestore.collection("adminNotifications").document(cleanId).update(update)
+                    .addOnSuccessListener(v -> {
+                        callJs("window.onAdminNotificationSaved('Notification visibility updated.');");
+                        loadAdminNotifications();
+                    })
+                    .addOnFailureListener(e -> callJs("window.onAdminNotificationError(" + JSONObject.quote(e.getLocalizedMessage() == null ? "Could not change visibility." : e.getLocalizedMessage()) + ");"));
+            }));
+        }
+
+"""
+    if marker not in java:
+        raise SystemExit("Could not find FirebaseBridge insertion point for visibility method")
+    java = java.replace(marker, visibility_method + marker, 1)
+
+# Route the realtime listener through the same role-aware query.
+listener_pattern = r'        @JavascriptInterface\s+public void startAdminNotificationListener\(\) \{.*?\n        \}'
+listener_replacement = """        @JavascriptInterface
+        public void startAdminNotificationListener() {
+            runOnUiThread(() -> loadAdminNotificationsForCurrentUser(true));
+        }"""
+java, n = re.subn(listener_pattern, listener_replacement, java, count=1, flags=re.S)
+if n != 1:
+    raise SystemExit("Could not replace Admin notification realtime listener")
+
+# Remove legacy prompt()/confirm() entry points; the in-app three-dot menu owns these actions.
+html = html.replace(
+    "  window.rrbEditAdminNotice=function(id){if(!isAdmin()||!native())return;const item=adminNotices.find(n=>String(n.id)===String(id));const next=prompt('Edit notification text:',item?item.title:'');if(next&&next.trim())native().editAdminNotification(id,next.trim());};\n  window.rrbDeleteAdminNotice=function(id){if(!isAdmin()||!native())return;if(confirm('এই Admin Notification মুছে ফেলবেন?'))native().deleteAdminNotification(id);};",
+    "  window.rrbEditAdminNotice=function(id){if(window.rrbOpenAdminNoticeMenu)window.rrbOpenAdminNoticeMenu(id);};\n  window.rrbDeleteAdminNotice=function(id){if(window.rrbOpenAdminNoticeMenu)window.rrbOpenAdminNoticeMenu(id);};",
+    1
+)
+
+menu_script = r"""
+<script id="rrb-notification-three-dot-menu">
+(function(){
+  'use strict';
+  const $=id=>document.getElementById(id);
+  const role=()=>window.rrbQuestionAdminState||{};
+  const adminModeOn=()=>{
+    const sw=$('rrbAdminThemeSwitch');
+    return role().admin===true && !!sw && sw.getAttribute('aria-checked')==='true'
+      && !!document.documentElement.getAttribute('data-rrb-admin-theme');
+  };
+  let activeId='', activeMenu=null, activeModal=null;
+  const native=()=>window.RRBAuth||null;
+  function closeMenu(){if(activeMenu){activeMenu.remove();activeMenu=null;}}
+  function closeModal(){if(activeModal){activeModal.remove();activeModal=null;}activeId='';}
+  function showToast(message){
+    let t=$('rrbNoticeActionToast');
+    if(!t){t=document.createElement('div');t.id='rrbNoticeActionToast';t.style.cssText='position:fixed;left:16px;right:16px;bottom:24px;z-index:2147483646;background:#172033;color:white;padding:12px 15px;border-radius:10px;text-align:center;box-shadow:0 5px 20px #0004';document.body.appendChild(t);}
+    t.textContent=message;t.style.display='block';clearTimeout(t.__hide);t.__hide=setTimeout(()=>{t.style.display='none';},2400);
+  }
+  function openModal(mode,id){
+    if(!adminModeOn())return;
+    const items=Array.isArray(window.__rrbAdminNotices)?window.__rrbAdminNotices:[];
+    const card=document.querySelector('.rrb-admin-notice[data-notification-id="'+CSS.escape(String(id))+'"]');
+    const item=items.find(x=>String(x.id)===String(id));
+    const currentTitle=item?(item.title||item.body||''):(card&&card.querySelector('b')?card.querySelector('b').textContent:'');
+    closeMenu();closeModal();activeId=String(id);
+    const overlay=document.createElement('div');activeModal=overlay;
+    overlay.style.cssText='position:fixed;inset:0;z-index:2147483645;background:#0009;display:flex;align-items:center;justify-content:center;padding:18px;box-sizing:border-box';
+    const editing=mode==='edit';
+    overlay.innerHTML='<section role="dialog" aria-modal="true" style="width:100%;max-width:440px;background:var(--card,#fff);color:var(--text,#172033);border-radius:16px;padding:18px;box-shadow:0 12px 40px #0005"><b style="font-size:18px">'+(editing?'Edit Notification':'Delete Notification?')+'</b>'+(editing?'<textarea id="rrbNoticeMenuEditText" maxlength="500" style="display:block;width:100%;min-height:120px;box-sizing:border-box;margin:14px 0;padding:12px;border:1px solid var(--line,#cbd5e1);border-radius:10px;background:var(--bg,#fff);color:var(--text,#172033);font:inherit"></textarea>':'<p>এই নোটিফিকেশনটি স্থায়ীভাবে Delete করবেন?</p>')+'<p id="rrbNoticeMenuStatus" role="status" style="font-size:13px"></p><div style="display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap"><button type="button" id="rrbNoticeMenuCancel" class="back">Cancel</button><button type="button" id="rrbNoticeMenuConfirm" class="'+(editing?'primary':'adm-btn adm-danger')+'">'+(editing?'Update':'Delete')+'</button></div></section>';
+    document.body.appendChild(overlay);
+    if(editing)$('rrbNoticeMenuEditText').value=currentTitle;
+    $('rrbNoticeMenuCancel').onclick=closeModal;
+    $('rrbNoticeMenuConfirm').onclick=function(){
+      if(!adminModeOn()||!native())return;
+      const status=$('rrbNoticeMenuStatus');
+      if(editing){
+        const value=($('rrbNoticeMenuEditText').value||'').trim();
+        if(!value){status.textContent='Notification text লিখুন।';return;}
+        status.textContent='Updating…';native().editAdminNotification(activeId,value);
+      }else{
+        status.textContent='Deleting…';native().deleteAdminNotification(activeId);
+      }
+    };
+  }
+  window.rrbOpenAdminNoticeMenu=function(id,trigger){
+    if(!adminModeOn())return;
+    closeMenu();
+    activeId=String(id);
+    const card=trigger&&trigger.closest('.rrb-admin-notice');
+    const visibility=(card&&card.getAttribute('data-visibility')||'public').toLowerCase();
+    const rect=trigger?trigger.getBoundingClientRect():{bottom:70,right:window.innerWidth-16};
+    const menu=document.createElement('div');activeMenu=menu;
+    menu.style.cssText='position:fixed;z-index:2147483644;top:'+Math.min(rect.bottom+4,window.innerHeight-190)+'px;right:'+Math.max(8,window.innerWidth-rect.right)+'px;min-width:168px;padding:6px;background:var(--card,#fff);color:var(--text,#172033);border:1px solid var(--line,#cbd5e1);border-radius:12px;box-shadow:0 8px 28px #0003';
+    const options=[['edit','✏️  Edit'],['delete','🗑  Delete'],['private','🔒  Private'],['public','🌐  Public']];
+    menu.innerHTML=options.map(([v,label])=>'<button type="button" data-action="'+v+'" style="display:block;width:100%;text-align:left;padding:10px 12px;margin:2px 0;border:0;border-radius:8px;background:'+(v===visibility?'var(--line,#e2e8f0)':'transparent')+';color:var(--text,#172033);font:inherit;font-weight:'+(v===visibility?'800':'600')+'">'+label+(v===visibility?' ✓':'')+'</button>').join('');
+    menu.addEventListener('click',function(e){
+      const b=e.target.closest('button[data-action]');if(!b)return;
+      if(!adminModeOn())return closeMenu();
+      const action=b.getAttribute('data-action');
+      if(action==='edit'||action==='delete'){openModal(action,id);return;}
+      if(action==='private'||action==='public'){
+        closeMenu();
+        if(action===visibility){showToast('এই পোস্টটি ইতিমধ্যেই '+(action==='public'?'Public':'Private')+' আছে।');return;}
+        if(!native()||typeof native().setAdminNotificationVisibility!=='function'){showToast('Visibility service unavailable.');return;}
+        showToast('Visibility পরিবর্তন হচ্ছে…');
+        native().setAdminNotificationVisibility(String(id),action);
+      }
+    });
+    document.body.appendChild(menu);
+    setTimeout(()=>document.addEventListener('click',outside,true),0);
+    function outside(e){if(activeMenu===menu&&!menu.contains(e.target)&&e.target!==trigger){closeMenu();document.removeEventListener('click',outside,true);}}
+  };
+  const oldSaved=window.onAdminNotificationSaved;
+  window.onAdminNotificationSaved=function(message){
+    if(oldSaved)oldSaved.apply(this,arguments);
+    closeMenu();closeModal();showToast(message||'Saved.');
+  };
+  const oldError=window.onAdminNotificationError;
+  window.onAdminNotificationError=function(message){
+    if(oldError)oldError.apply(this,arguments);
+    const status=$('rrbNoticeMenuStatus');
+    if(status)status.textContent=message||'Operation failed.';
+    else showToast(message||'Operation failed.');
+  };
+  const oldLoaded=window.onAdminNotificationsLoaded;
+  window.onAdminNotificationsLoaded=function(items){
+    if(oldLoaded)oldLoaded.apply(this,arguments);
+    window.__rrbAdminNotices=Array.isArray(items)?items:[];
+  };
+  const oldRender=window.renderNotifications;
+  window.renderNotifications=function(){
+    if(oldRender)oldRender.apply(this,arguments);
+    if(!adminModeOn())closeMenu();
+  };
+  document.addEventListener('click',function(e){
+    if(e.target.closest('.rrb-notice-menu-trigger')&&!adminModeOn()){e.preventDefault();e.stopPropagation();closeMenu();}
+  },true);
+  document.addEventListener('visibilitychange',function(){if(document.hidden){closeMenu();closeModal();}});
+})();
+</script>
+"""
+html = html.replace("</body>", menu_script + "\n</body>", 1)
+html_path.write_text(html, encoding="utf-8")
+java_path.write_text(java, encoding="utf-8")
+print("Installed Admin-only three-dot notification menu, visibility actions, role-aware Firestore reads, and preserved 30-minute expiry.")
