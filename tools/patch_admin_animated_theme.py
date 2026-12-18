@@ -1,0 +1,111 @@
+from pathlib import Path
+
+hp=Path("app/src/main/assets/index.html")
+h=hp.read_text(encoding="utf-8")
+if 'id="rrb-admin-theme-switch"' in h:
+    raise SystemExit("Admin theme switch already exists")
+css=r"""
+<style id="rrb-admin-theme-switch-css">
+#rrbStudentGreeting{position:relative!important}
+#rrbAdminThemeSwitch{position:absolute;right:13px;top:50%;transform:translateY(-50%);width:42px;height:22px;padding:0;border:1px solid #ffffffb8;border-radius:99px;background:#0004;display:flex;align-items:center;justify-content:flex-start;cursor:pointer;z-index:20}
+#rrbAdminThemeSwitch .rrb-switch-knob{width:16px;height:16px;margin:2px;border-radius:50%;background:#fff;box-shadow:0 1px 5px #0006;transition:transform .28s cubic-bezier(.2,.8,.2,1)}
+#rrbAdminThemeSwitch[aria-checked="true"]{justify-content:flex-end;background:#ffffff55}
+html[data-rrb-admin-theme="main"]{--blue:#c99a18;--blue2:#fff3c4}
+html[data-rrb-admin-theme="main"] .top,html[data-rrb-admin-theme="main"] #rrbStudentGreeting{background:linear-gradient(120deg,#9b7110,#e4bd45 52%,#b88712)!important;color:#fff!important}
+html[data-rrb-admin-theme="main"] .primary,html[data-rrb-admin-theme="main"] .progress>div,html[data-rrb-admin-theme="main"] .tabbar b{background:#c99a18!important;color:#fff!important}
+html[data-rrb-admin-theme="main"] .test b,html[data-rrb-admin-theme="main"] .score,html[data-rrb-admin-theme="main"] .back,html[data-rrb-admin-theme="main"] .secondary{color:#a87908!important}
+html[data-rrb-admin-theme="main"] .chip{background:#fff3c4!important;color:#a87908!important}
+html[data-rrb-admin-theme="main"] .option.selected{border-color:#c99a18!important;background:#fff9e7!important}
+html[data-rrb-admin-theme="main"] .option input{accent-color:#c99a18!important}
+html[data-rrb-admin-theme="sub"]{--blue:#a51f32;--blue2:#35131b}
+html[data-rrb-admin-theme="sub"] .top,html[data-rrb-admin-theme="sub"] #rrbStudentGreeting{background:linear-gradient(120deg,#100d10,#35131b 58%,#711827)!important;color:#fff!important}
+html[data-rrb-admin-theme="sub"] .primary,html[data-rrb-admin-theme="sub"] .progress>div,html[data-rrb-admin-theme="sub"] .tabbar b{background:#8f1d30!important;color:#fff!important}
+html[data-rrb-admin-theme="sub"] .test b,html[data-rrb-admin-theme="sub"] .score,html[data-rrb-admin-theme="sub"] .back,html[data-rrb-admin-theme="sub"] .secondary{color:#a51f32!important}
+html[data-rrb-admin-theme="sub"] .chip{background:#35131b!important;color:#ffd9df!important}
+html[data-rrb-admin-theme="sub"] .option.selected{border-color:#a51f32!important;background:#fff0f2!important}
+html[data-rrb-admin-theme="sub"] .option input{accent-color:#a51f32!important}
+#rrbAdminThemeTransition{position:fixed;inset:0;z-index:2147483000;pointer-events:none;opacity:0;overflow:hidden}
+#rrbAdminThemeTransition.active{opacity:1}
+#rrbAdminThemeTransition .core{position:absolute;left:50%;top:50%;width:12vmax;height:12vmax;transform:translate(-50%,-50%) scale(.05);border-radius:50%;filter:blur(2px);opacity:0}
+#rrbAdminThemeTransition.active .core{animation:rrbExpand 1250ms cubic-bezier(.12,.72,.18,1) both}
+#rrbAdminThemeTransition .ring{position:absolute;left:50%;top:50%;width:18vmax;height:18vmax;border:2px solid currentColor;border-radius:50%;transform:translate(-50%,-50%) scale(.08);opacity:0;box-shadow:0 0 22px currentColor,inset 0 0 22px currentColor}
+#rrbAdminThemeTransition.active .ring{animation:rrbRing 1150ms ease-out both}
+#rrbAdminThemeTransition .flash{position:absolute;inset:0;opacity:0;background:radial-gradient(circle at center,currentColor,transparent 67%)}
+#rrbAdminThemeTransition.active .flash{animation:rrbFlash 950ms ease-out both}
+#rrbAdminThemeTransition .particle{position:absolute;left:50%;top:50%;width:5px;height:5px;border-radius:50%;background:currentColor;box-shadow:0 0 10px currentColor,0 0 22px currentColor;opacity:0}
+#rrbAdminThemeTransition.active .particle{animation:rrbParticle 1050ms ease-out both}
+#rrbAdminThemeTransition.main{color:#ffd75a;background:radial-gradient(circle,#3d2b08,#130f08 48%,#050505)}
+#rrbAdminThemeTransition.sub{color:#ff354f;background:radial-gradient(circle,#48101b,#160d12 48%,#030303)}
+@keyframes rrbExpand{0%{transform:translate(-50%,-50%) scale(.04);opacity:0}18%{opacity:.95}100%{transform:translate(-50%,-50%) scale(28);opacity:0}}
+@keyframes rrbRing{0%{transform:translate(-50%,-50%) scale(.08);opacity:0}18%{opacity:.95}100%{transform:translate(-50%,-50%) scale(13);opacity:0}}
+@keyframes rrbFlash{0%{opacity:0}22%{opacity:.32}100%{opacity:0}}
+@keyframes rrbParticle{0%{opacity:0;transform:translate(-50%,-50%) rotate(var(--a)) translateX(0)}15%{opacity:1}100%{opacity:0;transform:translate(-50%,-50%) rotate(var(--a)) translateX(var(--d))}}
+@media(prefers-reduced-motion:reduce){#rrbAdminThemeTransition.active *{animation-duration:180ms!important}}
+</style>
+"""
+h=h.replace("</head>",css+"\n</head>",1)
+js=r"""
+<script id="rrb-admin-theme-switch">
+(function(){
+ let role={owner:false,admin:false,email:''},busy=false;
+ const root=document.documentElement, key=e=>'rrb_admin_theme_'+String(e||'').toLowerCase();
+ function theme(){return root.getAttribute('data-rrb-admin-theme')||'';}
+ function nativeTheme(t){try{if(window.RRBSystemBars&&RRBSystemBars.setAdminTheme)RRBSystemBars.setAdminTheme(t||'blue');}catch(e){}}
+ function setTheme(t,animate){
+  if(t!=='main'&&t!=='sub')t='';
+  const o=document.getElementById('rrbAdminThemeTransition'),b=document.getElementById('rrbAdminThemeSwitch');
+  if(t)root.setAttribute('data-rrb-admin-theme',t);else root.removeAttribute('data-rrb-admin-theme');
+  nativeTheme(t||'blue');if(b)b.setAttribute('aria-checked',t?'true':'false');
+  try{if(role.email)localStorage.setItem(key(role.email),t);}catch(e){}
+  if(animate&&o){o.className=t==='main'?'main':'sub';o.classList.remove('active');void o.offsetWidth;o.classList.add('active');busy=true;setTimeout(()=>{o.classList.remove('active');busy=false;},1320);}
+ }
+ function ensure(){
+  const g=document.getElementById('rrbStudentGreeting');if(!g)return;
+  if(!document.getElementById('rrbAdminThemeSwitch')){
+   const b=document.createElement('button');b.id='rrbAdminThemeSwitch';b.type='button';b.setAttribute('role','switch');b.setAttribute('aria-label','Admin colour theme');b.setAttribute('aria-checked','false');b.innerHTML='<span class="rrb-switch-knob"></span>';
+   b.onclick=function(){if(!role.admin||busy)return;setTheme(theme()?'':(role.owner?'main':'sub'),true);};g.appendChild(b);
+  }
+  if(!document.getElementById('rrbAdminThemeTransition')){
+   const o=document.createElement('div');o.id='rrbAdminThemeTransition';o.setAttribute('aria-hidden','true');
+   o.innerHTML='<div class="core"></div><div class="ring"></div><div class="flash"></div>'+Array.from({length:24},(_,i)=>'<i class="particle" style="--a:'+(i*15)+'deg;--d:'+(38+(i%6)*13)+'vmax;animation-delay:'+((i%6)*18)+'ms"></i>').join('');
+   document.body.appendChild(o);
+  }
+ }
+ function apply(v){
+  role=v||{owner:false,admin:false,email:''};ensure();
+  const b=document.getElementById('rrbAdminThemeSwitch'),allowed=!!role.admin&&!!role.verified;
+  if(b)b.style.display=allowed?'flex':'none';
+  if(!allowed){root.removeAttribute('data-rrb-admin-theme');nativeTheme('blue');return;}
+  let saved='';try{saved=localStorage.getItem(key(role.email))||'';}catch(e){}
+  setTheme(saved==='main'&&role.owner?'main':saved==='sub'&&!role.owner?'sub':'',false);
+ }
+ const prev=window.onQuestionAdminState;
+ window.onQuestionAdminState=function(v){if(prev)prev.apply(this,arguments);apply(v);};
+ const login=window.rrbAccountLoggedIn;
+ if(login)window.rrbAccountLoggedIn=function(){login.apply(this,arguments);setTimeout(()=>{try{if(RRBAuth)RRBAuth.getQuestionAdminState();}catch(e){}},320);};
+ const logout=window.rrbLoggedOut;
+ if(logout)window.rrbLoggedOut=function(){setTheme('',false);role={owner:false,admin:false,email:''};const b=document.getElementById('rrbAdminThemeSwitch');if(b)b.style.display='none';if(logout)logout.apply(this,arguments);};
+ function init(){ensure();try{if(RRBAuth)RRBAuth.getQuestionAdminState();}catch(e){}}
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();
+})();
+</script>
+"""
+h=h.replace("</body>",js+"\n</body>",1)
+hp.write_text(h,encoding="utf-8")
+
+mp=Path("app/src/main/java/com/rrbexam/bangla/MainActivity.java")
+j=mp.read_text(encoding="utf-8")
+if "public void setAdminTheme(String theme)" not in j:
+ marker="public void setTheme(String theme) {"
+ if marker not in j: raise SystemExit("SystemBarsBridge.setTheme was not found")
+ method='''public void setAdminTheme(String theme) {
+            runOnUiThread(() -> {
+                int status = Color.parseColor("main".equalsIgnoreCase(theme) ? "#c99a18" : "sub".equalsIgnoreCase(theme) ? "#241116" : "#1457c5");
+                getWindow().setStatusBarColor(status);
+            });
+        }
+
+        '''
+ j=j.replace(marker,method+marker,1)
+ mp.write_text(j,encoding="utf-8")
+print("Admin-only animated theme switch added with per-account preference and status-bar sync.")
