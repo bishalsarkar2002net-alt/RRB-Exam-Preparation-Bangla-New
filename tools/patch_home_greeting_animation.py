@@ -8,164 +8,145 @@ if 'id="rrb-home-greeting-cyclic-animation"' in s:
 
 css = r"""
 <style id="rrb-home-greeting-cyclic-animation-css">
-#rrbStudentGreeting .rrb-greeting-animation-text{display:inline-block;white-space:nowrap}
-#rrbStudentGreeting .rrb-greeting-char{display:inline-block;position:relative;will-change:transform,filter,text-shadow}
-#rrbStudentGreeting .rrb-greeting-char.rrb-greeting-bang{transform-origin:center}
-#rrbStudentGreeting.rrb-greeting-phase-one .rrb-greeting-char{
-  animation:rrbGreetingWaveOne 1450ms cubic-bezier(.2,.75,.25,1) both;
-  animation-delay:calc(var(--rrb-char-order,0)*32ms)
+#rrbStudentGreeting .rrb-greeting-animation-text{display:inline-block;position:relative;white-space:nowrap}
+#rrbStudentGreeting .rrb-greeting-char{display:inline-block;position:relative;will-change:transform,text-shadow,filter}
+#rrbStudentGreeting .rrb-greeting-bang{z-index:2;transform-origin:center}
+#rrbStudentGreeting.rrb-greeting-orbit .rrb-greeting-bang{animation:rrbBangOrbit 2200ms cubic-bezier(.42,0,.25,1) both}
+#rrbStudentGreeting.rrb-greeting-orbit .rrb-greeting-char:not(.rrb-greeting-bang){animation:rrbOrbitTextGlow 2200ms ease-out both}
+@keyframes rrbOrbitTextGlow{
+  0%,100%{text-shadow:none;filter:none}
+  35%,70%{text-shadow:0 0 5px #fff,0 0 11px rgba(255,255,255,.95);filter:brightness(1.3)}
 }
-#rrbStudentGreeting.rrb-greeting-phase-two .rrb-greeting-char{
-  animation:rrbGreetingWaveTwo 1650ms cubic-bezier(.15,.8,.2,1) both;
-  animation-delay:calc(var(--rrb-char-order,0)*25ms)
-}
-#rrbStudentGreeting.rrb-greeting-phase-one .rrb-greeting-bang,
-#rrbStudentGreeting.rrb-greeting-phase-two .rrb-greeting-bang{z-index:1}
-@keyframes rrbGreetingWaveOne{
-  0%{transform:translateY(0) scale(1);filter:brightness(1);text-shadow:none}
-  22%{transform:translateY(-3px) scale(1.12);filter:brightness(1.65);text-shadow:0 0 5px #fff,0 0 12px #9edcff,0 0 20px #65baff}
-  58%{transform:translateY(1px) scale(1.04);filter:brightness(1.35);text-shadow:0 0 8px #d9f3ff,0 0 15px #55b8ff}
-  100%{transform:translateY(0) scale(1);filter:brightness(1);text-shadow:none}
-}
-@keyframes rrbGreetingWaveTwo{
-  0%{transform:translateY(0) rotate(0) scale(1);color:inherit;text-shadow:none}
-  25%{transform:translateY(-2px) rotate(-5deg) scale(1.13);color:#fff5a8;text-shadow:0 0 6px #fff,0 0 13px #ffd65e,0 0 22px #ffad33}
-  52%{transform:translateY(1px) rotate(4deg) scale(1.07);color:#ffffff;text-shadow:0 0 7px #fff,0 0 16px #ffcf66}
-  100%{transform:translateY(0) rotate(0) scale(1);color:inherit;text-shadow:none}
-}
+#rrbStudentGreeting.rrb-greeting-orbit .rrb-greeting-char{color:inherit}
+.rrb-header-diamond-sweep{position:absolute!important;inset:0!important;z-index:20!important;pointer-events:none!important;overflow:hidden!important;border-radius:inherit!important;opacity:0}
+.rrb-header-diamond-sweep::before{content:"";position:absolute;top:-45%;bottom:-45%;left:-42%;width:30%;transform:skewX(-24deg);background:linear-gradient(90deg,transparent 0%,rgba(255,255,255,.10) 25%,rgba(255,255,255,.95) 48%,rgba(255,255,255,.24) 62%,transparent 100%);filter:drop-shadow(0 0 5px rgba(255,255,255,.95)) drop-shadow(0 0 12px rgba(255,255,255,.7))}
+.rrb-header-diamond-sweep.rrb-sweep-active{opacity:1}
+.rrb-header-diamond-sweep.rrb-sweep-active::before{animation:rrbDiamondSweep 1350ms cubic-bezier(.18,.68,.3,1) both}
+@keyframes rrbDiamondSweep{0%{left:-42%;opacity:0}12%{opacity:1}85%{opacity:.9}100%{left:112%;opacity:0}}
 @media(prefers-reduced-motion:reduce){
- #rrbStudentGreeting.rrb-greeting-phase-one .rrb-greeting-char,
- #rrbStudentGreeting.rrb-greeting-phase-two .rrb-greeting-char{animation-duration:1ms!important;animation-delay:0ms!important}
+ #rrbStudentGreeting.rrb-greeting-orbit .rrb-greeting-bang,
+ #rrbStudentGreeting.rrb-greeting-orbit .rrb-greeting-char{animation-duration:1ms!important}
+ .rrb-header-diamond-sweep.rrb-sweep-active::before{animation-duration:1ms!important}
 }
 </style>
 """
-s = s.replace("</head>", css + "\n</head>", 1)
+s = s.replace("</head>", css + "\\n</head>", 1)
 
 js = r"""
 <script id="rrb-home-greeting-cyclic-animation">
 (function(){
-  'use strict';
-  var greetingId='rrbStudentGreeting', phaseTimer=null, running=false, lastHome=false;
-  function visible(el){
-    if(!el || !el.isConnected) return false;
-    var st=getComputedStyle(el), r=el.getBoundingClientRect();
-    return st.display!=='none' && st.visibility!=='hidden' && Number(st.opacity)!==0 && r.width>0 && r.height>0;
+ 'use strict';
+ var greetingId='rrbStudentGreeting', timer=null, running=false, sweepTimer=null, sweepHost=null, sweepNode=null;
+ function visible(el){
+  if(!el||!el.isConnected)return false;
+  var st=getComputedStyle(el),r=el.getBoundingClientRect();
+  return st.display!=='none'&&st.visibility!=='hidden'&&Number(st.opacity)!==0&&r.width>0&&r.height>0;
+ }
+ function isHome(){
+  if(document.visibilityState==='hidden')return false;
+  var g=document.getElementById(greetingId); if(!visible(g))return false;
+  var pages=document.querySelectorAll('.screen.active,.page.active,.tab-page.active,[data-page].active,[role="tabpanel"]:not([hidden])');
+  for(var i=0;i<pages.length;i++){
+   if(!visible(pages[i]))continue;
+   var id=((pages[i].id||'')+' '+(pages[i].getAttribute('data-page')||'')+' '+(pages[i].getAttribute('aria-label')||'')).toLowerCase();
+   if(/home|হোম/.test(id))return true;
+   if(/notification|profile|my.?test|setting|নোটিফিকেশন|প্রোফাইল/.test(id))return false;
   }
-  function isHome(){
-    if(document.visibilityState==='hidden') return false;
-    var g=document.getElementById(greetingId);
-    if(!visible(g)) return false;
-
-    var activePages=document.querySelectorAll(
-      '.screen.active,.page.active,.tab-page.active,[data-page].active,[role="tabpanel"]:not([hidden])'
-    );
-    if(activePages.length){
-      var homePage=false;
-      for(var i=0;i<activePages.length;i++){
-        var p=activePages[i], id=((p.id||'')+' '+(p.getAttribute('data-page')||'')+' '+(p.getAttribute('aria-label')||'')).toLowerCase();
-        if(/home|হোম/.test(id) && visible(p)){homePage=true;break;}
-      }
-      if(homePage) return true;
-      var hasNamedPages=false;
-      for(var j=0;j<activePages.length;j++){
-        var q=activePages[j], qid=((q.id||'')+' '+(q.getAttribute('data-page')||'')).toLowerCase();
-        if(/home|notification|profile|test|setting|হোম|নোটিফিকেশন|প্রোফাইল/.test(qid)){hasNamedPages=true;break;}
-      }
-      if(hasNamedPages) return false;
-    }
-
-    var selected=document.querySelectorAll(
-      '.tab.active,.tabbar .active,.nav-item.active,[role="tab"][aria-selected="true"],button[aria-current="page"]'
-    );
-    for(var k=0;k<selected.length;k++){
-      if(!visible(selected[k])) continue;
-      var label=(selected[k].innerText||selected[k].textContent||selected[k].getAttribute('aria-label')||'').trim().toLowerCase();
-      if(/^(home|হোম)(\\b|$)/.test(label)) return true;
-      if(/notification|profile|my test|settings|নোটিফিকেশন|প্রোফাইল|আমার টেস্ট/.test(label)) return false;
-    }
-    // In this app the greeting is the Home header; use its visibility as a safe fallback.
-    return true;
+  var tabs=document.querySelectorAll('.tab.active,.tabbar .active,.nav-item.active,[role="tab"][aria-selected="true"],button[aria-current="page"]');
+  for(var j=0;j<tabs.length;j++){
+   if(!visible(tabs[j]))continue;
+   var label=(tabs[j].innerText||tabs[j].textContent||tabs[j].getAttribute('aria-label')||'').trim().toLowerCase();
+   if(/^(home|হোম)(\b|$)/.test(label))return true;
+   if(/notification|profile|my test|settings|নোটিফিকেশন|প্রোফাইল|আমার টেস্ট/.test(label))return false;
   }
-  function render(){
-    var g=document.getElementById(greetingId); if(!g) return;
-    var wrapper=g.querySelector(':scope > .rrb-greeting-animation-text');
-    var source='';
-    if(wrapper) source=wrapper.getAttribute('data-source')||'';
-    else{
-      for(var i=0;i<g.childNodes.length;i++) if(g.childNodes[i].nodeType===3) source+=g.childNodes[i].nodeValue;
-    }
-    if(!source) return;
-    if(wrapper && wrapper.getAttribute('data-source')===source) return;
-    if(!wrapper){
-      wrapper=document.createElement('span');
-      wrapper.className='rrb-greeting-animation-text';
-      var firstText=null;
-      for(var n=0;n<g.childNodes.length;n++) if(g.childNodes[n].nodeType===3){firstText=g.childNodes[n];break;}
-      if(!firstText) return;
-      g.insertBefore(wrapper,firstText);
-      firstText.remove();
-    }
-    wrapper.setAttribute('data-source',source);
-    while(wrapper.firstChild) wrapper.removeChild(wrapper.firstChild);
-    var bang=source.indexOf('!');
-    for(var c=0;c<source.length;c++){
-      var span=document.createElement('span');
-      span.className='rrb-greeting-char'+(c===bang?' rrb-greeting-bang':'');
-      span.style.setProperty('--rrb-char-order',String(bang>=0?Math.abs(c-bang):c));
-      span.textContent=source.charAt(c);
-      wrapper.appendChild(span);
-    }
+  return true;
+ }
+ function render(){
+  var g=document.getElementById(greetingId);if(!g)return;
+  var wrap=g.querySelector(':scope > .rrb-greeting-animation-text'),source='';
+  if(wrap)source=wrap.getAttribute('data-source')||'';
+  else for(var i=0;i<g.childNodes.length;i++)if(g.childNodes[i].nodeType===3)source+=g.childNodes[i].nodeValue;
+  if(!source)return;
+  if(wrap&&wrap.getAttribute('data-source')===source)return;
+  if(!wrap){
+   wrap=document.createElement('span');wrap.className='rrb-greeting-animation-text';
+   var node=null;for(var n=0;n<g.childNodes.length;n++)if(g.childNodes[n].nodeType===3){node=g.childNodes[n];break;}
+   if(!node)return;g.insertBefore(wrap,node);node.remove();
   }
-  function clearPhase(){
-    var g=document.getElementById(greetingId);
-    if(g) g.classList.remove('rrb-greeting-phase-one','rrb-greeting-phase-two');
+  wrap.setAttribute('data-source',source);while(wrap.firstChild)wrap.removeChild(wrap.firstChild);
+  for(var c=0;c<source.length;c++){
+   var span=document.createElement('span');
+   span.className='rrb-greeting-char'+(source.charAt(c)==='!'?' rrb-greeting-bang':'');
+   span.textContent=source.charAt(c);wrap.appendChild(span);
   }
-  function runCycle(){
-    if(!isHome()){running=false;clearPhase();return;}
-    running=true; render();
-    var g=document.getElementById(greetingId); if(!g){running=false;return;}
-    g.classList.remove('rrb-greeting-phase-two');
-    g.classList.remove('rrb-greeting-phase-one');
-    void g.offsetWidth;
-    g.classList.add('rrb-greeting-phase-one');
-    phaseTimer=setTimeout(function(){
-      if(!isHome()){running=false;clearPhase();return;}
-      var current=document.getElementById(greetingId); if(!current){running=false;return;}
-      current.classList.remove('rrb-greeting-phase-one');
-      void current.offsetWidth;
-      current.classList.add('rrb-greeting-phase-two');
-      phaseTimer=setTimeout(function(){
-        clearPhase();
-        if(isHome()) runCycle();
-        else running=false;
-      },8000);
-    },8000);
+  prepareOrbit();
+ }
+ function prepareOrbit(){
+  var g=document.getElementById(greetingId),wrap=g&&g.querySelector('.rrb-greeting-animation-text'),bang=wrap&&wrap.querySelector('.rrb-greeting-bang');
+  if(!wrap||!bang)return;
+  var w=wrap.offsetWidth,h=wrap.offsetHeight,x=bang.offsetLeft+bang.offsetWidth/2,y=bang.offsetTop+bang.offsetHeight/2;
+  var pad=7,left=pad-x,top=pad-y,right=w+pad-x,bottom=h+pad-y;
+  var path=[
+   '0%{transform:translate(0,0)}',
+   '12%{transform:translate('+left+'px,'+top+'px)}',
+   '35%{transform:translate('+right+'px,'+top+'px)}',
+   '58%{transform:translate('+right+'px,'+bottom+'px)}',
+   '81%{transform:translate('+left+'px,'+bottom+'px)}',
+   '94%{transform:translate('+left+'px,'+top+'px)}',
+   '100%{transform:translate(0,0)}'
+  ].join('');
+  var style=document.getElementById('rrb-bang-orbit-dynamic');
+  if(!style){style=document.createElement('style');style.id='rrb-bang-orbit-dynamic';document.head.appendChild(style);}
+  style.textContent='@keyframes rrbBangOrbit{'+path+'}';
+ }
+ function clearSweep(){
+  if(sweepTimer)clearTimeout(sweepTimer);sweepTimer=null;
+  if(sweepNode&&sweepNode.parentNode)sweepNode.parentNode.removeChild(sweepNode);
+  sweepNode=null;sweepHost=null;
+ }
+ function findHeader(g){
+  return g.closest('header,.home-header,.app-header,.top-header')||g.parentElement;
+ }
+ function runSweep(){
+  if(!isHome())return;
+  var g=document.getElementById(greetingId),host=g&&findHeader(g);
+  if(!host)return;
+  if(host!==sweepHost){clearSweep();sweepHost=host;}
+  if(!sweepNode){
+   var st=getComputedStyle(host);if(st.position==='static')host.style.position='relative';
+   sweepNode=document.createElement('span');sweepNode.className='rrb-header-diamond-sweep';sweepNode.setAttribute('aria-hidden','true');host.appendChild(sweepNode);
   }
-  function sync(){
-    render();
-    var home=isHome();
-    if(home && !running){if(phaseTimer)clearTimeout(phaseTimer);runCycle();}
-    else if(!home && running){if(phaseTimer)clearTimeout(phaseTimer);phaseTimer=null;running=false;clearPhase();}
-    lastHome=home;
-  }
-  function init(){
-    render();sync();
-    var g=document.getElementById(greetingId);
-    if(g){
-      new MutationObserver(function(){render();}).observe(g,{childList:true,characterData:true,subtree:true});
-    }
-    new MutationObserver(function(){sync();}).observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:['class','style','hidden','aria-selected','aria-current']});
-    document.addEventListener('visibilitychange',sync);
-    window.addEventListener('pageshow',sync);
-    window.addEventListener('focus',sync);
-    document.addEventListener('click',function(){setTimeout(sync,80);},true);
-    setInterval(sync,1000);
-  }
-  if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',init);
-  else init();
+  sweepNode.classList.remove('rrb-sweep-active');void sweepNode.offsetWidth;sweepNode.classList.add('rrb-sweep-active');
+  sweepTimer=setTimeout(function(){if(sweepNode)sweepNode.classList.remove('rrb-sweep-active');},1450);
+ }
+ function cycle(){
+  if(!isHome()){running=false;return;}
+  var g=document.getElementById(greetingId);if(!g){running=false;return;}
+  render();prepareOrbit();g.classList.remove('rrb-greeting-orbit');void g.offsetWidth;g.classList.add('rrb-greeting-orbit');
+  timer=setTimeout(function(){
+   var current=document.getElementById(greetingId);if(current)current.classList.remove('rrb-greeting-orbit');
+   if(isHome())cycle();else running=false;
+  },10000);
+ }
+ function sync(){
+  render();var home=isHome();
+  if(home&&!running){running=true;cycle();runSweep();}
+  if(!home&&running){if(timer)clearTimeout(timer);timer=null;running=false;var g=document.getElementById(greetingId);if(g)g.classList.remove('rrb-greeting-orbit');clearSweep();}
+ }
+ function init(){
+  render();sync();
+  var g=document.getElementById(greetingId);
+  if(g)new MutationObserver(function(){render();}).observe(g,{childList:true,characterData:true,subtree:true});
+  new MutationObserver(function(){sync();}).observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:['class','style','hidden','aria-selected','aria-current']});
+  document.addEventListener('visibilitychange',sync);window.addEventListener('pageshow',sync);window.addEventListener('focus',sync);
+  document.addEventListener('click',function(){setTimeout(sync,80);},true);
+  setInterval(function(){sync();if(isHome()&&!sweepTimer)runSweep();},1000);
+  window.addEventListener('resize',prepareOrbit);
+ }
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();
 })();
 </script>
 """
-s = s.replace("</body>", js + "\n</body>", 1)
-p.write_text(s, encoding="utf-8")
-print("Added looping two-style greeting animation, starting at the exclamation mark.")
+s=s.replace("</body>",js+"\\n</body>",1)
+p.write_text(s,encoding="utf-8")
+print("Updated Home greeting to white-only exclamation orbit and periodic diamond shimmer across the header.")
