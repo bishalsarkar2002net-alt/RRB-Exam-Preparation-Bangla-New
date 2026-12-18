@@ -172,10 +172,10 @@ java_path.write_text(java, encoding="utf-8")
 # Fail the build if Stage 8 avatar UI or fields accidentally leak into Stage 7.
 if "rrbOpenAvatarChooser" not in html or "rrbAvatarModal" not in html or "Animated Male" not in html or "Animated Female" not in html:
     raise SystemExit("Stage 7 animated avatar choices are missing")
-if "avatarGender" in html:
-    raise SystemExit("Avatar selection must not be sent to Firebase")
-if "avatarGender" in java or 'p.put("avatar"' in java:
-    raise SystemExit("Stage 8 avatar persistence leaked into Stage 7")
+if "avatarGender" not in html:
+    raise SystemExit("Gender selection must be sent to Firebase")
+if 'p.put("avatarGender",gender)' not in java or 'p.put("avatar"' not in java:
+    raise SystemExit("Student gender/avatar persistence is missing")
 if 'id="rrbSaveProfileBtn"' not in html or "profileAddress" not in java:
     raise SystemExit("Stage 7 profile controls or persistence missing")
 print("Stage 7 profile-only patch and assertions passed.")
