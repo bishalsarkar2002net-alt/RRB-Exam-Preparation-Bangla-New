@@ -273,3 +273,51 @@ for required in ("createStudentAccountWithGmail", "loginWithGmail", "sendGmailPa
         raise SystemExit("Gmail authentication validation failed: " + required)
 print("NO-OTP VALIDATION PASSED: entire app HTML has no SMS OTP signup/login controls; Gmail/password signup, Gmail/password login, and Gmail reset-link are present.")
 print("Replaced visible OTP account screens with Gmail/password signup, login, and Firebase Gmail password-reset flow.")
+
+
+# Remove the obsolete native SMS-OTP implementation as well as its UI.
+java = main.read_text(encoding="utf-8")
+def remove_java_void_method(source, method_name):
+    pattern = re.compile(r"(?m)^\\s*(?:@JavascriptInterface\\s*)?(?:public|private)\\s+void\\s+" + re.escape(method_name) + r"\\s*\\([^)]*\\)\\s*\\{")
+    match = pattern.search(source)
+    if not match:
+        return source
+    opening = source.find("{", match.start())
+    depth = 0
+    in_string = False
+    escaped = False
+    for index in range(opening, len(source)):
+        char = source[index]
+        if in_string:
+            if escaped:
+                escaped = False
+            elif char == "\\\\":
+                escaped = True
+            elif char == '"':
+                in_string = False
+            continue
+        if char == '"':
+            in_string = True
+        elif char == "{":
+            depth += 1
+        elif char == "}":
+            depth -= 1
+            if depth == 0:
+                return source[:match.start()] + source[index + 1:]
+    raise SystemExit("Could not safely remove obsolete OTP method: " + method_name)
+
+for obsolete in ("sendOtp", "resendOtp", "verifyOtp", "signInWithPhoneCredential"):
+    java = remove_java_void_method(java, obsolete)
+java = re.sub(r"(?m)^\\s*private\\s+String\\s+verificationId;\\s*\\n", "", java)
+java = re.sub(r"(?m)^\\s*private\\s+PhoneAuthProvider\\.ForceResendingToken\\s+resendToken;\\s*\\n", "", java)
+for obsolete_import in (
+    "import com.google.firebase.auth.PhoneAuthCredential;\\n",
+    "import com.google.firebase.auth.PhoneAuthOptions;\\n",
+    "import com.google.firebase.auth.PhoneAuthProvider;\\n",
+    "import java.util.concurrent.TimeUnit;\\n",
+):
+    java = java.replace(obsolete_import, "")
+if re.search(r"PhoneAuth|sendOtp\\(|resendOtp\\(|verifyOtp\\(", java):
+    raise SystemExit("NO-OTP VALIDATION FAILED: obsolete native SMS-OTP code remains.")
+main.write_text(java, encoding="utf-8")
+print("NO-OTP NATIVE VALIDATION PASSED: obsolete SMS-OTP methods, fields and imports removed; Gmail/password auth remains.")
