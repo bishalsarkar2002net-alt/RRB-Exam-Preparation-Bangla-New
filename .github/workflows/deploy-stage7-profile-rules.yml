@@ -17,6 +17,7 @@ jobs:
             echo "::error::Missing FIREBASE_SERVICE_ACCOUNT_RRB_EXAM_PREPARATION_BANGLA repository secret."
             exit 1
           fi
+          node -e 'const c=JSON.parse(process.env.FIREBASE_SERVICE_ACCOUNT); console.log("Service account email:", c.client_email || "(missing)"); console.log("Credential project ID:", c.project_id || "(missing)"); if (c.client_email !== "firebase-adminsdk-fbsvc@rrb-exam-preparation-bangla.iam.gserviceaccount.com") process.exitCode=2; if (c.project_id !== "rrb-exam-preparation-bangla") process.exitCode=2;'
       - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
