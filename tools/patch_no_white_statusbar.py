@@ -45,8 +45,8 @@ html{background:#1457c5!important}
 body{background:#1457c5!important}
 .app{margin-top:0!important}
 #rrbStudentGreeting{margin-top:0!important;border-top:0!important}
-html[data-rrb-admin-theme="main"]{background:#c99a18!important}
-html[data-rrb-admin-theme="main"] body{background:#c99a18!important}
+html[data-rrb-admin-theme="main"]{background:#081b12!important}
+html[data-rrb-admin-theme="main"] body{background:#081b12!important}
 html[data-rrb-admin-theme="sub"]{background:#241116!important}
 html[data-rrb-admin-theme="sub"] body{background:#241116!important}
 html[data-rrb-theme="dark"]:not([data-rrb-admin-theme]){background:#1457c5!important}
