@@ -49,4 +49,4 @@ q372["subject"], q372["chapter"] = "Physics", "Electricity"
 
 s = s[:start] + json.dumps(bank, ensure_ascii=False, separators=(",", ":")) + s[start + end:]
 p.write_text(s, encoding="utf-8")
-print("Corrected and visually checked Q366-Q377 against PDF page 32; classified Q372 as Physics > Electricity. Q378 remains flagged for source/answer review.")
+print("Corrected and visually checked Q366-Q377 against PDF page 32; classified Q372 as Physics > Electricity. Q378 is separately user-confirmed and is not labelled PDF-verified.")
