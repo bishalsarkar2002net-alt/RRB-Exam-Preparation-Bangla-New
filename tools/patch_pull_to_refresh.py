@@ -48,7 +48,7 @@ js = r"""
 <script id="rrb-pull-to-refresh-feature">
 (function(){
  'use strict';
- const PAGE_IDS=['home','notificationsPage','myTestsPage'];
+ const PAGE_IDS=['notificationsPage','myTestsPage'];
  const MIN_PULL=76, MAX_PULL=126;
  const states=new Map();
  const native=()=>window.RRBAuth||null;
@@ -163,4 +163,4 @@ js = r"""
 """
 s = s.replace("</body>", js + "\n</body>", 1)
 p.write_text(s, encoding="utf-8")
-print("Installed independent pull-to-refresh on Home, Notifications and My Tests for every account role.")
+print("Disabled Home pull-to-refresh; retained independent pull-to-refresh on Notifications and My Tests for every account role.")
