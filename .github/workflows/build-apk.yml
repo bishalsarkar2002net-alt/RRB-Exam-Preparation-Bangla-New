@@ -1,4 +1,5 @@
 name: Build RRB Exam Preparation APK # Include SHA-1 and SHA-256 signing report
+# Trigger: Main Admin Admin Management page isolation
 # Rebuild trigger: dedicated Main Admin page without Question Management navigation
 on:
   workflow_dispatch:
