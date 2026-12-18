@@ -13,15 +13,15 @@ style = r"""
   background-image: linear-gradient(105deg,
     currentColor 0%, currentColor 38%,
     rgba(255,255,255,.10) 43%,
-    rgba(255,255,255,.92) 49%,
-    rgba(255,255,255,.18) 54%,
+    rgba(255,255,255,.58) 49%,
+    rgba(255,255,255,.10) 54%,
     currentColor 61%, currentColor 100%);
   background-size: 260% 100%;
   background-position: 100% 50%;
   -webkit-background-clip: text;
   background-clip: text;
   -webkit-text-fill-color: transparent;
-  animation: rrbHomeHeaderLightSweep 4.8s ease-in-out infinite;
+  animation: rrbHomeHeaderLightSweep 4.8s ease-in-out infinite;\n  animation-delay: 0s;\n  animation-play-state: running;
 }
 @keyframes rrbHomeHeaderLightSweep {
   0%, 12% { background-position: 100% 50%; }
