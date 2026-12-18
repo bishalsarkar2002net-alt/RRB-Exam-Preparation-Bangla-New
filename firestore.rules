@@ -108,6 +108,35 @@ service cloud.firestore {
       allow delete: if isQuestionAdmin();
     }
 
+    // Admin announcements expire after 30 minutes. Students may read the
+    // collection so active posts can be delivered and expired posts cleaned up.
+    match /adminNotifications/{notificationId} {
+      allow read: if signedIn();
+      allow create: if isQuestionAdmin()
+        && request.resource.data.id == notificationId
+        && request.resource.data.title is string
+        && request.resource.data.title.size() > 0
+        && request.resource.data.title.size() <= 500
+        && request.resource.data.body is string
+        && request.resource.data.createdBy == request.auth.token.email
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.createdAtMs is int
+        && request.resource.data.expiresAt is timestamp
+        && request.resource.data.expiresAt > request.time
+        && request.resource.data.expiresAt <= request.time + duration.value(31, 'm')
+        && request.resource.data.expiresAtMs is int;
+      allow update: if isQuestionAdmin()
+        && request.resource.data.id == notificationId
+        && request.resource.data.title is string
+        && request.resource.data.title.size() > 0
+        && request.resource.data.title.size() <= 500
+        && request.resource.data.expiresAt is timestamp
+        && request.resource.data.expiresAt > request.time
+        && request.resource.data.expiresAt <= request.time + duration.value(31, 'm');
+      allow delete: if isQuestionAdmin()
+        || (signedIn() && resource.data.expiresAt is timestamp && resource.data.expiresAt <= request.time);
+    }
+
     // Default deny for every collection not explicitly listed above.
     match /{document=**} {
       allow read, write: if false;
