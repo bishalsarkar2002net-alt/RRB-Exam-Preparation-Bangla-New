@@ -303,6 +303,26 @@ menu_script = r"""
       row.style.display='flex';row.style.justifyContent='space-between';row.style.alignItems='flex-start';row.style.gap='8px';
       row.querySelectorAll('.chip').forEach(chip=>chip.remove());
       const titleBox=row.querySelector('div')||row;
+      // Bright, theme-independent topic ribbon: natural text width, bounded to
+      // roughly the left half of the notice row, with responsive type sizing.
+      if(titleBox!==row){
+        titleBox.setAttribute('data-rrb-notice-topic-ribbon','1');
+        titleBox.style.cssText='display:inline-block;flex:0 1 auto;width:fit-content;max-width:min(64vw,calc(100% - 54px));box-sizing:border-box;align-self:flex-start;margin:0;padding:7px 11px;border-radius:7px;background:#ffeb3b;color:#d50000;box-shadow:0 0 5px #ffeb3b,0 0 11px #ff5252;overflow:hidden';
+        const topic=titleBox.querySelector('b,strong,h1,h2,h3')||titleBox;
+        topic.style.cssText='display:block;margin:0;color:#d50000!important;font-size:clamp(14px,4.2vw,21px);font-weight:900;line-height:1.2;letter-spacing:.1px;text-shadow:0 0 2px #ff5252,0 0 6px #ff1744;white-space:normal;overflow-wrap:anywhere;word-break:normal';
+        topic.setAttribute('data-rrb-notice-topic-text','1');
+        const fitTopic=()=>{
+          let size=Math.min(21,Math.max(14,window.innerWidth*.042));
+          topic.style.fontSize=size+'px';
+          const maxWidth=Math.max(90,Math.min(window.innerWidth*.64,(row.clientWidth||window.innerWidth)-54));
+          titleBox.style.maxWidth=maxWidth+'px';
+          while(size>12 && (topic.scrollWidth>titleBox.clientWidth+1 || topic.scrollHeight>Math.max(52,titleBox.clientHeight+2))){
+            size-=.5;topic.style.fontSize=size+'px';
+          }
+        };
+        fitTopic();
+        if(!titleBox.__rrbTopicResize){titleBox.__rrbTopicResize=new ResizeObserver(fitTopic);titleBox.__rrbTopicResize.observe(row);}
+      }
       if(role().admin===true){
         let timer=titleBox.querySelector('[data-rrb-notice-countdown]');
         if(!timer){timer=document.createElement('span');timer.setAttribute('data-rrb-notice-countdown','1');timer.style.cssText='display:block;margin-top:4px;font-size:0.78em;line-height:1.25;font-weight:500;opacity:.78;font-variant-numeric:tabular-nums';titleBox.appendChild(timer);}
