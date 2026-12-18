@@ -7,8 +7,10 @@ if 'id="rrb-admin-theme-switch"' in h:
 css=r"""
 <style id="rrb-admin-theme-switch-css">
 #rrbStudentGreeting{position:relative!important}
-#rrbAdminThemeSwitch{position:absolute;right:13px;top:50%;transform:translateY(-50%);width:42px;height:22px;padding:0;border:1px solid #ffffffb8;border-radius:99px;background:#0004;display:flex;align-items:center;justify-content:flex-start;cursor:pointer;z-index:20}
-#rrbAdminThemeSwitch .rrb-switch-knob{width:16px;height:16px;margin:2px;border-radius:50%;background:#fff;box-shadow:0 1px 5px #0006;transition:transform .28s cubic-bezier(.2,.8,.2,1)}
+#rrbAdminThemeSwitch{position:absolute;right:13px;top:50%;transform:translateY(calc(-50% + 8mm)) rotate(-7deg);width:48px;height:25px;padding:0;border:1px solid #ffffffc9;border-radius:44% 56% 42% 58% / 55% 40% 60% 45%;background:#0005;display:flex;align-items:center;justify-content:flex-start;cursor:pointer;z-index:20;box-shadow:0 2px 9px #0018;transition:background .35s,box-shadow .35s}
+#rrbAdminThemeSwitch .rrb-switch-knob{width:17px;height:17px;margin:2px;border-radius:48% 52% 50% 50%;background:#fff;box-shadow:0 1px 5px #0006;transition:transform .42s cubic-bezier(.2,.8,.2,1)}
+#rrbAdminThemeSwitch::before{content:"";position:absolute;left:10px;top:10px;width:27px;height:6px;border-top:2px solid #ffffff80;border-radius:50%;transform:rotate(-5deg);pointer-events:none}
+#rrbAdminThemeSwitch[aria-checked="true"] .rrb-switch-knob{transform:translateX(22px) rotate(180deg)}
 #rrbAdminThemeSwitch[aria-checked="true"]{justify-content:flex-end;background:#ffffff55}
 html[data-rrb-admin-theme="main"]{--blue:#c99a18;--blue2:#fff3c4}
 html[data-rrb-admin-theme="main"] .top,html[data-rrb-admin-theme="main"] #rrbStudentGreeting{background:linear-gradient(120deg,#9b7110,#e4bd45 52%,#b88712)!important;color:#fff!important}
@@ -36,6 +38,7 @@ html[data-rrb-admin-theme="sub"] .option input{accent-color:#a51f32!important}
 #rrbAdminThemeTransition.active .particle{animation:rrbParticle 1050ms ease-out both}
 #rrbAdminThemeTransition.main{color:#ffd75a;background:radial-gradient(circle,#3d2b08,#130f08 48%,#050505)}
 #rrbAdminThemeTransition.sub{color:#ff354f;background:radial-gradient(circle,#48101b,#160d12 48%,#030303)}
+#rrbAdminThemeTransition.blue{color:#72b7ff;background:radial-gradient(circle,#164b9b,#071b3a 48%,#030814)}
 @keyframes rrbExpand{0%{transform:translate(-50%,-50%) scale(.04);opacity:0}18%{opacity:.95}100%{transform:translate(-50%,-50%) scale(28);opacity:0}}
 @keyframes rrbRing{0%{transform:translate(-50%,-50%) scale(.08);opacity:0}18%{opacity:.95}100%{transform:translate(-50%,-50%) scale(13);opacity:0}}
 @keyframes rrbFlash{0%{opacity:0}22%{opacity:.32}100%{opacity:0}}
@@ -57,7 +60,7 @@ js=r"""
   if(t)root.setAttribute('data-rrb-admin-theme',t);else root.removeAttribute('data-rrb-admin-theme');
   nativeTheme(t||'blue');if(b)b.setAttribute('aria-checked',t?'true':'false');
   try{if(role.email)localStorage.setItem(key(role.email),t);}catch(e){}
-  if(animate&&o){o.className=t==='main'?'main':'sub';o.classList.remove('active');void o.offsetWidth;o.classList.add('active');busy=true;setTimeout(()=>{o.classList.remove('active');busy=false;},1320);}
+  if(animate&&o){o.className=t==='main'?'main':t==='sub'?'sub':'blue';o.classList.remove('active');void o.offsetWidth;o.classList.add('active');busy=true;setTimeout(()=>{o.classList.remove('active');busy=false;},1320);}
  }
  function ensure(){
   const g=document.getElementById('rrbStudentGreeting');if(!g)return;
@@ -80,13 +83,17 @@ js=r"""
   setTheme(saved==='main'&&role.owner?'main':saved==='sub'&&!role.owner?'sub':'',false);
  }
  const prev=window.onQuestionAdminState;
- window.onQuestionAdminState=function(v){if(prev)prev.apply(this,arguments);apply(v);};
+ window.onQuestionAdminState=function(v){try{if(prev)prev.apply(this,arguments);}finally{apply(v);}};
+ function requestAdminState(){try{const a=window.RRBAuth;if(a&&typeof a.getQuestionAdminState==='function'){a.getQuestionAdminState();return true;}}catch(e){}return false;}
  const login=window.rrbAccountLoggedIn;
- if(login)window.rrbAccountLoggedIn=function(){login.apply(this,arguments);setTimeout(()=>{try{if(RRBAuth)RRBAuth.getQuestionAdminState();}catch(e){}},320);};
+ if(login)window.rrbAccountLoggedIn=function(){const r=login.apply(this,arguments);setTimeout(()=>{ensure();requestAdminState();},250);return r;};
  const logout=window.rrbLoggedOut;
  if(logout)window.rrbLoggedOut=function(){setTheme('',false);role={owner:false,admin:false,email:''};const b=document.getElementById('rrbAdminThemeSwitch');if(b)b.style.display='none';if(logout)logout.apply(this,arguments);};
- function init(){ensure();try{if(RRBAuth)RRBAuth.getQuestionAdminState();}catch(e){}}
+ function init(){ensure();let tries=0;const poll=setInterval(()=>{ensure();if(requestAdminState()||++tries>=30)clearInterval(poll);},400);}
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();
+ const greetingObserver=new MutationObserver(()=>{ensure();});
+ const watchGreeting=()=>{const g=document.getElementById('rrbStudentGreeting');if(g)greetingObserver.observe(g,{childList:true,subtree:false});};
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',watchGreeting);else watchGreeting();
 })();
 </script>
 """
