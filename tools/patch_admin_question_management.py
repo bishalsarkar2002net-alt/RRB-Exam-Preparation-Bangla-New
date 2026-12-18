@@ -400,7 +400,8 @@ admin_markup = r"""
   <div class="adm-row"><input class="adm-field" id="admNewSubject" placeholder="New Subject name"><button class="adm-btn" onclick="adminCreateSubject()">+ Subject</button></div>
   <label class="adm-label">Chapter</label><select class="adm-field" id="admChapter"></select>
   <div class="adm-row"><input class="adm-field" id="admNewChapter" placeholder="New Chapter name"><button class="adm-btn" onclick="adminCreateChapter()">+ Chapter</button></div>
-  <label class="adm-label"><input type="checkbox" id="admAllExams"> Apply this folder path to all Exams</label>
+  <label class="adm-label"><input type="checkbox" id="admAllExams" onchange="adminToggleAllExamTargets(this.checked)"> Apply this folder path to all Exams</label>
+  <div class="adm-label">Or select one or more Exams:</div><div id="admTargetExams" class="adm-grid"></div>
   <button class="primary" onclick="adminAddPlacement()">Add selected path to question</button>
   <div id="admFolderStatus" class="adm-small"></div>
   <h4>Existing folders</h4><div id="admFolderList" class="adm-small">Loading folders…</div>
@@ -456,11 +457,14 @@ admin_js = r"""
  const EXAMS=['ALP','Technician','NTPC G','NTPC UG','Group D','RPF','JE'];
  let role={owner:false,admin:false,email:''}, folders=[], bank=[], placements=[], editing=null;
  const $=id=>document.getElementById(id);
+ function renderExamTargets(selected){const box=$('admTargetExams');if(!box)return;const chosen=new Set(selected||[]);box.innerHTML=EXAMS.map(ex=>'<label class="adm-label"><input type="checkbox" value="'+esc(ex)+'" '+(chosen.has(ex)?'checked':'')+'> '+esc(ex)+'</label>').join('');}
+ window.adminToggleAllExamTargets=function(checked){const box=$('admTargetExams');if(box)box.querySelectorAll('input[type=checkbox]').forEach(c=>c.checked=!!checked);};
  const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
  const jsArg=s=>"'"+String(s).replace(/\\/g,'\\\\').replace(/'/g,"\\'")+"'";
  function native(){return window.RRBAuth;}
  window.onQuestionAdminState=function(v){
   role=v||{owner:false,admin:false};
+  renderExamTargets([]);
   const notice=$('rrbAdminVerificationNotice');
   if(notice){notice.style.display=((role.email==='bishalsarkar2002.net@gmail.com'||role.invited)&&!role.verified)?'block':'none';}
   $('rrbQuestionAdminHomeButton').style.display=role.admin?'block':'none';
@@ -563,7 +567,8 @@ admin_js = r"""
   const exam=$('admExam').value, subject=$('admSubject').value==='__new'?$('admNewSubject').value.trim():$('admSubject').value;
   const chapter=$('admChapter').value==='__new'?$('admNewChapter').value.trim():$('admChapter').value;
   if(!subject||!chapter){$('admFolderStatus').textContent='Select or create both Subject and Chapter first.';return;}
-  const targets=$('admAllExams').checked?EXAMS:[exam];
+  const selected=Array.from(($('admTargetExams')||document.createElement('div')).querySelectorAll('input[type=checkbox]:checked')).map(c=>c.value);
+  const targets=$('admAllExams').checked?EXAMS:(selected.length?selected:[exam]);
   targets.forEach(ex=>{if(!placements.some(p=>p.exam===ex&&p.subject===subject&&p.chapter===chapter))placements.push({exam:ex,subject,chapter});});
   renderPlacements();$('admFolderStatus').textContent='Path added. You can add another path for a different subject or chapter.';
   targets.forEach(ex=>{
