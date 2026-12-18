@@ -42,13 +42,20 @@ if "public void saveAdminNotification(" not in j:
                     JSONObject input = new JSONObject(rawJson == null ? "{}" : rawJson);
                     String title = input.optString("title", "").trim();
                     if (title.isEmpty() || title.length() > 500) throw new IllegalArgumentException("Notification text must be 1–500 characters.");
+                    int durationMinutes = input.optInt("durationMinutes", 30);
+                    if (!(durationMinutes == 30 || durationMinutes == 45 || durationMinutes == 60
+                            || durationMinutes == 90 || durationMinutes == 120
+                            || durationMinutes == 150 || durationMinutes == 180)) {
+                        throw new IllegalArgumentException("Invalid notification duration.");
+                    }
                     long now = System.currentTimeMillis();
-                    long expiry = now + 30L * 60L * 1000L;
+                    long expiry = now + durationMinutes * 60L * 1000L;
                     String id = "an-" + java.util.UUID.randomUUID().toString();
                     Map<String,Object> data = new HashMap<>();
                     data.put("id", id);
                     data.put("title", title);
                     data.put("body", title);
+                    data.put("durationMinutes", durationMinutes);
                     data.put("createdBy", adminEmail());
                     data.put("createdAt", FieldValue.serverTimestamp());
                     data.put("createdAtMs", now);
@@ -56,7 +63,7 @@ if "public void saveAdminNotification(" not in j:
                     data.put("expiresAtMs", expiry);
                     firestore.collection("adminNotifications").document(id).set(data)
                         .addOnSuccessListener(v -> {
-                            callJs("window.onAdminNotificationSaved('Notification posted. It will expire in 30 minutes.');");
+                            callJs("window.onAdminNotificationSaved('Notification posted successfully.');");
                             loadAdminNotifications();
                         })
                         .addOnFailureListener(e -> callJs("window.onAdminNotificationError(" + JSONObject.quote(e.getLocalizedMessage() == null ? "Could not post notification. Publish the updated Firestore Rules and try again." : e.getLocalizedMessage()) + ");"));
@@ -222,7 +229,8 @@ ui = r"""
 <div id="rrbAdminPostModal">
  <div id="rrbAdminPostCard">
   <div class="row"><b>＋ Post Notification</b><button class="back" type="button" onclick="rrbCloseAdminPost()">✕</button></div>
-  <p class="small">বাংলা, English ও Emoji ব্যবহার করুন। পোস্টের মেয়াদ বেছে নিন।</p>\n  <label for="rrbAdminPostDuration" class="small">Notification Duration</label>\n  <select id="rrbAdminPostDuration" style="display:block;width:100%;margin:8px 0 14px;padding:12px;border:1px solid var(--line,#cbd5e1);border-radius:10px;background:var(--bg,#fff);color:var(--text,#172033);font:inherit"><option value="30">৩০ মিনিট</option><option value="45">৪৫ মিনিট</option><option value="60">৬০ মিনিট</option><option value="90">৯০ মিনিট</option><option value="120">১২০ মিনিট</option><option value="150">১৫০ মিনিট</option><option value="180">১৮০ মিনিট</option></select>
+  <p class="small">বাংলা, English ও Emoji ব্যবহার করুন। পোস্টের মেয়াদ বেছে নিন।</p>
+  <label for="rrbAdminPostDuration" class="small">Notification Duration</label>\n  <select id="rrbAdminPostDuration" style="display:block;width:100%;margin:8px 0 14px;padding:12px;border:1px solid var(--line,#cbd5e1);border-radius:10px;background:var(--bg,#fff);color:var(--text,#172033);font:inherit"><option value="30">৩০ মিনিট</option><option value="45">৪৫ মিনিট</option><option value="60">৬০ মিনিট</option><option value="90">৯০ মিনিট</option><option value="120">১২০ মিনিট</option><option value="150">১৫০ মিনিট</option><option value="180">১৮০ মিনিট</option></select>
   <textarea id="rrbAdminPostText" maxlength="500" placeholder="Enjoy Your Mock 🔥&#10;Hey Boss 💥&#10;Let's Dooooo!!! 💯"></textarea>
   <div class="row"><span id="rrbAdminPostStatus" class="small"></span><button class="primary" type="button" onclick="rrbSubmitAdminPost()">Post Now</button></div>
  </div>
@@ -283,7 +291,8 @@ js = r"""
   const title=($('rrbAdminPostText').value||'').trim();
   if(!title){$('rrbAdminPostStatus').textContent='Notification text লিখুন।';return;}
   $('rrbAdminPostStatus').textContent='Posting…';
-  const durationMinutes=Number(($('rrbAdminPostDuration')||{}).value||30);\n  native().saveAdminNotification(JSON.stringify({title,durationMinutes}));
+  const durationMinutes=Number(($('rrbAdminPostDuration')||{}).value||30);
+  native().saveAdminNotification(JSON.stringify({title,durationMinutes}));
  };
  function ensurePostButton(){
   const page=$('notificationsPage');if(!page||!isAdmin())return;
