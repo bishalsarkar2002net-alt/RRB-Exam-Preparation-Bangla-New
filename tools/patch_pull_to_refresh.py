@@ -22,16 +22,22 @@ css = r"""
  border-radius:50%;transform:rotate(0deg);
 }
 .rrb-ptr-indicator .rrb-ptr-label{
- position:absolute;top:45px;left:50%;transform:translateX(-50%);
- padding:3px 8px;border-radius:20px;background:var(--card,#fff);
- color:var(--ink,#14233b);font-size:10px;font-weight:700;white-space:nowrap;
+ position:absolute;top:45px;left:50%;right:auto;
+ transform:translateX(-50%);
+ display:inline-flex;align-items:center;justify-content:center;
+ width:max-content;min-width:max-content;max-width:calc(100vw - 24px);
+ min-height:26px;height:auto;box-sizing:border-box;
+ padding:5px 12px;border:1px solid var(--line,#dbe3ee);border-radius:999px;
+ background:var(--card,#fff);color:var(--ink,#14233b);
+ font-size:11px;line-height:1.35;font-weight:700;text-align:center;
+ white-space:nowrap;overflow:visible;overflow-wrap:normal;
  box-shadow:0 2px 8px #0b23421c;
 }
 .rrb-ptr-indicator.visible{opacity:1;transform:translateY(0) scale(1)}
 .rrb-ptr-indicator.refreshing .rrb-ptr-ring{animation:rrbPtrSpin .72s linear infinite}
 .rrb-ptr-indicator.done .rrb-ptr-ring{border-color:#16a34a;border-right-color:#16a34a}
 html[data-rrb-theme="dark"] .rrb-ptr-indicator{background:#1b293b;color:#93c5fd;border-color:#34445c}
-html[data-rrb-theme="dark"] .rrb-ptr-indicator .rrb-ptr-label{background:#1b293b;color:#f8fafc}
+html[data-rrb-theme="dark"] .rrb-ptr-indicator .rrb-ptr-label{background:#1b293b;color:#f8fafc;border-color:#34445c}
 @keyframes rrbPtrSpin{to{transform:rotate(360deg)}}
 @media(prefers-reduced-motion:reduce){.rrb-ptr-indicator,.rrb-ptr-indicator .rrb-ptr-ring{transition:none;animation-duration:1.5s}}
 </style>
