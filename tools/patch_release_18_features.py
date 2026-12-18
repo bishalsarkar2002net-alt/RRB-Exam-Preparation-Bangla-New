@@ -61,6 +61,13 @@ if "public void saveAdminNotification(" not in j:
                     data.put("createdAtMs", now);
                     data.put("expiresAt", new Timestamp(new java.util.Date(expiry)));
                     data.put("expiresAtMs", expiry);
+                    JSONObject styleInput = input.optJSONObject("style");
+                    if (styleInput != null) {
+                        Map<String,Object> style = new HashMap<>();
+                        String[] styleKeys = new String[]{"fontFamily","fontLanguage","textColor","backgroundColor","backgroundOpacity","fontSize","fontStyle","shadow","glow","glowColor"};
+                        for (String key : styleKeys) if (styleInput.has(key) && !styleInput.isNull(key)) style.put(key, styleInput.get(key));
+                        data.put("style", style);
+                    }
                     firestore.collection("adminNotifications").document(id).set(data)
                         .addOnSuccessListener(v -> {
                             callJs("window.onAdminNotificationSaved('Notification posted successfully.');");
@@ -293,7 +300,8 @@ js = r"""
   if(!title){$('rrbAdminPostStatus').textContent='Notification text লিখুন।';return;}
   $('rrbAdminPostStatus').textContent='Posting…';
   const durationMinutes=Number(($('rrbAdminPostDuration')||{}).value||30);
-  native().saveAdminNotification(JSON.stringify({title,durationMinutes}));
+  const style=typeof window.rrbReadNotificationStyle==='function'?window.rrbReadNotificationStyle():null;
+  native().saveAdminNotification(JSON.stringify({title,durationMinutes,style}));
  };
  function ensurePostButton(){
   const page=$('notificationsPage');if(!page||!isAdmin())return;
