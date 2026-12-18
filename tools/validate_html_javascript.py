@@ -31,16 +31,17 @@ if "if(q.reviewRequired)return false;" not in html:
     raise SystemExit("Source-conflict questions must be excluded from all practice/mock pools")
 if "const duplicate=questionBank.some" not in html or "const incomingId=prefix+" not in html:
     raise SystemExit("Online question sync must deduplicate content and namespace online IDs")
-# Student-only folder access: Home/exam list remains public, but subject/chapter/practice/full-mock content is gated.
-for function_name, signature in {
-    "openSubject": r"function\s+openSubject\s*\(\s*s\s*\)\s*\{",
-    "openFullMockFolder": r"function\s+openFullMockFolder\s*\(\s*\)\s*\{",
-    "selectChapter": r"function\s+selectChapter\s*\(\s*c\s*\)\s*\{",
-    "startPracticeMode": r"function\s+startPracticeMode\s*\(\s*\)\s*\{",
-}.items():
-    found = re.search(signature, html)
-    if not found or "window.requireStudentAccount" not in html[found.end():found.end()+180]:
-        raise SystemExit("Student access gate missing from " + function_name)
+# Final wrapper functions are applied by patch_release_18_features.py after the base functions.
+# Check the final entry points so wrapper layers cannot bypass the account gate.
+final_gates = {
+    "Subject folder": "window.openSubject=function(subject){\n  if(typeof window.requireStudentAccount==='function'&&!window.requireStudentAccount())return;",
+    "Full Mock folder": "window.openFullMockFolder=function(){\n  if(typeof window.requireStudentAccount==='function'&&!window.requireStudentAccount())return;",
+    "Chapter folder": "window.selectChapter=function(chapter){\n  if(typeof window.requireStudentAccount==='function'&&!window.requireStudentAccount())return;",
+    "Chapter Practice Mode": "window.startPracticeMode=function(){if(typeof window.requireStudentAccount==='function'&&!window.requireStudentAccount())return;",
+}
+for label, marker in final_gates.items():
+    if marker not in html:
+        raise SystemExit("Student access gate missing from final " + label)
 
 if missing:
     raise SystemExit("Missing required UI elements: " + ", ".join(missing))
