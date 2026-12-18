@@ -149,6 +149,7 @@ jobs:
           python3 tools/patch_offline_notifications.py
           python3 tools/patch_final_result_gates.py
           python3 tools/patch_no_otp_gmail_auth.py
+          python3 tools/patch_student_profile_notifications.py
           python3 tools/validate_question_bank.py
           python3 tools/validate_html_javascript.py
           python3 tools/validate_app_configuration.py
