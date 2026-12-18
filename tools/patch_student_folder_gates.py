@@ -5,7 +5,7 @@ p = Path("app/src/main/assets/index.html")
 s = p.read_text(encoding="utf-8")
 
 targets = {
-    "startPracticeMode": r"function\\s+startPracticeMode\\s*\\(\\s*\\)\\s*\\{",
+    "startPracticeMode": r"function\s+startPracticeMode\s*\(\s*\)\s*\{",
 }
 guard = "\n if(typeof window.requireStudentAccount==='function'&&!window.requireStudentAccount())return;"
 for name, pattern in targets.items():

@@ -89,7 +89,8 @@ markup=r"""
   <label class="rrb-profile-label" for="rrbProfileExam">Preparing for Exam</label>
   <select class="field" id="rrbProfileExam"><option value="">Select Exam</option><option>RRB ALP</option><option>RRB Technician</option><option>RRB NTPC Graduate</option><option>RRB NTPC Undergraduate</option><option>RRB Group D</option><option>RPF</option><option>RRB JE</option><option>Other</option></select>
   <label class="rrb-profile-label" for="rrbProfileAge">Age</label><input class="field" id="rrbProfileAge" type="number" min="5" max="100" inputmode="numeric" placeholder="Your age">
-  <button type="button" class="primary" onclick="rrbSaveStudentProfile()">Save Profile</button>\n  <button type="button" class="back" onclick="rrbLogout()">Logout</button><p id="rrbProfileStatus" class="small" role="status"></p>
+  <button type="button" class="primary" onclick="rrbSaveStudentProfile()">Save Profile</button>
+  <button type="button" class="back" onclick="rrbLogout()">Logout</button><p id="rrbProfileStatus" class="small" role="status"></p>
  </div>
  <div id="rrbAvatarModal" style="display:none;position:fixed;inset:0;z-index:99998;background:#0009;padding:20px">
   <div style="max-width:380px;margin:15vh auto;background:var(--card,#fff);border-radius:18px;padding:18px"><h3>Choose Profile Picture</h3>
