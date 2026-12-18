@@ -1,6 +1,11 @@
 name: Deploy Stage 7 Student Profile Firestore Rules
 on:
   workflow_dispatch:
+  push:
+    paths:
+      - 'firestore.rules'
+      - 'firebase.json'
+      - '.github/workflows/deploy-stage7-profile-rules.yml'
 permissions:
   contents: read
 jobs:
