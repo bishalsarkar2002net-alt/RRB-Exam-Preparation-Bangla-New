@@ -12,6 +12,7 @@ css=r"""
 #rrbAdminThemeSwitch::before{content:"";position:absolute;left:10px;top:10px;width:27px;height:6px;border-top:2px solid #ffffff80;border-radius:50%;transform:rotate(-5deg);pointer-events:none}
 #rrbAdminThemeSwitch[aria-checked="true"] .rrb-switch-knob{transform:translateX(22px) rotate(180deg)}
 #rrbAdminThemeSwitch[aria-checked="true"]{justify-content:flex-end;background:#ffffff55}
+#rrbMainAdminSubButton{position:absolute;right:0;top:calc(50% + 8mm + 17px);display:none;align-items:center;justify-content:center;gap:3px;min-height:18px;padding:1px 5px;border:1px solid #ffffffa8;border-radius:9px;background:#ffffff24;color:#fff;font-size:9px;font-weight:700;line-height:1;white-space:nowrap;cursor:pointer;z-index:21;text-shadow:0 1px 2px #0008;box-shadow:0 1px 5px #0015}#rrbMainAdminSubButton:active{transform:scale(.96)}
 html[data-rrb-admin-theme="main"]{--blue:#c99a18;--blue2:#fff3c4}
 html[data-rrb-admin-theme="main"] .top,html[data-rrb-admin-theme="main"] #rrbStudentGreeting{background:linear-gradient(120deg,#9b7110,#e4bd45 52%,#b88712)!important;color:#fff!important}
 html[data-rrb-admin-theme="main"] .primary,html[data-rrb-admin-theme="main"] .progress>div,html[data-rrb-admin-theme="main"] .tabbar b{background:#c99a18!important;color:#fff!important}
@@ -53,12 +54,13 @@ js=r"""
  let role={owner:false,admin:false,email:''},busy=false;
  const root=document.documentElement, key=e=>'rrb_admin_theme_'+String(e||'').toLowerCase();
  function theme(){return root.getAttribute('data-rrb-admin-theme')||'';}
+ function syncSubAdminButton(){const x=document.getElementById('rrbMainAdminSubButton');if(x)x.style.display=!!(role.owner&&role.admin&&theme())?'flex':'none';}
  function nativeTheme(t){try{if(window.RRBSystemBars&&RRBSystemBars.setAdminTheme)RRBSystemBars.setAdminTheme(t||'blue');}catch(e){}}
  function setTheme(t,animate){
   if(t!=='main'&&t!=='sub')t='';
   const o=document.getElementById('rrbAdminThemeTransition'),b=document.getElementById('rrbAdminThemeSwitch');
   if(t)root.setAttribute('data-rrb-admin-theme',t);else root.removeAttribute('data-rrb-admin-theme');
-  nativeTheme(t||'blue');if(b)b.setAttribute('aria-checked',t?'true':'false');
+  nativeTheme(t||'blue');if(b)b.setAttribute('aria-checked',t?'true':'false');syncSubAdminButton();
   try{if(role.email)localStorage.setItem(key(role.email),t);}catch(e){}
   if(animate&&o){o.className=t==='main'?'main':t==='sub'?'sub':'blue';o.classList.remove('active');void o.offsetWidth;o.classList.add('active');busy=true;setTimeout(()=>{o.classList.remove('active');busy=false;},1320);}
  }
@@ -68,6 +70,12 @@ js=r"""
    const b=document.createElement('button');b.id='rrbAdminThemeSwitch';b.type='button';b.setAttribute('role','switch');b.setAttribute('aria-label','Admin colour theme');b.setAttribute('aria-checked','false');b.innerHTML='<span class="rrb-switch-knob"></span>';
    b.onclick=function(){if(!role.admin||busy)return;setTheme(theme()?'':(role.owner?'main':'sub'),true);};g.appendChild(b);
   }
+  if(!document.getElementById('rrbMainAdminSubButton')){
+   const x=document.createElement('button');x.id='rrbMainAdminSubButton';x.type='button';x.innerHTML='👤 <span>Sub Admin</span>';x.setAttribute('aria-label','Sub Admin যোগ করুন');
+   x.onclick=function(){if(!role.owner||!role.admin||!theme())return;if(typeof window.openQuestionAdmin==='function'){window.openQuestionAdmin();if(typeof window.showAdminTab==='function')window.showAdminTab('admins');}};
+   g.appendChild(x);
+  }
+  syncSubAdminButton();
   if(!document.getElementById('rrbAdminThemeTransition')){
    const o=document.createElement('div');o.id='rrbAdminThemeTransition';o.setAttribute('aria-hidden','true');
    o.innerHTML='<div class="core"></div><div class="ring"></div><div class="flash"></div>'+Array.from({length:24},(_,i)=>'<i class="particle" style="--a:'+(i*15)+'deg;--d:'+(38+(i%6)*13)+'vmax;animation-delay:'+((i%6)*18)+'ms"></i>').join('');
@@ -78,7 +86,7 @@ js=r"""
   role=v||{owner:false,admin:false,email:''};ensure();
   const b=document.getElementById('rrbAdminThemeSwitch'),allowed=!!role.admin&&!!role.verified;
   if(b)b.style.display=allowed?'flex':'none';
-  if(!allowed){root.removeAttribute('data-rrb-admin-theme');nativeTheme('blue');return;}
+  if(!allowed){root.removeAttribute('data-rrb-admin-theme');nativeTheme('blue');syncSubAdminButton();return;}
   let saved='';try{saved=localStorage.getItem(key(role.email))||'';}catch(e){}
   setTheme(saved==='main'&&role.owner?'main':saved==='sub'&&!role.owner?'sub':'',false);
  }
