@@ -199,7 +199,7 @@ js = r"""
   if(menu)menu.style.display=isOwner()?'inline-flex':'none';
  }
  const oldAdminState=window.onQuestionAdminState;
- window.onQuestionAdminState=function(v){if(oldAdminState)oldAdminState(v);window.rrbQuestionAdminState=v||{owner:false,admin:false};profileBadge();};
+ window.onQuestionAdminState=function(v){if(oldAdminState)oldAdminState(v);window.rrbQuestionAdminState=v||{owner:false,admin:false};profileBadge();ensurePostButton();};
  const oldShowProfile=window.showProfile;
  window.showProfile=function(){if(oldShowProfile)oldShowProfile.apply(this,arguments);profileBadge();};
  document.addEventListener('DOMContentLoaded',profileBadge);
@@ -288,6 +288,7 @@ js = r"""
   $('singleQuestionFeedback').textContent=answer===correct?'সঠিক উত্তর!':'ভুল উত্তর। সঠিক উত্তর: '+correct;
   const ex=$('rrbSingleExplanation');if(ex){ex.textContent=activeBankQuestion.explanation||'এই প্রশ্নের জন্য কোনো ব্যাখ্যা দেওয়া হয়নি।';ex.style.display='block';}
  };
+ setInterval(function(){if($('notificationsPage')&&!$('notificationsPage').classList.contains('hidden'))window.renderNotifications();},15000);
  const oldAnswerSingle=window.answerSingleQuestion;
  if(oldAnswerSingle)window.answerSingleQuestion=function(k){oldAnswerSingle(k);setTimeout(function(){const buttons=document.querySelectorAll('#singleQuestionOptions button');buttons.forEach((b,i)=>{const key=['A','B','C','D'][i];if(b.style.background&&key===String((window.rrbSingleQuestion||{}).answer||'').toUpperCase())b.classList.add('rrb-answer-correct');else if(b.style.background)b.classList.add('rrb-answer-wrong');});},0);};
 
@@ -323,8 +324,17 @@ js = r"""
   (typeof questionBank!=='undefined'?questionBank:[]).forEach(q=>(q.placements||[]).forEach(p=>{if(p.exam===exam&&p.subject===subject&&p.chapter)out.push(p.chapter);}));
   return [...new Set(out.filter(Boolean))];
  }
+ function refreshVisibleFolderGrids(){
+  if($('examPage')&&!$('examPage').classList.contains('hidden')){
+   const grid=$('subjectGrid');if(grid){const exam=currentExam;const subjects=subjectList(exam);grid.innerHTML=subjects.map(s=>'<div class="rrb-admin-folder-row"><button class="subject" type="button" onclick="openSubject('+JSON.stringify(s)+')"><b>📁 '+esc(s)+'</b><small>Subject → Chapters</small></button>'+(isAdmin()?'<button class="rrb-admin-dot" type="button" aria-label="Subject options" onclick="rrbFolderMenu(\\'subject\\','+JSON.stringify(exam)+','+JSON.stringify(s)+',\\'\\')">⋮</button>':'')+'</div>').join('')+(isAdmin()?'<button class="rrb-admin-add" type="button" onclick="rrbAddSubject()">＋ Add Subject</button>':'');}
+  }
+  if($('subjectPage')&&!$('subjectPage').classList.contains('hidden')){
+   const grid=$('chapterGrid');if(grid){const exam=currentExam,subject=currentSubject;const chapters=chapterList(exam,subject);grid.innerHTML=chapters.map(c=>'<div class="rrb-admin-folder-row"><button class="subject" type="button" onclick="selectChapter('+JSON.stringify(c)+')"><b>📁 '+esc(c)+'</b><small>Chapter → Practice Mode</small></button>'+(isAdmin()?'<button class="rrb-admin-dot" type="button" aria-label="Chapter options" onclick="rrbFolderMenu(\\'chapter\\','+JSON.stringify(exam)+','+JSON.stringify(subject)+','+JSON.stringify(c)+')">⋮</button>':'')+'</div>').join('')+(isAdmin()?'<button class="rrb-admin-add" type="button" onclick="rrbAddChapter()">＋ Add Chapter</button>':'');}
+  }
+ }
  const oldOpenExam=window.openExam;
  window.openExam=function(name){
+  if(typeof window.requireStudentAccount==='function'&&!window.requireStudentAccount())return;
   if(oldOpenExam)oldOpenExam.apply(this,arguments);
   currentExam=name;currentStage='';currentSubject='';currentChapter='';
   if($('stagePage'))$('stagePage').classList.add('hidden');
@@ -337,6 +347,7 @@ js = r"""
  };
  const oldOpenSubject=window.openSubject;
  window.openSubject=function(subject){
+  if(typeof window.requireStudentAccount==='function'&&!window.requireStudentAccount())return;
   if(oldOpenSubject)oldOpenSubject.apply(this,arguments);
   currentSubject=subject;currentChapter='';
   if($('subjectPage'))$('subjectPage').classList.remove('hidden');
@@ -354,7 +365,7 @@ js = r"""
   const tests=$('subjectTests'),notice=$('chapterNotice');
   if(tests)tests.innerHTML=pool.length?'<button class="test" type="button" onclick="startPracticeMode()"><b>Practice Mode</b><span>No Timer • No Marks • '+pool.length+' Questions</span></button>':'';
   if(notice)notice.textContent=pool.length+'টি প্রশ্ন পাওয়া গেছে • '+currentExam+' → '+currentSubject+' → '+chapter;
-  if(isAdmin()){
+  if(isAdmin()&&!$('rrbContextQuestionArea')){
    let add=$('rrbChapterAddQuestion');
    if(!add&&tests){add=document.createElement('button');add.id='rrbChapterAddQuestion';add.className='rrb-admin-add';add.textContent='＋ Add Question';add.onclick=()=>rrbOpenContextQuestion(currentExam,currentSubject,currentChapter);tests.insertAdjacentElement('afterend',add);}
    if(add)add.style.display='block';
@@ -362,6 +373,7 @@ js = r"""
  };
  const oldOpenFull=window.openFullMockFolder;
  window.openFullMockFolder=function(){
+  if(typeof window.requireStudentAccount==='function'&&!window.requireStudentAccount())return;
   if(native())native().loadQuestionBank();
   if(oldOpenFull)oldOpenFull.apply(this,arguments);
   const box=$('fullTests');
@@ -370,9 +382,9 @@ js = r"""
  // Only Chapter folders expose Practice Mode. Full Mock Test uses the exam's
  // published question pool and the official mark/time patterns already listed.
  const oldStartPractice=window.startPracticeMode;
- window.startPracticeMode=function(){if(!currentChapter){alert('Practice Mode শুধু Chapter-এর ভিতরে পাওয়া যাবে।');return;}if(oldStartPractice)oldStartPractice.apply(this,arguments);};
+ window.startPracticeMode=function(){if(typeof window.requireStudentAccount==='function'&&!window.requireStudentAccount())return;if(!currentChapter){alert('Practice Mode শুধু Chapter-এর ভিতরে পাওয়া যাবে।');return;}if(oldStartPractice)oldStartPractice.apply(this,arguments);};
  const oldRenderBank=window.onQuestionBankLoaded;
- if(oldRenderBank)window.onQuestionBankLoaded=function(items,synced){oldRenderBank(items,synced);setTimeout(function(){if($('notificationsPage')&&!$('notificationsPage').classList.contains('hidden'))window.renderNotifications();},100);};
+ if(oldRenderBank)window.onQuestionBankLoaded=function(items,synced){oldRenderBank(items,synced);setTimeout(function(){refreshVisibleFolderGrids();if($('notificationsPage')&&!$('notificationsPage').classList.contains('hidden'))window.renderNotifications();},100);};
  // Rebuild profile identity and admin affordances after every role update.
  profileBadge();ensurePostButton();
 })();
