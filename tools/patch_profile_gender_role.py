@@ -8,6 +8,9 @@ if 'id="rrb-profile-gender-role-final-fix"' in h:
 css = r"""
 <style id="rrb-profile-gender-role-final-fix-css">
 #rrbProfileAdminMenu{display:none!important}
+/* The Admin Mode switch belongs on Home only, never on the Profile tab. */
+html[data-rrb-profile-active="1"] #rrbAdminThemeSwitch,
+html[data-rrb-profile-active="1"] #rrbMainAdminSubButton{display:none!important}
 </style>
 """
 js = r"""
@@ -32,6 +35,9 @@ js = r"""
   function syncProfileRole(){
     const page = $('profilePage');
     if(!page) return;
+    const active = !page.classList.contains('hidden') && page.style.display !== 'none';
+    if(active) document.documentElement.setAttribute('data-rrb-profile-active','1');
+    else document.documentElement.removeAttribute('data-rrb-profile-active');
     const row = page.querySelector('.row');
     if(!row) return;
     const chips = row.querySelectorAll('.chip');
@@ -100,6 +106,8 @@ js = r"""
     const sw = $('rrbAdminThemeSwitch');
     if(sw) observer.observe(sw, {attributes:true, attributeFilter:['aria-checked','style']});
     observer.observe(document.documentElement, {attributes:true, attributeFilter:['data-rrb-admin-theme']});
+    const page = $('profilePage');
+    if(page) observer.observe(page, {attributes:true, attributeFilter:['class','style']});
     removeOwnerMenu();
     syncProfileRole();
   }
