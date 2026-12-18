@@ -21,7 +21,9 @@ style = r"""
   -webkit-background-clip: text;
   background-clip: text;
   -webkit-text-fill-color: transparent;
-  animation: rrbHomeHeaderLightSweep 4.8s ease-in-out infinite;\n  animation-delay: 0s;\n  animation-play-state: running;
+  animation: rrbHomeHeaderLightSweep 4.8s ease-in-out infinite;
+  animation-delay: 0s;
+  animation-play-state: running;
 }
 @keyframes rrbHomeHeaderLightSweep {
   0%, 12% { background-position: 100% 50%; }
@@ -41,7 +43,6 @@ script = r"""
 <script id="rrb-home-header-light-sweep">
 (function () {
   'use strict';
-  var selector = '.rrb-home-header-light-sweep';
   var labels = [
     'RRB EXAM PREPARATION BANGLA',
     'Start Your Preparation',
@@ -51,8 +52,10 @@ script = r"""
     return String(el && el.textContent || '').replace(/\s+/g, ' ').trim().toLowerCase();
   }
   function apply() {
-    var greeting = document.getElementById('rrbStudentGreeting');
-    if (greeting) greeting.classList.add('rrb-home-header-light-sweep');
+    // Animate only the dedicated greeting text, never its header/control wrapper.
+    var greetingText = document.getElementById('rrbStudentGreetingText');
+    if (greetingText) greetingText.classList.add('rrb-home-header-light-sweep');
+
     labels.forEach(function (label) {
       var wanted = label.toLowerCase();
       var nodes = document.querySelectorAll('h1,h2,h3,h4,p,span,div');
@@ -84,9 +87,11 @@ script = r"""
 </script>
 """
 
-s = s.replace("</head>", style + "\n</head>", 1) if "</head>" in s else s
+if "</head>" not in s:
+    raise SystemExit("HTML head closing tag not found; refusing unsafe insertion")
+s = s.replace("</head>", style + "\n</head>", 1)
 if "</body>" not in s:
     raise SystemExit("HTML body closing tag not found; refusing unsafe insertion")
 s = s.replace("</body>", script + "\n</body>", 1)
 p.write_text(s, encoding="utf-8")
-print("Added account-independent white light sweep to the four Home header text lines.")
+print("Applied the white left-to-right shimmer only to greeting/title text, not the header container or controls.")
