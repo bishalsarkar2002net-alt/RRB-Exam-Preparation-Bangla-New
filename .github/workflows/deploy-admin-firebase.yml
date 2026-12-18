@@ -1,6 +1,11 @@
 name: Deploy Admin Panel to Firebase Hosting
 on:
   workflow_dispatch:
+  push:
+    paths:
+      - 'firestore.rules'
+      - 'firebase.json'
+      - '.github/workflows/deploy-admin-firebase.yml'
 permissions:
   contents: read
 jobs:
@@ -17,6 +22,14 @@ jobs:
             echo "::error::Add repository secret FIREBASE_SERVICE_ACCOUNT_RRB_EXAM_PREPARATION_BANGLA before running this workflow."
             exit 1
           fi
+      - name: Deploy Firestore security rules
+        env:
+          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_RRB_EXAM_PREPARATION_BANGLA }}
+        run: |
+          echo "$FIREBASE_SERVICE_ACCOUNT" > "$RUNNER_TEMP/firebase-service-account.json"
+          chmod 600 "$RUNNER_TEMP/firebase-service-account.json"
+          export GOOGLE_APPLICATION_CREDENTIALS="$RUNNER_TEMP/firebase-service-account.json"
+          npx --yes firebase-tools deploy --only firestore:rules --project rrb-exam-preparation-bangla --non-interactive
       - name: Deploy Admin Panel
         uses: FirebaseExtended/action-hosting-deploy@v0
         with:
