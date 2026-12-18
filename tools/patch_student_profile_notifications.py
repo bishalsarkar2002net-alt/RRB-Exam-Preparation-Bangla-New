@@ -116,8 +116,8 @@ css=r"""
 html[data-rrb-theme="dark"] .rrb-profile-card{background:#1b293b;border-color:#34445c;color:#f8fafc}
 html[data-rrb-theme="dark"] .rrb-profile-identity p{color:#cbd5e1}
 html[data-rrb-theme="dark"] .rrb-avatar-choice button{background:#111d2d;color:#fff;border-color:#52647e}
-.rrb-answer-correct{background:#dcfce7!important;border:2px solid #16a34a!important;color:#14532d!important}
-.rrb-answer-wrong{background:#fee2e2!important;border:2px solid #dc2626!important;color:#991b1b!important}
+.rrb-answer-correct,.option.correct,button.correct,.review .correct{background:#dcfce7!important;border:2px solid #16a34a!important;color:#14532d!important}
+.rrb-answer-wrong,.option.wrong,button.wrong,.review .wrong{background:#fee2e2!important;border:2px solid #dc2626!important;color:#991b1b!important}
 </style>
 """
 if 'id="rrb-student-profile-css"' not in h:h=h.replace("</head>",css+"\n</head>",1)
