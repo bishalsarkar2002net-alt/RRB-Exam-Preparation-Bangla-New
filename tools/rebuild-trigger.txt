@@ -1,1 +1,1 @@
-Trigger APK build after fixing malformed workflow command.
+Trigger APK build for professional Notification Design Studio UI. Preserve all existing app features.
