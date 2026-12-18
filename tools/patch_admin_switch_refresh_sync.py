@@ -17,39 +17,11 @@ if f'id="{css_id}"' not in s:
         raise SystemExit("Expected exactly one </head> while adding switch sync CSS")
     s = s.replace("</head>", css + "\\n</head>", 1)
 
-old_key = "const root=document.documentElement, key=e=>'rrb_admin_theme_'+String(e||'').toLowerCase();"
-new_key = """const root=document.documentElement, key=e=>'rrb_admin_theme_'+String(e||'').trim().toLowerCase();
- function savedTheme(){
-  try{
-   const account=role.email?localStorage.getItem(key(role.email))||'':'';
-   const fallback=localStorage.getItem('rrb_admin_theme_last_'+(role.owner?'main':'sub'))||'';
-   const value=account||fallback;
-   if(value==='main'&&role.owner)return 'main';
-   if(value==='sub'&&!role.owner)return 'sub';
-  }catch(e){}
-  return '';
- }"""
-if s.count(old_key) != 1:
-    raise SystemExit(f"Expected one admin theme storage key declaration, found {s.count(old_key)}")
-s = s.replace(old_key, new_key, 1)
-
-old_store = "try{if(role.email)localStorage.setItem(key(role.email),t);}catch(e){}"
-new_store = """if(animate&&t){
-   try{
-    if(role.email)localStorage.setItem(key(role.email),t);
-    localStorage.setItem('rrb_admin_theme_last_'+(role.owner?'main':'sub'),t);
-   }catch(e){}
-  }"""
-if s.count(old_store) != 1:
-    raise SystemExit(f"Expected one theme persistence write, found {s.count(old_store)}")
-s = s.replace(old_store, new_store, 1)
-
-old_restore = "let saved='';try{saved=localStorage.getItem(key(role.email))||'';}catch(e){}\n  setTheme(saved==='main'&&role.owner?'main':saved==='sub'&&!role.owner?'sub':'',false);"
-new_restore = "const saved=savedTheme();\n  setTheme(saved,false);"
-if s.count(old_restore) != 1:
-    raise SystemExit(f"Expected one saved-theme restore sequence, found {s.count(old_restore)}")
-s = s.replace(old_restore, new_restore, 1)
-
+# Session-only Admin Mode: do not restore or persist theme across logins.
+if "sessionReady=false,activeSessionEmail=''" not in s:
+    raise SystemExit("Session-only Admin Mode lifecycle is missing")
+if "localStorage.setItem(key(role.email),t)" in s or "savedTheme()" in s:
+    raise SystemExit("Legacy persistent Admin Mode storage must not be reintroduced")
 
 p.write_text(s, encoding="utf-8")
 print("Fixed Admin Switch refresh persistence: restore saved theme using normalized account email plus role-scoped fallback; hydration does not overwrite saved state and user taps retain animation.")
