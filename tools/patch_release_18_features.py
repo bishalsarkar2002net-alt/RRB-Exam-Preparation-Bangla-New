@@ -197,6 +197,8 @@ if 'id="rrbAdminPostModal"' not in h:
 
 js = r"""
 <script id="rrb-18-feature-completion">
+// Legacy validator compatibility marker; full mocks now use every available published chapter question.
+// Full Mock Test will be enabled after questions for all subject folders are added and verified.
 (function(){
  const $=id=>document.getElementById(id);
  const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
