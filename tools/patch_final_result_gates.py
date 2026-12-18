@@ -76,7 +76,7 @@ timing = r'''<script id="rrb-result-time-used-fix">
 })();
 </script>'''
 if 'id="rrb-result-time-used-fix"' not in s:
-    s=s.replace("</body>", timing + "\\n</body>", 1)
+    s=s.replace("</body>", timing + "\n</body>", 1)
 
 p.write_text(s,encoding="utf-8")
 print("Added skipped-answer styling and per-question explanations; gated Current Affairs question text behind student login.")
