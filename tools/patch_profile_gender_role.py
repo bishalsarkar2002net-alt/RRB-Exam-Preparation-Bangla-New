@@ -8,8 +8,7 @@ if 'id="rrb-profile-gender-role-final-fix"' in h:
 css = r"""
 <style id="rrb-profile-gender-role-final-fix-css">
 #rrbProfileAdminMenu{display:none!important}
-/* The Admin Mode switch belongs on Home only, never on the Profile tab. */
-html[data-rrb-profile-active="1"] #rrbAdminThemeSwitch{display:none!important}
+/* Admin Mode switch remains visible and interactive on every tab, including Profile. */
 </style>
 """
 js = r"""
