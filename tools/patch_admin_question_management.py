@@ -358,17 +358,20 @@ if "protected void onActivityResult(int requestCode" not in java:
 java_path.write_text(java, encoding="utf-8")
 
 # Admin panel UI: only shown after native Firebase role lookup.
-if 'id="rrbQuestionAdminHomeButton"' not in html:
-    button_markup = """<button id="rrbQuestionAdminHomeButton" class="primary" style="display:none;margin:8px 0 14px" onclick="openQuestionAdmin()">⚙ Admin Question Management</button>
- <div id="rrbAdminVerificationNotice" class="notice" style="display:none">Verify your Gmail address to activate admin access. <button class="adm-btn" onclick="adminSendVerification()">Send Verification Email</button> <button class="adm-btn" onclick="adminRefreshVerification()">Check Verification</button></div>"""
+# Admin access is available only through Main Admin's dedicated Sub Admin shortcut.
+# Keep the verification notice, but never place a Question/Admin Management shortcut on app pages.
+if 'id="rrbAdminVerificationNotice"' not in html:
+    notice_markup = """<div id="rrbAdminVerificationNotice" class="notice" style="display:none">Verify your Gmail address to activate admin access. <button class="adm-btn" onclick="adminSendVerification()">Send Verification Email</button> <button class="adm-btn" onclick="adminRefreshVerification()">Check Verification</button></div>"""
     welcome_match = re.search(r'<div class="welcome"[^>]*>.*?</div>', html, re.S)
     if not welcome_match:
-        raise SystemExit("Could not locate home welcome area for Admin button")
-    html = html[:welcome_match.end()] + "\n" + button_markup + html[welcome_match.end():]
+        raise SystemExit("Could not locate home welcome area for verification notice")
+    html = html[:welcome_match.end()] + "\n" + notice_markup + html[welcome_match.end():]
+# Remove any shortcut left by an earlier version of this patch.
+html = re.sub(r'<button id="rrbQuestionAdminHomeButton"[^>]*>.*?</button>\\s*', '', html, flags=re.S)
 
 admin_css = r"""
 <style id="rrb-question-admin-css">
-#adminPanel{padding:14px 0} .adm-card{background:#f7faff;border:1px solid #dce7f5;border-radius:14px;padding:13px;margin:10px 0}
+#rrbQuestionAdminHomeButton{display:none!important} #adminPanel{padding:14px 0} .adm-card{background:#f7faff;border:1px solid #dce7f5;border-radius:14px;padding:13px;margin:10px 0}
 .adm-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}.adm-btn{border:1px solid #d5e0ef;background:#fff;border-radius:10px;padding:10px;color:#174b91;font-weight:700}
 .adm-field{width:100%;border:1px solid #cbd7e7;border-radius:10px;padding:11px;margin:5px 0 10px;font:inherit;background:#fff}
 .adm-label{font-size:12px;font-weight:800;color:#334b6b;display:block;margin-top:8px}
@@ -467,7 +470,7 @@ admin_js = r"""
   renderExamTargets([]);
   const notice=$('rrbAdminVerificationNotice');
   if(notice){notice.style.display=((role.email==='bishalsarkar2002.net@gmail.com'||role.invited)&&!role.verified)?'block':'none';}
-  $('rrbQuestionAdminHomeButton').style.display=role.admin?'block':'none';
+  const homeAdminShortcut=$('rrbQuestionAdminHomeButton');if(homeAdminShortcut)homeAdminShortcut.style.display='none';
   const canManageAdmins=role.owner===true&&role.admin===true&&role.verified===true;
   $('admManageAdminsTab').style.display=canManageAdmins?'block':'none';
   $('admAdminsTab').style.display='none';
