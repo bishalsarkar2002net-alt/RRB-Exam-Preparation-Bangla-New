@@ -11,23 +11,40 @@ script = r"""
 (function(){
   'use strict';
   var lastFetchAt = 0;
+
+  // Keep the greeting text in its own span. Admin/Sub Admin controls are
+  // siblings inside the same header container and must never be overwritten.
+  function setHeaderGreeting(text){
+    var greeting = document.getElementById('rrbStudentGreeting');
+    if (!greeting) return;
+    var label = document.getElementById('rrbStudentGreetingText');
+    if (!label || label.parentNode !== greeting) {
+      label = document.createElement('span');
+      label.id = 'rrbStudentGreetingText';
+      var oldText = '';
+      Array.prototype.slice.call(greeting.childNodes).forEach(function(node){
+        if (node.nodeType === 3) {
+          oldText += node.nodeValue || '';
+          greeting.removeChild(node);
+        }
+      });
+      greeting.insertBefore(label, greeting.firstChild);
+      if (oldText.trim()) label.textContent = oldText.trim();
+    }
+    label.textContent = String(text || '');
+  }
+  window.rrbSetHeaderGreeting = setHeaderGreeting;
+
   function native(){ return window.RRBAuth || null; }
   function syncGreeting(name){
     var value = String(name || '').trim();
     if (!value) return;
     try { localStorage.setItem('rrb_student_name', value); } catch(e) {}
-    var first = value.split(/\s+/)[0];
-    var greeting = document.getElementById('rrbStudentGreeting');
-    if (greeting) {
-      greeting.textContent = 'Hello! ' + first;
-      greeting.classList.remove('hidden');
-    }
+    setHeaderGreeting('Hello! ' + value);
     var welcome = document.getElementById('welcomeName');
-    if (welcome) welcome.textContent = 'Hello! ' + first;
+    if (welcome) welcome.textContent = 'Hello! ' + value;
   }
 
-  // Never leave the Home header blank while Firebase profile loading is pending.
-  // Prefer the active account's cached name; otherwise show the approved fallback.
   function restoreGreeting(){
     var greeting = document.getElementById('rrbStudentGreeting');
     if (!greeting) return;
@@ -35,7 +52,7 @@ script = r"""
     try { cached = String(localStorage.getItem('rrb_student_name') || '').trim(); } catch(e) {}
     if (cached) syncGreeting(cached);
     else {
-      greeting.textContent = 'Hello! Student Name';
+      setHeaderGreeting('Hello! Student Name');
       greeting.classList.remove('hidden');
     }
   }
@@ -90,18 +107,15 @@ script = r"""
     loginHooked = true;
   }
   hookAccountLogin();
-  document.addEventListener('DOMContentLoaded', hookAccountLogin);
-  if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', function(){
-      restoreGreeting();
-      setTimeout(refreshProfile, 500);
-    });
-  } else {
+  document.addEventListener('DOMContentLoaded', function(){
+    hookAccountLogin();
+    restoreGreeting();
     setTimeout(refreshProfile, 500);
-  }
+  });
+  if (document.readyState !== 'loading') setTimeout(refreshProfile, 500);
 })();
 </script>
 """
 s = s.replace("</body>", script + "\n</body>", 1)
 p.write_text(s, encoding="utf-8")
-print("Restored the visible Home greeting immediately, then syncs the signed-in student's name.")
+print("Greeting now updates to the full active account name without replacing header controls.")
