@@ -172,6 +172,7 @@ jobs:
           python3 tools/patch_pull_to_refresh.py
           python3 tools/patch_student_greeting_sync.py
           python3 tools/patch_home_greeting_animation.py
+          python3 tools/patch_profile_gender_role.py
           python3 tools/validate_question_bank.py
           python3 tools/validate_html_javascript.py
           python3 tools/validate_app_configuration.py
