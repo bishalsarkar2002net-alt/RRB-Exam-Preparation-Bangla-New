@@ -217,7 +217,7 @@ script = r"""
   currentName=name||'Student';currentPhone=phone||'';currentEmail='';
   try{localStorage.setItem('rrb_student_name',currentName);localStorage.setItem('rrb_student_phone',currentPhone);}catch(e){}
   var greeting=el('rrbStudentGreeting');
-  if(greeting){greeting.textContent='Hello! '+currentName.split(/\s+/)[0];greeting.classList.remove('hidden');}
+  if(greeting){if(window.rrbSetHeaderGreeting)window.rrbSetHeaderGreeting('Hello! '+currentName);else greeting.textContent='Hello! '+currentName;greeting.classList.remove('hidden');}
   el('rrbAccountAccessBar').style.display='none';window.rrbCloseAuth();
   if(typeof goHome==='function')goHome();
  };
@@ -226,7 +226,7 @@ script = r"""
  window.rrbLoggedOut=function(){
   currentName='';currentPhone='';currentEmail='';
   try{['rrb_student_name','rrb_student_phone'].forEach(function(k){localStorage.removeItem(k);});}catch(e){}
-  var greeting=el('rrbStudentGreeting');if(greeting){greeting.textContent='Hello!';greeting.classList.add('hidden');}
+  var greeting=el('rrbStudentGreeting');if(greeting){if(window.rrbSetHeaderGreeting)window.rrbSetHeaderGreeting('Hello!');else greeting.textContent='Hello!';greeting.classList.add('hidden');}
   el('rrbAccountAccessBar').style.display='flex';window.rrbOpenAuth('login');
  };
  window.rrbLogout=function(){RRBAuth.logout();};
@@ -245,7 +245,7 @@ script = r"""
    if(u.email){
     currentName=u.name||'Student';currentPhone=u.phone||'';
     var greeting=el('rrbStudentGreeting');
-    if(greeting){greeting.textContent='Hello! '+currentName.split(/\s+/)[0];greeting.classList.remove('hidden');}
+    if(greeting){if(window.rrbSetHeaderGreeting)window.rrbSetHeaderGreeting('Hello! '+currentName);else greeting.textContent='Hello! '+currentName;greeting.classList.remove('hidden');}
     el('rrbAccountAccessBar').style.display='none';
    }
   }catch(e){}
