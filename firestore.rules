@@ -125,7 +125,10 @@ service cloud.firestore {
         && request.resource.data.expiresAt > request.time
         && request.resource.data.expiresAt <= request.time + duration.value(30, 'm')
         && request.resource.data.expiresAtMs is int;
-      allow delete: if isQuestionAdmin();
+      allow delete: if isQuestionAdmin()
+        || (signedIn()
+          && resource.data.expiresAt is timestamp
+          && resource.data.expiresAt <= request.time);
     }
 
     // Folder metadata is shared across exams, subjects and chapters.
