@@ -85,8 +85,8 @@ h=h.replace("</head>",css+"\n</head>",1)
 js=r"""
 <script id="rrb-admin-theme-switch">
 (function(){
- let role={owner:false,admin:false,email:''},busy=false;
- const root=document.documentElement, key=e=>'rrb_admin_theme_'+String(e||'').toLowerCase();
+ let role={owner:false,admin:false,email:''},busy=false,sessionReady=false,activeSessionEmail='';
+ const root=document.documentElement;
  function theme(){return root.getAttribute('data-rrb-admin-theme')||'';}
  function syncSubAdminButton(){const x=document.getElementById('rrbMainAdminSubButton');if(x)x.style.display=!!(role.owner&&role.admin&&theme())?'flex':'none';}
  function nativeTheme(t){try{if(window.RRBSystemBars&&RRBSystemBars.setAdminTheme)RRBSystemBars.setAdminTheme(t||'blue');}catch(e){}}
@@ -95,7 +95,6 @@ js=r"""
   const o=document.getElementById('rrbAdminThemeTransition'),b=document.getElementById('rrbAdminThemeSwitch');
   if(t)root.setAttribute('data-rrb-admin-theme',t);else root.removeAttribute('data-rrb-admin-theme');
   nativeTheme(t||'blue');if(b)b.setAttribute('aria-checked',t?'true':'false');syncSubAdminButton();
-  try{if(role.email)localStorage.setItem(key(role.email),t);}catch(e){}
   if(animate&&o){o.className=t==='main'?'main':t==='sub'?'sub':'blue';o.classList.remove('active');void o.offsetWidth;o.classList.add('active');busy=true;setTimeout(()=>{o.classList.remove('active');busy=false;},1320);}
  }
  function ensure(){
@@ -117,20 +116,26 @@ js=r"""
   }
  }
  function apply(v){
-  role=v||{owner:false,admin:false,email:''};ensure();
-  const b=document.getElementById('rrbAdminThemeSwitch'),allowed=!!role.admin&&!!role.verified;
+  const next=v||{owner:false,admin:false,email:''};
+  const nextEmail=String(next.email||'').trim().toLowerCase();
+  const allowed=!!next.admin&&!!next.verified;
+  const newSession=!sessionReady||(!!nextEmail&&nextEmail!==activeSessionEmail);
+  role=next;ensure();
+  const b=document.getElementById('rrbAdminThemeSwitch');
   if(b)b.style.display=allowed?'flex':'none';
-  if(!allowed){root.removeAttribute('data-rrb-admin-theme');nativeTheme('blue');syncSubAdminButton();return;}
-  let saved='';try{saved=localStorage.getItem(key(role.email))||'';}catch(e){}
-  setTheme(saved==='main'&&role.owner?'main':saved==='sub'&&!role.owner?'sub':'',false);
+  if(!allowed){setTheme('',false);if(!next.admin){sessionReady=false;activeSessionEmail='';}return;}
+  if(newSession){activeSessionEmail=nextEmail;sessionReady=true;setTheme('',false);}
+  else if(theme()==='main'&&!role.owner){setTheme('',false);}
+  else if(theme()==='sub'&&role.owner){setTheme('',false);}
+  else{if(b)b.setAttribute('aria-checked',theme()?'true':'false');syncSubAdminButton();}
  }
  const prev=window.onQuestionAdminState;
  window.onQuestionAdminState=function(v){try{if(prev)prev.apply(this,arguments);}finally{apply(v);}};
  function requestAdminState(){try{const a=window.RRBAuth;if(a&&typeof a.getQuestionAdminState==='function'){a.getQuestionAdminState();return true;}}catch(e){}return false;}
  const login=window.rrbAccountLoggedIn;
- if(login)window.rrbAccountLoggedIn=function(){const r=login.apply(this,arguments);setTimeout(()=>{ensure();requestAdminState();},250);return r;};
+ if(login)window.rrbAccountLoggedIn=function(){sessionReady=false;activeSessionEmail='';setTheme('',false);const r=login.apply(this,arguments);setTimeout(()=>{ensure();requestAdminState();},250);return r;};
  const logout=window.rrbLoggedOut;
- if(logout)window.rrbLoggedOut=function(){setTheme('',false);role={owner:false,admin:false,email:''};const b=document.getElementById('rrbAdminThemeSwitch');if(b)b.style.display='none';if(logout)logout.apply(this,arguments);};
+ if(logout)window.rrbLoggedOut=function(){setTheme('',false);role={owner:false,admin:false,email:''};sessionReady=false;activeSessionEmail='';const b=document.getElementById('rrbAdminThemeSwitch');if(b)b.style.display='none';if(logout)logout.apply(this,arguments);};
  function init(){ensure();let tries=0;const poll=setInterval(()=>{ensure();if(requestAdminState()||++tries>=30)clearInterval(poll);},400);}
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();
  const greetingObserver=new MutationObserver(()=>{ensure();});
