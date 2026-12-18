@@ -18,6 +18,31 @@ service cloud.firestore {
         || (verifiedEmail()
           && exists(/databases/$(database)/documents/admins/$(request.auth.token.email)));
     }
+    function validNotificationStyle(style) {
+      return style is map
+        && style.keys().hasOnly([
+          'fontFamily', 'fontLanguage', 'textColor', 'backgroundColor',
+          'backgroundOpacity', 'fontSize', 'fontStyle', 'shadow', 'glow', 'glowColor'
+        ])
+        && style.fontFamily is string
+        && style.fontLanguage in ['auto', 'bn', 'en']
+        && style.textColor is string
+        && style.backgroundColor is string
+        && style.backgroundOpacity is number
+        && style.backgroundOpacity >= 10
+        && style.backgroundOpacity <= 100
+        && style.fontSize is number
+        && style.fontSize >= 12
+        && style.fontSize <= 32
+        && style.fontStyle in ['normal', 'bold', 'italic', 'italic-bold']
+        && style.shadow is number
+        && style.shadow >= 0
+        && style.shadow <= 20
+        && style.glow is number
+        && style.glow >= 0
+        && style.glow <= 24
+        && style.glowColor is string;
+    }
     function validQuestion() {
       return request.resource.data.id is string
         && request.resource.data.question is string
@@ -105,7 +130,7 @@ service cloud.firestore {
     match /adminNotifications/{notificationId} {
       allow read: if signedIn() && (isQuestionAdmin() || resource.data.visibility == 'public');
       allow create: if isQuestionAdmin()
-        && request.resource.data.keys().hasOnly(['id', 'title', 'body', 'visibility', 'durationMinutes', 'createdBy', 'createdAt', 'createdAtMs', 'expiresAt', 'expiresAtMs'])
+        && request.resource.data.keys().hasOnly(['id', 'title', 'body', 'visibility', 'durationMinutes', 'createdBy', 'createdAt', 'createdAtMs', 'expiresAt', 'expiresAtMs', 'style'])
         && request.resource.data.id == notificationId
         && request.resource.data.title is string
         && request.resource.data.title.size() > 0
@@ -119,9 +144,9 @@ service cloud.firestore {
         && request.resource.data.expiresAt > request.time
         && request.resource.data.durationMinutes in [30, 45, 60, 90, 120, 150, 180]
         && request.resource.data.expiresAt <= request.time + duration.value(180, 'm')
-        && request.resource.data.expiresAtMs is int;
+        && request.resource.data.expiresAtMs is int\n        && (!('style' in request.resource.data) || validNotificationStyle(request.resource.data.style));
       allow update: if isQuestionAdmin()
-        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['title', 'body', 'visibility', 'durationMinutes', 'expiresAt', 'expiresAtMs'])
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['title', 'body', 'visibility', 'durationMinutes', 'expiresAt', 'expiresAtMs', 'style'])
         && request.resource.data.diff(resource.data).affectedKeys().hasAny(['title', 'body', 'visibility', 'durationMinutes', 'expiresAt', 'expiresAtMs'])
         && request.resource.data.title is string
         && request.resource.data.title.size() > 0
