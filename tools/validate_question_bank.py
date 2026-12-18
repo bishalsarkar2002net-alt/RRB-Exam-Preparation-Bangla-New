@@ -32,11 +32,13 @@ for qid, expected in expected_subjects.items():
     if not q or (q.get("subject"), q.get("chapter")) != expected:
         errors.append(f"Q{qid}: incorrect subject/chapter classification")
 review_ids = {int(q.get("id")) for q in bank if q.get("reviewRequired")}
-if review_ids != {378}:
-    errors.append(f"expected only Q378 flagged for source review, found {sorted(review_ids)}")
-for qid in review_ids:
-    if by_id[qid].get("pyqVerified") is not False:
-        errors.append(f"Q{qid}: source-conflict question must remain unverified")
+if review_ids:
+    errors.append(f"unexpected questions still blocked for source review: {sorted(review_ids)}")
+q378 = by_id.get(378)
+if not q378 or q378.get("userConfirmed") is not True or q378.get("answer") != "D":
+    errors.append("Q378: user-confirmed question/answer D is missing")
+if q378 and q378.get("pyqVerified") is not False:
+    errors.append("Q378: do not mislabel user confirmation as visual PDF verification")
 for q in bank:
     qid = q.get("id")
     if not str(q.get("question", "")).strip():
@@ -87,19 +89,22 @@ for qid, (label, folders) in expected_tags.items():
 
 unassigned = [q.get("id") for q in bank if not q.get("folders")]
 verified = [q.get("id") for q in bank if q.get("pyqVerified") is True]
-unverified = [q.get("id") for q in bank if q.get("pyqVerified") is not True]
+user_confirmed = [q.get("id") for q in bank if q.get("userConfirmed") is True]
+unverified = [q.get("id") for q in bank if q.get("pyqVerified") is not True and q.get("userConfirmed") is not True]
 je = [q for q in bank if "JE" in (q.get("folders") or [])]
 if len(je) < 86:
     errors.append(f"expected at least 86 explicitly tagged JE questions, found {len(je)}")
 if len(unassigned) > 8:
     errors.append(f"expected at most 8 ambiguous source labels, found {len(unassigned)}")
-if len(verified) != 421 or len(unverified) != 1:
-    errors.append(f"expected 421 visually verified and 1 flagged for source/answer review; found {len(verified)} verified and {len(unverified)} pending")
-print(f"Question bank: {len(bank)} records; {len(set(ids))} unique IDs; {len(je)} JE-tagged; {len(unassigned)} ambiguous/unassigned source labels; {len(verified)} visually verified; {len(unverified)} still need PDF verification.")
+if len(verified) != 421 or user_confirmed != [378] or unverified:
+    errors.append(f"expected 421 PDF-verified and only Q378 user-confirmed; found {len(verified)} PDF-verified, user-confirmed {user_confirmed}, unresolved {unverified}")
+print(f"Question bank: {len(bank)} records; {len(set(ids))} unique IDs; {len(je)} JE-tagged; {len(unassigned)} ambiguous/unassigned source labels; {len(verified)} PDF-verified; {len(user_confirmed)} user-confirmed; {len(unverified)} unresolved.")
 if unassigned:
     print("Unassigned question IDs (not guessed): " + ", ".join(map(str, unassigned)))
+if user_confirmed:
+    print("User-confirmed questions (not labelled PDF-verified): " + ", ".join(map(str, user_confirmed)))
 if unverified:
-    print("Unverified question IDs (do not claim fully checked): " + ", ".join(map(str, unverified)))
+    print("Unresolved question IDs: " + ", ".join(map(str, unverified)))
 if errors:
     raise SystemExit("Question bank validation failed:\\n" + "\\n".join(errors))
 print("PASS: every record has question text, A-D options, a valid answer key, and an exam source label.")
