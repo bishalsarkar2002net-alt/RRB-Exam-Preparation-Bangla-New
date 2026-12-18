@@ -108,6 +108,13 @@ js=r"""
    x.onclick=function(){if(!role.owner||!role.admin||!theme())return;if(typeof window.openQuestionAdmin==='function'){window.openQuestionAdmin();if(typeof window.showAdminTab==='function')window.showAdminTab('admins');}};
    g.appendChild(x);
   }
+  // A tab/header re-render can recreate the switch while the session theme is
+  // still active. Always hydrate the visual switch state from the live theme.
+  const liveSwitch=document.getElementById('rrbAdminThemeSwitch');
+  if(liveSwitch){
+   liveSwitch.setAttribute('aria-checked',theme()?'true':'false');
+   liveSwitch.style.display=!!(role.admin&&role.verified)?'flex':'none';
+  }
   syncSubAdminButton();
   if(!document.getElementById('rrbAdminThemeTransition')){
    const o=document.createElement('div');o.id='rrbAdminThemeTransition';o.setAttribute('aria-hidden','true');
