@@ -165,6 +165,7 @@ jobs:
           python3 tools/patch_contextual_admin.py
           python3 tools/patch_release_18_features.py
           python3 tools/patch_admin_animated_theme.py
+          python3 tools/patch_admin_switch_performance.py
           python3 tools/patch_no_white_statusbar.py
           python3 tools/patch_pull_to_refresh.py
           python3 tools/patch_student_greeting_sync.py
