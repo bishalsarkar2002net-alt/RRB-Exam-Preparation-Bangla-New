@@ -12,6 +12,9 @@ j=j.replace('data.put("id", id); data.put("updatedBy", adminEmail());',
 jp.write_text(j,encoding="utf-8")
 
 # Admin multi-select: choose any subset of destination exams for the same question.
+# Keep the Admin Panel selector and destination checkboxes synchronized with custom exams.
+registration = """window.rrbRegisterExam=function(n){if(n&&!EXAMS.includes(n))EXAMS.push(n);const sel=$('admExam');if(sel&&!Array.from(sel.options).some(o=>o.value===n)){const o=document.createElement('option');o.textContent=n;sel.appendChild(o);}renderTargetExamChecks();};window.rrbUnregisterExam=function(n){const i=EXAMS.indexOf(n);if(i>=0)EXAMS.splice(i,1);const sel=$('admExam');if(sel)Array.from(sel.options).forEach(o=>{if(o.value===n)o.remove();});renderTargetExamChecks();};function renderTargetExamChecks(){"""
+h=h.replace("function renderTargetExamChecks(){",registration,1)
 h=h.replace('<label class="adm-label"><input type="checkbox" id="admAllExams"> Apply this folder path to all Exams</label>',
             '<div class="adm-label">Apply this question to selected Exams</div><div id="admTargetExams" class="adm-target-exams"></div>')
 h=h.replace("const targets=$('admAllExams').checked?EXAMS:[exam];",
@@ -66,12 +69,6 @@ js=r"""
     if(f.chapter&&typeof chapterBank!=='undefined'){if(!chapterBank[f.subject])chapterBank[f.subject]=[];if(!chapterBank[f.subject].includes(f.chapter))chapterBank[f.subject].push(f.chapter);}
    }
   });
- }
- // Keep the Admin Panel's own exam selector and multi-exam checkbox list in sync.
- const oldAdminScript=Array.from(document.scripts).find(x=>x.id==='rrb-question-admin-script');
- if(oldAdminScript){
-  oldAdminScript.textContent=oldAdminScript.textContent.replace('function renderTargetExamChecks(){',
-   "window.rrbRegisterExam=function(n){if(n&&!EXAMS.includes(n))EXAMS.push(n);const sel=$('admExam');if(sel&&!Array.from(sel.options).some(o=>o.value===n)){const o=document.createElement('option');o.textContent=n;sel.appendChild(o);}renderTargetExamChecks();};window.rrbUnregisterExam=function(n){const i=EXAMS.indexOf(n);if(i>=0)EXAMS.splice(i,1);const sel=$('admExam');if(sel)Array.from(sel.options).forEach(o=>{if(o.value===n)o.remove();});renderTargetExamChecks();};function renderTargetExamChecks(){");
  }
  const oldFolders=window.onQuestionFoldersLoaded;
  window.onQuestionFoldersLoaded=function(items){if(oldFolders)oldFolders(items);cacheFolders(items);setTimeout(refreshVisibleFolders,80);};
