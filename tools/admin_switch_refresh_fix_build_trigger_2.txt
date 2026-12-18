@@ -1,0 +1,1 @@
+Trigger a fresh signed APK build after adding patch_admin_switch_refresh_sync.py to the workflow.
