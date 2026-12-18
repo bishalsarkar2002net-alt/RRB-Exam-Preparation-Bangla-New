@@ -62,6 +62,30 @@ script = r"""
   window.addEventListener('pageshow', refreshProfile);
   window.addEventListener('focus', refreshProfile);
 
+  // A successful account login/switch is the authoritative moment to refresh the
+  // greeting. Do not wait for app resume or a later Home pull-to-refresh.
+  var loginHooked = false;
+  function hookAccountLogin(){
+    if (loginHooked || typeof window.rrbAccountLoggedIn !== 'function') return;
+    var previousLogin = window.rrbAccountLoggedIn;
+    window.rrbAccountLoggedIn = function(name, phone){
+      var result = previousLogin.apply(this, arguments);
+      // Clear any stale cached greeting, then ask Firestore for the active UID's profile.
+      // The profile callback above replaces this temporary auth-name fallback.
+      if (name) syncGreeting(name);
+      var api = native();
+      if (api && typeof api.getStudentProfile === 'function') {
+        lastFetchAt = 0;
+        try { api.getStudentProfile(); } catch(e) {}
+      }
+      return result;
+    };
+    loginHooked = true;
+  }
+  hookAccountLogin();
+  // Some auth scripts register their callback after this script is parsed.
+  document.addEventListener('DOMContentLoaded', hookAccountLogin);
+
   // Refresh once after the WebView has finished restoring its initial page.
   if (document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', function(){ setTimeout(refreshProfile, 500); });
