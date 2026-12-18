@@ -75,7 +75,9 @@ script = r"""
       '</div><div id="rrbNSPreview" style="margin-top:12px;padding:10px;border-radius:9px;background:#fff;color:#172033;font-size:18px;font-weight:700">Notification Preview • নোটিফিকেশন</div>'+
       '<button type="button" id="rrbNSReset" class="back" style="margin-top:10px">Reset Design</button><p style="font-size:11px;opacity:.75;margin:8px 0 0">এই ডিজাইনটি পোস্টের সঙ্গে সংরক্ষিত হবে এবং শিক্ষার্থীদের কাছেও একইভাবে দেখা যাবে।</p>';
     const submit=modal.querySelector('button[onclick*="rrbSubmitAdminPost"],#rrbAdminPostSubmit,button[type="submit"]');
-    (submit&&submit.parentElement?submit.parentElement:modal).insertBefore(panel,submit||null);
+    const card=$('rrbAdminPostCard')||modal;
+    const footer=submit&&submit.closest('.row');
+    card.insertBefore(panel,footer||null);
     const ids=['rrbNSFont','rrbNSStyle','rrbNSText','rrbNSBg','rrbNSSize','rrbNSOpacity','rrbNSShadow','rrbNSGlow','rrbNSGlowColor'];
     ids.forEach(id=>$(id).addEventListener('input',preview));
     $('rrbNSReset').onclick=()=>{setControls(defaults);preview();};
@@ -107,8 +109,12 @@ script = r"""
     node.style.setProperty('font-style',style==='italic'||style==='italic-bold'?'italic':'normal','important');
     const sh=Math.max(0,Math.min(20,Number(s.shadow)||0)),gl=Math.max(0,Math.min(24,Number(s.glow)||0));
     node.style.setProperty('text-shadow',gl>0?'0 0 '+gl+'px '+(s.glowColor||'#60a5fa')+', 0 0 '+(gl*1.6)+'px '+(s.glowColor||'#60a5fa'):(sh>0?'0 '+Math.max(1,sh/2)+'px '+sh+'px rgba(0,0,0,.45)':'none'),'important');
-    const box=node.closest('[data-rrb-notice-topic-ribbon]')||node.parentElement;
-    if(box){box.style.setProperty('background-color',rgba(s.backgroundColor||'#ffffff',Math.max(10,Math.min(100,Number(s.backgroundOpacity)||100))),'important');box.style.setProperty('box-shadow',sh>0?'0 '+Math.max(1,sh/2)+'px '+sh+'px rgba(0,0,0,.35)':'none','important');box.style.setProperty('border-radius','9px','important');}
+    const box=node.closest('.rrb-admin-notice')||node.parentElement;
+    if(box){
+      box.style.setProperty('background-color',rgba(s.backgroundColor||'#ffffff',Math.max(10,Math.min(100,Number(s.backgroundOpacity)||100))),'important');
+      box.style.setProperty('box-shadow',sh>0?'0 '+Math.max(1,sh/2)+'px '+sh+'px rgba(0,0,0,.35)':'none','important');
+      box.style.setProperty('border-radius','12px','important');
+    }
   }
   function preview(){
     if(!$('rrbNSPreview'))return;
@@ -117,27 +123,22 @@ script = r"""
     $('rrbNSSizeOut').textContent=s.fontSize+' px';$('rrbNSOpacityOut').textContent=s.backgroundOpacity+'%';
     $('rrbNSShadowOut').textContent=String(s.shadow);$('rrbNSGlowOut').textContent=String(s.glow);
   }
+  window.rrbReadNotificationStyle=readStyle;
   function titleInput(modal){
-    const fields=Array.from(modal.querySelectorAll('input:not([type=color]):not([type=range]),textarea'));
-    return fields.find(x=>!x.closest('#rrbNoticeStyleControls'))||null;
+    return modal?modal.querySelector('#rrbAdminPostText'):null;
   }
   const oldOpen=window.rrbOpenAdminPost;
   window.rrbOpenAdminPost=function(){if(!adminOn())return;const r=oldOpen&&oldOpen.apply(this,arguments);setTimeout(()=>{controls();setControls(defaults);},30);return r;};
   const oldSubmit=window.rrbSubmitAdminPost;
   window.rrbSubmitAdminPost=function(){
     if(!adminOn())return;
-    const modal=$('rrbAdminPostModal'),title=modal&&titleInput(modal);
-    pending=readStyle();pendingTitle=title?title.value.trim():'';
+    pending=readStyle();
+    window.__rrbPendingNotificationStyle=pending;
     if(oldSubmit)return oldSubmit.apply(this,arguments);
   };
-  function savePendingStyle(){
-    if(!pending||!pendingTitle||!window.RRBAuth||typeof window.RRBAuth.setAdminNotificationStyle!=='function')return;
-    const items=Array.isArray(window.__rrbAdminNotices)?window.__rrbAdminNotices:[];
-    const match=items.filter(x=>String(x.title||x.body||'').trim()===pendingTitle).sort((a,b)=>Number(b.createdAtMs||b.expiresAtMs||0)-Number(a.createdAtMs||a.expiresAtMs||0))[0];
-    if(match){window.RRBAuth.setAdminNotificationStyle(String(match.id),JSON.stringify(pending));pending=null;pendingTitle='';}
-  }
+  function savePendingStyle(){ /* Style is saved atomically with the new notification document. */ }
   const oldLoaded=window.onAdminNotificationsLoaded;
-  window.onAdminNotificationsLoaded=function(items){if(oldLoaded)oldLoaded.apply(this,arguments);window.__rrbAdminNotices=Array.isArray(items)?items:[];savePendingStyle();setTimeout(applyAll,0);};
+  window.onAdminNotificationsLoaded=function(items){if(oldLoaded)oldLoaded.apply(this,arguments);window.__rrbAdminNotices=Array.isArray(items)?items:[];setTimeout(applyAll,0);};
   const oldSaved=window.onAdminNotificationSaved;
   window.onAdminNotificationSaved=function(message){if(oldSaved)oldSaved.apply(this,arguments);setTimeout(savePendingStyle,250);};
   function applyAll(){
@@ -146,7 +147,7 @@ script = r"""
       const item=(window.__rrbAdminNotices||[]).find(x=>String(x.id)===String(id));
       const topic=card.querySelector('[data-rrb-notice-topic-text]')||card.querySelector('b,strong,h1,h2,h3');
       if(item&&item.style&&topic)paint(topic,item.style);
-      else if(topic&&!applying){applying=true;topic.style.removeProperty('color');topic.style.removeProperty('font-size');topic.style.removeProperty('font-weight');topic.style.removeProperty('font-style');topic.style.removeProperty('text-shadow');const box=topic.closest('[data-rrb-notice-topic-ribbon]');if(box){box.style.removeProperty('background');box.style.removeProperty('background-color');box.style.removeProperty('box-shadow');}applying=false;}
+      else if(topic&&!applying){applying=true;topic.style.removeProperty('color');topic.style.removeProperty('font-size');topic.style.removeProperty('font-weight');topic.style.removeProperty('font-style');topic.style.removeProperty('font-family');topic.style.removeProperty('text-shadow');const box=card; if(box){box.style.removeProperty('background-color');box.style.removeProperty('box-shadow');}applying=false;}
     });
   }
   const oldRender=window.renderNotifications;
