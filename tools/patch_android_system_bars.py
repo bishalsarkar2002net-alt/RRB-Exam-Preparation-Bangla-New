@@ -66,8 +66,23 @@ css = r"""
   z-index: 1 !important;
   width: 100%;
   max-width: 100%;
-  margin: 8px 0 12px;
-  box-sizing: border-box;
+  margin: 8px 0 12px !important;
+  box-sizing: border-box !important;
+  display: block !important;
+  background: transparent !important;
+  background-color: transparent !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  outline: 0 !important;
+  padding: 0 !important;
+  min-height: 0 !important;
+  height: auto !important;
+}
+#rrbStudentGreeting::before,
+#rrbStudentGreeting::after {
+  content: none !important;
+  display: none !important;
 }
 </style>
 """
