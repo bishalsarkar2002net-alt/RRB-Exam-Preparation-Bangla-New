@@ -67,7 +67,7 @@ s = s.replace("function showProfile(){hideAll();document.getElementById('profile
 '''function showProfile(){hideAll();document.getElementById('profilePage').classList.remove('hidden');document.getElementById('studentFullName').value=localStorage.getItem('rrb_student_name')||'';}''')
 
 sync_js = r"""
-const LIVE_CONTENT_URL='https://raw.githubusercontent.com/bishalsarkar2002net-alt/RRB-Exam-Preparation-Bangla-New/main/data/live_content.json';
+const LIVE_CONTENT_URL='https://raw.githubusercontent.com/bishalsarkar2002net-alt/RRB-Exam-Preparation-Bangla-New/fix/profile-practice-notifications-bundle/data/live_content.json';
 let liveContentData={version:0,updatedAt:'',questions:[],currentAffairs:[],notifications:[]};
 let liveSyncBusy=false;
 function safeLiveText(v){return String(v==null?'':v).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));}
