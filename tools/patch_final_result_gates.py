@@ -42,5 +42,41 @@ gate = r"""
 if 'id="rrb-current-affairs-question-gate"' not in s:
     s=s.replace("</body>",gate+"\n</body>",1)
 
+
+# Display elapsed test time from the countdown, rather than the configured duration.
+old_metric = "['Time Used',durationLabel(currentTestMarks)]"
+new_metric = "['Time Used',(()=>{const elapsed=Number(window.rrbTestElapsedSeconds)||0;return Math.floor(elapsed/60)+'m '+String(elapsed%60).padStart(2,'0')+'s';})()]"
+if old_metric in s:
+    s = s.replace(old_metric, new_metric, 1)
+elif new_metric not in s:
+    raise SystemExit("Could not safely correct the Time Used result metric")
+
+timing = r'''<script id="rrb-result-time-used-fix">
+(function(){
+ const originalStart=window.startTest;
+ if(typeof originalStart==='function'&&!originalStart.__rrbTimed){
+  const wrappedStart=function(){
+   const result=originalStart.apply(this,arguments);
+   window.rrbTestAllowedSeconds=(typeof remaining==='number'?remaining:0);
+   window.rrbTestElapsedSeconds=0;
+   wrappedStart.__rrbStartedAt=Date.now();
+   return result;
+  };
+  wrappedStart.__rrbTimed=true;window.startTest=wrappedStart;
+ }
+ const originalSubmit=window.submitTest;
+ if(typeof originalSubmit==='function'&&!originalSubmit.__rrbTimed){
+  const wrappedSubmit=function(){
+   if(typeof remaining==='number'&&typeof window.rrbTestAllowedSeconds==='number')
+    window.rrbTestElapsedSeconds=Math.max(0,Math.floor(window.rrbTestAllowedSeconds-Math.max(0,remaining)));
+   return originalSubmit.apply(this,arguments);
+  };
+  wrappedSubmit.__rrbTimed=true;window.submitTest=wrappedSubmit;
+ }
+})();
+</script>'''
+if 'id="rrb-result-time-used-fix"' not in s:
+    s=s.replace("</body>", timing + "\\n</body>", 1)
+
 p.write_text(s,encoding="utf-8")
 print("Added skipped-answer styling and per-question explanations; gated Current Affairs question text behind student login.")
