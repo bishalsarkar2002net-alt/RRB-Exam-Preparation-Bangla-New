@@ -50,6 +50,20 @@ style = r"""
   background-clip: text;
   animation: rrbHomeHeaderLightSweep 2.2s linear 1 both !important;
 }
+/* The brand is a short inline header line. Center its reflection layer in
+   that exact line box to prevent the sweep from drifting above the lettering. */
+.rrb-home-header-light-sweep[data-rrb-sweep-key="brand"]::after {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: flex-start !important;
+  white-space: nowrap !important;
+  top: 0 !important;
+  right: 0 !important;
+  bottom: 0 !important;
+  left: 0 !important;
+  height: 100% !important;
+  line-height: normal !important;
+}
 @keyframes rrbHomeHeaderLightSweep {
   from { background-position: 100% 50%; }
   to   { background-position: 0% 50%; }
