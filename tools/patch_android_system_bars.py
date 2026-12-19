@@ -14,6 +14,11 @@ if "new SystemBarsBridge()" not in java:
         raise SystemExit("Could not locate WebView setup")
     java = java.replace(marker, marker + '\n        webView.addJavascriptInterface(new SystemBarsBridge(), "RRBSystemBars");', 1)
 
+# Track the selected app theme natively and reassert the status-bar surface
+# whenever Android resumes/focuses the Activity (theme transitions can reset it).
+if "private boolean rrbDarkTheme = false;" not in java:
+    java = java.replace("private WebView webView;", "private WebView webView;\n    private boolean rrbDarkTheme = false;", 1)
+
 if "setDecorFitsSystemWindows(true)" not in java:
     marker = "setContentView(webView);"
     setup = """
@@ -24,26 +29,25 @@ if "setDecorFitsSystemWindows(true)" not in java:
         getWindow().clearFlags(WindowManager.LayoutParams.FLAG_FULLSCREEN
                 | WindowManager.LayoutParams.FLAG_TRANSLUCENT_STATUS);
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_DRAWS_SYSTEM_BAR_BACKGROUNDS);
-        getWindow().getDecorView().setSystemUiVisibility(0);
         applySystemBarTheme(false);
 """
     java = java.replace(marker, marker + setup, 1)
 
-if "class SystemBarsBridge" not in java:
+if "private void applySystemBarTheme(boolean dark)" not in java:
     bridge = """
     private void applySystemBarTheme(boolean dark) {
-        // Keep the Android status bar identical to the blue Home greeting/header
-        // in both app themes. Only the navigation bar follows the dark palette.
+        rrbDarkTheme = dark;
         getWindow().clearFlags(WindowManager.LayoutParams.FLAG_FULLSCREEN
                 | WindowManager.LayoutParams.FLAG_TRANSLUCENT_STATUS);
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_DRAWS_SYSTEM_BAR_BACKGROUNDS);
         if (Build.VERSION.SDK_INT >= 30) {
             getWindow().setDecorFitsSystemWindows(true);
         }
+        // Status bar must stay blue in both app themes; keep icons white.
         getWindow().setStatusBarColor(Color.parseColor("#1457c5"));
         getWindow().setNavigationBarColor(Color.parseColor(dark ? "#101827" : "#ffffff"));
-        // White status icons on blue; navigation icons adapt to the nav-bar color.
-        int flags = dark ? 0 : View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR;
+        int flags = View.SYSTEM_UI_FLAG_LAYOUT_STABLE;
+        if (!dark) flags |= View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR;
         getWindow().getDecorView().setSystemUiVisibility(flags);
         if (Build.VERSION.SDK_INT >= 29) {
             getWindow().setStatusBarContrastEnforced(false);
@@ -57,8 +61,6 @@ if "class SystemBarsBridge" not in java:
             final boolean dark = "dark".equalsIgnoreCase(theme);
             runOnUiThread(() -> {
                 applySystemBarTheme(dark);
-                // Re-apply after WebView/theme transitions that may briefly reset
-                // Android's native status-bar surface.
                 getWindow().getDecorView().postDelayed(() -> applySystemBarTheme(dark), 120);
                 getWindow().getDecorView().postDelayed(() -> applySystemBarTheme(dark), 420);
             });
@@ -71,26 +73,57 @@ if "class SystemBarsBridge" not in java:
         raise SystemExit("Could not locate MainActivity method boundary")
     java = java.replace(marker, bridge + marker, 1)
 
+if "protected void onResume()" not in java:
+    marker = "    @Override\n    @SuppressWarnings(\"deprecation\")"
+    lifecycle = """
+    @Override
+    protected void onResume() {
+        super.onResume();
+        applySystemBarTheme(rrbDarkTheme);
+    }
+
+    @Override
+    public void onWindowFocusChanged(boolean hasFocus) {
+        super.onWindowFocusChanged(hasFocus);
+        if (hasFocus) applySystemBarTheme(rrbDarkTheme);
+    }
+
+"""
+    java = java.replace(marker, lifecycle + marker, 1)
+
 main.write_text(java, encoding="utf-8")
+
+# Keep the launch theme's native system bar blue even before WebView JavaScript starts.
+styles = Path("app/src/main/res/values/styles.xml")
+if styles.exists():
+    st = styles.read_text(encoding="utf-8")
+    status_item = '<item name="android:statusBarColor">#1457c5</item>'
+    if "android:statusBarColor" in st:
+        st = re.sub(r'<item name="android:statusBarColor">.*?</item>', status_item, st)
+    else:
+        st = st.replace("</style>", "        " + status_item + "\n    </style>", 1)
+    if "android:windowLightStatusBar" not in st:
+        st = st.replace("</style>", '        <item name="android:windowLightStatusBar">false</item>\n    </style>', 1)
+    else:
+        st = re.sub(r'<item name="android:windowLightStatusBar">.*?</item>',
+                    '<item name="android:windowLightStatusBar">false</item>', st)
+    styles.write_text(st, encoding="utf-8")
 
 html = Path("app/src/main/assets/index.html")
 s = html.read_text(encoding="utf-8")
 
 css = r"""
 <style id="rrb-android-system-bars-css">
-/* The greeting must remain in normal document flow, never cover Android's system bars. */
 #rrbStudentGreeting {
   position: relative !important;
   inset: auto !important;
   top: auto !important;
   z-index: 1 !important;
-  width: 100%;
-  max-width: 100%;
-  /* Greeting sits directly above the hero header; no white margins/gaps. */
+  width: 100% !important;
+  max-width: 100% !important;
   margin: 0 !important;
   box-sizing: border-box !important;
   display: block !important;
-  width: 100% !important;
   text-align: center !important;
   font-size: 18px !important;
   font-weight: 700 !important;
@@ -102,7 +135,6 @@ css = r"""
   border-radius: 0 !important;
   box-shadow: none !important;
   outline: 0 !important;
-  /* Keep greeting below the Android status icons and above the app title. */
   padding: calc(12px + 10mm) 0 14px !important;
   min-height: 0 !important;
   height: auto !important;
@@ -112,7 +144,6 @@ css = r"""
   content: none !important;
   display: none !important;
 }
-/* Keep the hero header the exact same blue as the greeting and Android status bar. */
 .top {
   background: #1457c5 !important;
   background-image: none !important;
@@ -120,8 +151,8 @@ css = r"""
 }
 </style>
 """
-if 'id="rrb-android-system-bars-css"' not in s:
-    s = s.replace("</head>", css + "\n</head>", 1)
+s = re.sub(r'<style id="rrb-android-system-bars-css">.*?</style>', '', s, flags=re.S)
+s = s.replace("</head>", css + "\n</head>", 1)
 
 script = r"""
 <script id="rrb-android-system-bars-sync">
@@ -129,21 +160,13 @@ script = r"""
   function syncSystemBars() {
     var root = document.documentElement;
     var theme = root.getAttribute('data-rrb-theme') || 'light';
-    // Admin colour themes own their system-bar palette; ordinary Light/Dark
-    // mode always keeps the status bar the same blue as the Home header.
-    if (root.hasAttribute('data-rrb-admin-theme')) return;
     var meta = document.querySelector('meta[name="theme-color"]');
     if (meta) meta.setAttribute('content', '#1457c5');
-    function apply() {
-      try {
-        if (window.RRBSystemBars && typeof window.RRBSystemBars.setTheme === 'function') {
-          window.RRBSystemBars.setTheme(theme);
-        }
-      } catch (e) {}
-    }
-    apply();
-    if (window.requestAnimationFrame) window.requestAnimationFrame(apply);
-    setTimeout(apply, 180);
+    try {
+      if (window.RRBSystemBars && typeof window.RRBSystemBars.setTheme === 'function') {
+        window.RRBSystemBars.setTheme(theme);
+      }
+    } catch (e) {}
   }
   if (document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', syncSystemBars);
@@ -152,14 +175,19 @@ script = r"""
   }
   try {
     new MutationObserver(syncSystemBars).observe(document.documentElement, {
-      attributes: true, attributeFilter: ['data-rrb-theme', 'data-rrb-admin-theme']
+      attributes: true, attributeFilter: ['data-rrb-theme']
     });
   } catch (e) {}
   window.addEventListener('pageshow', syncSystemBars);
+  window.addEventListener('focus', syncSystemBars);
+  document.addEventListener('visibilitychange', function () {
+    if (document.visibilityState === 'visible') syncSystemBars();
+  });
 })();
 </script>
 """
-if 'id="rrb-android-system-bars-sync"' not in s:
-    s = s.replace("</body>", script + "\n</body>", 1)
+s = re.sub(r'<script id="rrb-android-system-bars-sync">.*?</script>', '', s, flags=re.S)
+s = s.replace("</body>", script + "\n</body>", 1)
 
 html.write_text(s, encoding="utf-8")
+print("Pinned native status bar to blue across app themes and Activity resume/focus; theme-aware navigation bar retained.")
