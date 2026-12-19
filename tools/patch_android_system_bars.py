@@ -17,7 +17,7 @@ if "new SystemBarsBridge()" not in java:
 # Track the selected app theme natively and reassert the status-bar surface
 # whenever Android resumes/focuses the Activity (theme transitions can reset it).
 if "private boolean rrbDarkTheme = false;" not in java:
-    java = java.replace("private WebView webView;", "private WebView webView;\n    private boolean rrbDarkTheme = false;", 1)
+    java = java.replace("private WebView webView;", "private WebView webView;\n    private boolean rrbDarkTheme = false;\n    private String rrbAdminTheme = \"\";", 1)
 
 if "setDecorFitsSystemWindows(true)" not in java:
     marker = "setContentView(webView);"
@@ -44,7 +44,12 @@ if "private void applySystemBarTheme(boolean dark)" not in java:
             getWindow().setDecorFitsSystemWindows(true);
         }
         // Status bar must stay blue in both app themes; keep icons white.
-        getWindow().setStatusBarColor(Color.parseColor("#1457c5"));
+        int statusColor = "main".equalsIgnoreCase(rrbAdminTheme)
+                ? Color.parseColor("#081b12")
+                : "sub".equalsIgnoreCase(rrbAdminTheme)
+                    ? Color.parseColor("#241116")
+                    : Color.parseColor("#1457c5");
+        getWindow().setStatusBarColor(statusColor);
         getWindow().setNavigationBarColor(Color.parseColor(dark ? "#101827" : "#ffffff"));
         int flags = View.SYSTEM_UI_FLAG_LAYOUT_STABLE;
         if (!dark) flags |= View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR;
@@ -160,6 +165,7 @@ script = r"""
   function syncSystemBars() {
     var root = document.documentElement;
     var theme = root.getAttribute('data-rrb-theme') || 'light';
+    if (root.hasAttribute('data-rrb-admin-theme')) return;
     var meta = document.querySelector('meta[name="theme-color"]');
     if (meta) meta.setAttribute('content', '#1457c5');
     try {
