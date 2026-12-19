@@ -3,9 +3,10 @@ from pathlib import Path
 p = Path("app/src/main/assets/index.html")
 s = p.read_text(encoding="utf-8")
 
-marker = 'id="rrb-home-header-light-sweep"'
-if marker in s:
-    raise SystemExit("Home header light-sweep already applied")
+style_id = 'id="rrb-home-header-light-sweep-css"'
+script_id = 'id="rrb-home-header-light-sweep"'
+if style_id in s or script_id in s:
+    raise SystemExit("Home header sequential light-sweep already applied")
 
 style = r"""
 <style id="rrb-home-header-light-sweep-css">
@@ -13,27 +14,25 @@ style = r"""
   background-image: linear-gradient(105deg,
     currentColor 0%, currentColor 38%,
     rgba(255,255,255,.10) 43%,
-    rgba(255,255,255,.58) 49%,
+    rgba(255,255,255,.72) 49%,
     rgba(255,255,255,.10) 54%,
-    currentColor 61%, currentColor 100%);
-  background-size: 260% 100%;
-  background-position: 100% 50%;
-  -webkit-background-clip: text;
-  background-clip: text;
-  -webkit-text-fill-color: transparent;
-  animation: rrbHomeHeaderLightSweep 4.8s ease-in-out infinite;
-  animation-delay: 0s;
-  animation-play-state: running;
+    currentColor 61%, currentColor 100%) !important;
+  background-size: 260% 100% !important;
+  background-position: 100% 50% !important;
+  -webkit-background-clip: text !important;
+  background-clip: text !important;
+  -webkit-text-fill-color: transparent !important;
+  animation: rrbHomeHeaderLightSweep 4.8s ease-in-out 1 both !important;
 }
 @keyframes rrbHomeHeaderLightSweep {
-  0%, 12% { background-position: 100% 50%; }
-  68%, 100% { background-position: 0% 50%; }
+  0% { background-position: 100% 50%; }
+  100% { background-position: 0% 50%; }
 }
 @media (prefers-reduced-motion: reduce) {
   .rrb-home-header-light-sweep {
     animation: none !important;
     background-image: none !important;
-    -webkit-text-fill-color: currentColor;
+    -webkit-text-fill-color: currentColor !important;
   }
 }
 </style>
@@ -43,46 +42,78 @@ script = r"""
 <script id="rrb-home-header-light-sweep">
 (function () {
   'use strict';
-  var labels = [
-    'RRB EXAM PREPARATION BANGLA',
-    'Start Your Preparation',
-    'Railway Exam Preparation • Chapter-wise Mock Tests'
+  var phrases = [
+    { id: 'greeting', waitAfter: 15000 },
+    { text: 'RRB EXAM PREPARATION BANGLA', waitAfter: 0 },
+    { text: 'Start Your Preparation', waitAfter: 0 },
+    { text: 'Railway Exam Preparation • Chapter-wise Mock Tests', waitAfter: 15000 }
   ];
-  function normalized(el) {
-    return String(el && el.textContent || '').replace(/\s+/g, ' ').trim().toLowerCase();
+  var index = 0;
+  var running = false;
+  var sweepMs = 4900;
+  function norm(value) {
+    return String(value || '').replace(/\s+/g, ' ').trim().toLowerCase();
   }
-  function apply() {
-    // Animate only the dedicated greeting text, never its header/control wrapper.
-    var greetingText = document.getElementById('rrbStudentGreetingText');
-    if (greetingText) greetingText.classList.add('rrb-home-header-light-sweep');
-
-    labels.forEach(function (label) {
-      var wanted = label.toLowerCase();
-      var nodes = document.querySelectorAll('h1,h2,h3,h4,p,span,div');
-      for (var i = 0; i < nodes.length; i++) {
-        var el = nodes[i];
-        if (el.children.length > 2) continue;
-        if (normalized(el) === wanted) {
-          el.classList.add('rrb-home-header-light-sweep');
-          break;
-        }
-      }
-    });
+  function findPhrase(item) {
+    if (item.id === 'greeting') {
+      return document.getElementById('rrbStudentGreetingText') ||
+             document.getElementById('rrbStudentGreeting');
+    }
+    var wanted = norm(item.text);
+    var nodes = document.querySelectorAll('h1,h2,h3,h4,p,span,div');
+    for (var i = 0; i < nodes.length; i++) {
+      var el = nodes[i];
+      if (el.children.length > 2) continue;
+      if (norm(el.textContent) === wanted) return el;
+    }
+    return null;
   }
-  apply();
-  if (window.MutationObserver && document.documentElement) {
-    var queued = false;
-    var observer = new MutationObserver(function () {
-      if (queued) return;
-      queued = true;
-      requestAnimationFrame(function () {
-        queued = false;
-        apply();
-      });
-    });
-    observer.observe(document.documentElement, { childList: true, subtree: true, characterData: true });
+  function clearSweep() {
+    var active = document.querySelectorAll('.rrb-home-header-light-sweep');
+    for (var i = 0; i < active.length; i++) {
+      active[i].classList.remove('rrb-home-header-light-sweep');
+    }
   }
-  document.addEventListener('DOMContentLoaded', apply);
+  function runNext() {
+    if (running) return;
+    running = true;
+    var item = phrases[index];
+    clearSweep();
+    var target = findPhrase(item);
+    if (!target) {
+      running = false;
+      setTimeout(runNext, 700);
+      return;
+    }
+    // Force a clean one-shot animation restart on this text only.
+    void target.offsetWidth;
+    target.classList.add('rrb-home-header-light-sweep');
+    setTimeout(function () {
+      target.classList.remove('rrb-home-header-light-sweep');
+      index = (index + 1) % phrases.length;
+      running = false;
+      setTimeout(runNext, item.waitAfter || 0);
+    }, sweepMs);
+  }
+  function start() {
+    if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    if (!running) runNext();
+  }
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', start, { once: true });
+  } else {
+    start();
+  }
+  // Re-apply the cycle if the app rebuilds its header after profile loading.
+  var lastGreeting = '';
+  setInterval(function () {
+    var greeting = document.getElementById('rrbStudentGreetingText');
+    var current = norm(greeting && greeting.textContent);
+    if (current && current !== lastGreeting) {
+      lastGreeting = current;
+      if (!running && index === 0) runNext();
+    }
+  }, 1800);
 })();
 </script>
 """
@@ -94,4 +125,4 @@ if "</body>" not in s:
     raise SystemExit("HTML body closing tag not found; refusing unsafe insertion")
 s = s.replace("</body>", script + "\n</body>", 1)
 p.write_text(s, encoding="utf-8")
-print("Applied the white left-to-right shimmer only to greeting/title text, not the header container or controls.")
+print("Applied sequential one-at-a-time header shimmer with 15-second pauses after greeting and subtitle.")
