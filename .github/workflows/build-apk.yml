@@ -180,6 +180,7 @@ jobs:
           python3 tools/patch_notification_three_dot_menu.py
           python3 tools/patch_notification_custom_style.py
           python3 tools/patch_notification_modern_control_center.py
+          python3 tools/patch_admin_inline_content_controls.py
           python3 tools/validate_question_bank.py
           python3 tools/validate_html_javascript.py
           python3 tools/validate_app_configuration.py
