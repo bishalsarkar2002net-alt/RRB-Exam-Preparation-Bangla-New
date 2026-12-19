@@ -1,0 +1,141 @@
+from pathlib import Path
+
+p = Path("app/src/main/assets/index.html")
+h = p.read_text(encoding="utf-8")
+if 'id="rrb-modern-folder-dialogs"' in h:
+    raise SystemExit("Modern folder dialogs already installed")
+
+style = r"""
+<style id="rrb-modern-folder-dialogs-css">
+#rrbFolderDialog{position:fixed;inset:0;z-index:99999;display:none;align-items:center;justify-content:center;padding:22px;background:rgba(12,22,38,.48);backdrop-filter:blur(5px)}
+#rrbFolderDialog.open{display:flex}
+#rrbFolderDialog .rrb-dialog{width:min(440px,100%);background:var(--card,#fff);color:var(--text,#17243a);border:1px solid var(--line,#dce5f1);border-radius:22px;padding:22px;box-shadow:0 24px 70px rgba(0,0,0,.24)}
+#rrbFolderDialog .rrb-dialog-title{font-size:20px;font-weight:800;letter-spacing:-.3px;margin:0 0 7px}
+#rrbFolderDialog .rrb-dialog-hint{font-size:13px;line-height:1.5;color:var(--muted,#64748b);margin:0 0 17px}
+#rrbFolderDialog .rrb-dialog-input{width:100%;min-height:48px;border:1px solid var(--line,#dce5f1);border-radius:12px;background:var(--input-bg,#f8fafc);color:inherit;padding:12px 14px;font:inherit;outline:none}
+#rrbFolderDialog .rrb-dialog-input:focus{border-color:#3978d5;box-shadow:0 0 0 3px rgba(57,120,213,.13)}
+#rrbFolderDialog .rrb-icon-row{display:flex;align-items:center;gap:10px}
+#rrbFolderDialog .rrb-icon-row .rrb-dialog-input{flex:1;min-width:0}
+#rrbFolderDialog .rrb-pick-icon{width:48px;height:48px;flex:0 0 48px;border:1px solid var(--line,#dce5f1);border-radius:12px;background:var(--card,#fff);color:var(--blue,#1457c5);font-size:24px;font-weight:800}
+#rrbFolderDialog .rrb-icon-preview{width:48px;height:48px;flex:0 0 48px;display:grid;place-items:center;border:1px solid var(--line,#dce5f1);border-radius:12px;background:var(--input-bg,#f8fafc);font-size:26px;overflow:hidden}
+#rrbFolderDialog .rrb-icon-preview img{width:100%;height:100%;object-fit:contain}
+#rrbFolderDialog .rrb-dialog-actions{display:flex;justify-content:flex-end;gap:10px;margin-top:22px}
+#rrbFolderDialog .rrb-dialog-btn{min-width:94px;border:1px solid var(--line,#dce5f1);border-radius:11px;padding:11px 16px;background:var(--card,#fff);color:var(--text,#17243a);font:inherit;font-weight:750}
+#rrbFolderDialog .rrb-dialog-btn.primary{background:#1457c5;border-color:#1457c5;color:#fff}
+#rrbFolderDialog .rrb-dialog-btn.danger{background:#b42332;border-color:#b42332;color:#fff}
+#rrbFolderDialog .rrb-dialog-btn:disabled{opacity:.45}
+#rrbFolderDialog .rrb-action-list{display:grid;gap:9px;margin-top:16px}
+#rrbFolderDialog .rrb-action-list button{width:100%;text-align:left;border:1px solid var(--line,#dce5f1);border-radius:13px;padding:14px;background:var(--card,#fff);color:inherit;font:inherit;font-weight:750}
+#rrbFolderDialog .rrb-action-list button.danger{color:#b42332}
+#rrbFolderDialog .rrb-confirm-name{font-weight:800;overflow-wrap:anywhere}
+@media(max-width:420px){#rrbFolderDialog{padding:15px}#rrbFolderDialog .rrb-dialog{padding:19px;border-radius:19px}}
+</style>
+"""
+js = r"""
+<div id="rrbFolderDialog" role="dialog" aria-modal="true" aria-labelledby="rrbDialogTitle">
+ <div class="rrb-dialog">
+  <h3 class="rrb-dialog-title" id="rrbDialogTitle"></h3>
+  <p class="rrb-dialog-hint" id="rrbDialogHint"></p>
+  <div id="rrbDialogBody"></div>
+  <div class="rrb-dialog-actions" id="rrbDialogActions"></div>
+ </div>
+</div>
+<input id="rrbFolderIconPicker" type="file" accept="image/*" hidden>
+<script id="rrb-modern-folder-dialogs">
+(function(){
+ const $=id=>document.getElementById(id), native=()=>window.RRBAuth||null;
+ const modal=$('rrbFolderDialog'), title=$('rrbDialogTitle'), hint=$('rrbDialogHint'), body=$('rrbDialogBody'), actions=$('rrbDialogActions');
+ let ctx=null, iconValue='📁', pendingFile=null;
+ const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+ function close(){modal.classList.remove('open');ctx=null;pendingFile=null;}
+ function show(t,h,b,buttons){title.textContent=t;hint.textContent=h||'';body.innerHTML=b||'';actions.innerHTML='';buttons.forEach(x=>{const z=document.createElement('button');z.type='button';z.className='rrb-dialog-btn '+(x.kind||'');z.textContent=x.label;z.onclick=x.run;actions.appendChild(z)});modal.classList.add('open');}
+ function cancelTo(page){close();if(page==='subject'){if(typeof openExam==='function')openExam(currentExam);}else if(page==='home'){if(typeof goHome==='function')goHome();}}
+ function inputDialog(t,h,value,placeholder,onSave,cancelPage){
+  show(t,h,'<input id="rrbDialogInput" class="rrb-dialog-input" type="text" maxlength="70" autocomplete="off" placeholder="'+esc(placeholder||'Enter name')+'" value="'+esc(value||'')+'">',[
+   {label:'Cancel',run:()=>cancelTo(cancelPage)},
+   {label:'Save',kind:'primary',run:()=>{const v=$('rrbDialogInput').value.trim();if(!v){$('rrbDialogInput').focus();return;}onSave(v);}}
+  ]);
+  const inp=$('rrbDialogInput');inp.focus();inp.select();
+ }
+ function confirmDialog(t,h,label,kind,onConfirm,cancelPage){
+  show(t,h,'',[
+   {label:'Cancel',run:()=>cancelTo(cancelPage)},
+   {label:label,kind:kind||'primary',run:()=>{close();onConfirm();}}
+  ]);
+ }
+ function saveFolder(e,s,c,icon){if(native())native().saveQuestionFolder(JSON.stringify({id:encodeURIComponent(e+'|'+s+'|'+(c||'')).replace(/%/g,'_'),exam:e,subject:s,chapter:c||'',icon:icon||''}));}
+ function refresh(){if(typeof window.renderExams==='function')window.renderExams();if(typeof window.rrbRefreshFolders==='function')window.rrbRefreshFolders();}
+ function showNewIcon(name){
+  iconValue='📁';pendingFile=null;
+  const preview=()=>iconValue.indexOf('data:image/')===0?'<img src="'+iconValue+'">':esc(iconValue);
+  show('New File Icon','Choose an emoji, symbol, or select an image from your device.','<div class="rrb-icon-row"><div class="rrb-icon-preview" id="rrbIconPreview">'+preview()+'</div><input id="rrbDialogIcon" class="rrb-dialog-input" maxlength="16" value="📁" aria-label="File icon"><button type="button" class="rrb-pick-icon" id="rrbPickIcon" aria-label="Choose image">＋</button></div>',[
+   {label:'Cancel',run:()=>cancelTo('home')},
+   {label:'Continue',kind:'primary',run:()=>{const v=$('rrbDialogIcon');if(v&&v.value.trim())iconValue=v.value.trim();showConfirmNew(name);}}
+  ]);
+  $('rrbPickIcon').onclick=()=>$('rrbFolderIconPicker').click();
+  $('rrbDialogIcon').oninput=e=>{iconValue=e.target.value;pendingFile=null;$('rrbIconPreview').textContent=iconValue||'📁';};
+ }
+ function showConfirmNew(name){
+  const preview=iconValue.indexOf('data:image/')===0?'<img src="'+iconValue+'">':esc(iconValue);
+  show('Confirm Save','The new file will be published to all signed-in accounts.','<div class="rrb-icon-row"><div class="rrb-icon-preview">'+preview+'</div><div class="rrb-confirm-name">'+esc(name)+'</div></div>',[
+   {label:'Cancel',run:()=>cancelTo('home')},
+   {label:'Confirm Save',kind:'primary',run:()=>{saveFolder(name,'__EXAM__','',iconValue);close();setTimeout(refresh,150);}}
+  ]);
+ }
+ $('rrbFolderIconPicker').addEventListener('change',e=>{
+  const f=e.target.files&&e.target.files[0];if(!f)return;
+  if(!f.type.startsWith('image/')){e.target.value='';return;}
+  if(f.size>1024*1024){show('Image too large','Please choose an image smaller than 1 MB.','',[{label:'OK',kind:'primary',run:()=>showNewIcon(ctx&&ctx.name||'')}]);return;}
+  const reader=new FileReader();reader.onload=()=>{iconValue=String(reader.result||'');pendingFile=f;const inp=$('rrbDialogIcon');if(inp)inp.value='';const p=$('rrbIconPreview');if(p)p.innerHTML='<img src="'+iconValue+'">';};reader.readAsDataURL(f);e.target.value='';
+ });
+ window.rrbAddExam=function(){if(!window.rrbQuestionAdminState||!window.rrbQuestionAdminState.admin)return;ctx={name:''};inputDialog('New File Name','Enter a name for the new exam file.','','New File Name',n=>{ctx={name:n};showNewIcon(n);},'home');};
+ window.rrbAddSubject=function(){if(!window.rrbQuestionAdminState||!window.rrbQuestionAdminState.admin)return;inputDialog('New Folder Name','Create a subject folder inside '+currentExam+'.','','New Folder Name',n=>{saveFolder(currentExam,n,'');close();setTimeout(()=>{if(typeof openExam==='function')openExam(currentExam);},150);},'subject');};
+ window.rrbAddChapter=function(){if(!window.rrbQuestionAdminState||!window.rrbQuestionAdminState.admin)return;inputDialog('New Folder Name','Create a chapter folder inside '+currentSubject+'.','','New Folder Name',n=>{saveFolder(currentExam,currentSubject,n,'');close();setTimeout(()=>{if(typeof openSubject==='function')openSubject(currentSubject);},150);},'subject');};
+ function updateQuestions(type,e,s,c,next){
+  if(!Array.isArray(window.questionBank)||!native())return;
+  window.questionBank.slice().forEach(q=>{const ps=Array.isArray(q.placements)?q.placements:[];const changed=ps.map(p=>{const hit=type==='exam'?p.exam===e:type==='subject'?p.exam===e&&p.subject===s:p.exam===e&&p.subject===s&&p.chapter===c;if(!hit)return p;return type==='exam'?Object.assign({},p,{exam:next}):type==='subject'?Object.assign({},p,{subject:next}):Object.assign({},p,{chapter:next});});if(JSON.stringify(changed)!==JSON.stringify(ps)){q.placements=changed;q.folders=[...new Set(changed.map(p=>p.exam))];if(changed.length){q.exam=changed[0].exam;q.subject=changed[0].subject;q.chapter=changed[0].chapter;native().saveQuestionRecord(JSON.stringify(q));}}});
+ }
+ function deleteQuestions(type,e,s,c){
+  if(!Array.isArray(window.questionBank)||!native())return;
+  window.questionBank.slice().forEach(q=>{const before=Array.isArray(q.placements)?q.placements:[];const after=before.filter(p=>!(type==='exam'?p.exam===e:type==='subject'?p.exam===e&&p.subject===s:p.exam===e&&p.subject===s&&p.chapter===c));if(after.length!==before.length){if(after.length){q.placements=after;q.folders=[...new Set(after.map(p=>p.exam))];q.exam=after[0].exam;q.subject=after[0].subject;q.chapter=after[0].chapter;native().saveQuestionRecord(JSON.stringify(q));}else native().deleteQuestionRecord(q.id);}});
+ }
+ function folderId(e,s,c){return encodeURIComponent(e+'|'+s+'|'+(c||'')).replace(/%/g,'_');}
+ function rename(type,e,s,c,n){
+  updateQuestions(type,e,s,c,n);
+  if(type==='exam'){
+   if(window.rrbUnregisterExam)window.rrbUnregisterExam(e);
+   (window.rrbFolderCache||[]).filter(f=>f.exam===e).forEach(f=>{const old=f.id||folderId(f.exam,f.subject,f.chapter);const x=Object.assign({},f,{exam:n,id:folderId(n,f.subject,f.chapter)});native().saveQuestionFolder(JSON.stringify(x));native().deleteQuestionFolder(old);});
+   native().saveQuestionFolder(JSON.stringify({id:folderId(n,'__EXAM__',''),exam:n,subject:'__EXAM__',chapter:'',icon:(window.rrbFolderCache||[]).find(f=>f.exam===e&&f.subject==='__EXAM__')?.icon||'📁'}));
+  }else if(type==='subject'){
+   if(window.rrbFolderCache)window.rrbFolderCache.filter(f=>f.exam===e&&f.subject===s).forEach(f=>{const old=f.id||folderId(f.exam,f.subject,f.chapter);const x=Object.assign({},f,{subject:n,id:folderId(e,n,f.chapter)});native().saveQuestionFolder(JSON.stringify(x));native().deleteQuestionFolder(old);});
+   else {saveFolder(e,n,'');native().deleteQuestionFolder(folderId(e,s,''));}
+  }else{saveFolder(e,s,n);native().deleteQuestionFolder(folderId(e,s,c));}
+  close();setTimeout(()=>{if(type==='exam')refresh();else if(type==='subject')openExam(e);else openSubject(s);},180);
+ }
+ function remove(type,e,s,c){
+  deleteQuestions(type,e,s,c);
+  if(type==='exam'){if(window.rrbUnregisterExam)window.rrbUnregisterExam(e);(window.rrbFolderCache||[]).filter(f=>f.exam===e).forEach(f=>native().deleteQuestionFolder(f.id));}
+  else if(type==='subject'){if(window.rrbSubjectMap&&window.rrbSubjectMap[e])window.rrbSubjectMap[e]=window.rrbSubjectMap[e].filter(x=>x!==s);(window.rrbFolderCache||[]).filter(f=>f.exam===e&&f.subject===s).forEach(f=>native().deleteQuestionFolder(f.id));}
+  else {if(window.chapterBank&&window.chapterBank[s])window.chapterBank[s]=window.chapterBank[s].filter(x=>x!==c);native().deleteQuestionFolder(folderId(e,s,c));}
+  close();setTimeout(()=>{if(type==='exam')refresh();else if(type==='subject')openExam(e);else openSubject(s);},180);
+ }
+ window.rrbFolderMenu=function(type,e,s,c){
+  if(!window.rrbQuestionAdminState||!window.rrbQuestionAdminState.admin)return;
+  const name=c||s||e;
+  show('Folder options: '+name,'Choose an action for this folder.','<div class="rrb-action-list"><button id="rrbRenameAction">Rename</button><button id="rrbDeleteAction" class="danger">Delete</button></div>',[{label:'Cancel',run:()=>close()}]);
+  $('rrbRenameAction').onclick=()=>inputDialog('Rename File','Enter the new name for '+name+'.',name,'Rename File',n=>confirmDialog('Confirm Save','Save the new name “'+n+'”?','Confirm Save','primary',()=>rename(type,e,s,c,n),type==='subject'||type==='chapter'?'subject':'home'),type==='subject'||type==='chapter'?'subject':'home');
+  $('rrbDeleteAction').onclick=()=>confirmDialog('Delete File Name','You are about to delete: '+name+'.','Delete','danger',()=>confirmDialog('Confirm Delete','Permanently delete “'+name+'” and its folder placements?','Confirm Delete','danger',()=>remove(type,e,s,c),type==='subject'||type==='chapter'?'subject':'home'),type==='subject'||type==='chapter'?'subject':'home');
+ };
+ // Existing folder cards keep their original dimensions; image icons are contained in the same icon box.
+ const priorRender=window.renderExams;
+ if(priorRender)window.renderExams=function(list){priorRender.apply(this,arguments);const source=list||window.exams||[];Array.from(document.querySelectorAll('#examGrid .exam')).forEach((b,i)=>{const item=source[i],ico=b.querySelector('.ico');if(item&&ico&&typeof item[1]==='string'&&item[1].startsWith('data:image/'))ico.innerHTML='<img alt="" src="'+item[1]+'">';});};
+ const css=document.createElement('style');css.textContent='#examGrid .exam .ico img{width:28px;height:28px;object-fit:contain;display:block}';document.head.appendChild(css);
+ modal.addEventListener('click',e=>{if(e.target===modal)close();});
+ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&modal.classList.contains('open'))close();});
+})();
+</script>
+"""
+h = h.replace("</head>", style + "\n</head>", 1)
+h = h.replace("</body>", js + "\n</body>", 1)
+p.write_text(h, encoding="utf-8")
+print("Installed modern two-step folder dialogs and image icon picker.")
