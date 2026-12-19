@@ -63,7 +63,6 @@ script = r"""
   }
   var steps = [
     { key: 'greeting', wait: 350 },
-    { key: 'brand', wait: 350 },
     { key: 'title', wait: 350 },
     { key: 'subtitle', wait: 15000 }
   ];
