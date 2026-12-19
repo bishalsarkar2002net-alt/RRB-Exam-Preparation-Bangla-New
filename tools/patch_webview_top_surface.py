@@ -28,11 +28,6 @@ css = r"""
 html, body {
   margin-top: 0 !important;
   padding-top: 0 !important;
-  background-color: #1457c5 !important;
-}
-html:not([data-rrb-admin-theme]),
-html:not([data-rrb-admin-theme]) body {
-  background-color: #1457c5 !important;
 }
 html:not([data-rrb-admin-theme]) .top,
 html:not([data-rrb-admin-theme]) #rrbStudentGreeting {
