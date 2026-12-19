@@ -19,9 +19,7 @@ old_load = """        public void loadQuestionFolders() {
                     .addOnFailureListener(e -> callJs("window.onQuestionFoldersLoaded([]);"));
             });
         }"""
-new_load = """        private com.google.firebase.firestore.ListenerRegistration questionFolderRegistration;
-
-        public void loadQuestionFolders() {
+new_load = """        public void loadQuestionFolders() {
             runOnUiThread(() -> {
                 if (firebaseAuth.getCurrentUser() == null) {
                     if (questionFolderRegistration != null) { questionFolderRegistration.remove(); questionFolderRegistration = null; }
