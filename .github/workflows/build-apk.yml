@@ -192,6 +192,7 @@ jobs:
           python3 tools/patch_global_dark_contrast.py
           python3 tools/patch_popup_theme_contrast_v2.py
           python3 tools/patch_popup_theme_contrast_v3.py
+          python3 tools/patch_popup_theme_contrast_v4.py
           python3 tools/validate_question_bank.py
           python3 tools/validate_html_javascript.py
           python3 tools/validate_app_configuration.py
