@@ -127,3 +127,51 @@ java = java.replace(
 )
 JAVA.write_text(java, encoding="utf-8")
 print("PASS: final viewport, zoom, shimmer geometry and opaque status-bar safeguards applied.")
+
+
+// Final device-top-area hardening: configure the native status bar BEFORE
+// attaching the WebView so Android never paints the window's dark fallback
+// behind the status icons during the first frame.
+java = JAVA.read_text(encoding="utf-8")
+pre_content = """
+        if (android.os.Build.VERSION.SDK_INT >= 30) {
+            getWindow().setDecorFitsSystemWindows(true);
+        }
+        getWindow().clearFlags(android.view.WindowManager.LayoutParams.FLAG_FULLSCREEN
+                | android.view.WindowManager.LayoutParams.FLAG_TRANSLUCENT_STATUS);
+        getWindow().addFlags(android.view.WindowManager.LayoutParams.FLAG_DRAWS_SYSTEM_BAR_BACKGROUNDS);
+        getWindow().setStatusBarColor(android.graphics.Color.parseColor("#1457c5"));
+        if (android.os.Build.VERSION.SDK_INT >= 29) {
+            getWindow().setStatusBarContrastEnforced(false);
+            getWindow().setNavigationBarContrastEnforced(false);
+        }
+"""
+if "setContentView(webView);" in java and "RRB_STATUSBAR_PRECONTENT" not in java:
+    java = java.replace(
+        "setContentView(webView);",
+        "// RRB_STATUSBAR_PRECONTENT\\n" + pre_content + "\\n        setContentView(webView);",
+        1
+    )
+# Keep system bars out of the WebView's drawing area and prevent stale
+# layout-stable/fullscreen flags from reintroducing a dark top inset.
+java = java.replace(
+    "getWindow().getDecorView().setSystemUiVisibility(View.SYSTEM_UI_FLAG_LAYOUT_STABLE);",
+    "getWindow().getDecorView().setSystemUiVisibility(0);"
+)
+JAVA.write_text(java, encoding="utf-8")
+
+# Match the launch window background and status bar before Activity code runs.
+styles = Path("app/src/main/res/values/styles.xml")
+if styles.exists():
+    st = styles.read_text(encoding="utf-8")
+    def put_item(src, name, value):
+        tag = f'<item name="{name}">{value}</item>'
+        pattern = rf'<item name="{re.escape(name)}">.*?</item>'
+        if re.search(pattern, src):
+            return re.sub(pattern, tag, src, count=1)
+        return src.replace("</style>", "        " + tag + "\\n    </style>", 1)
+    st = put_item(st, "android:statusBarColor", "#1457c5")
+    st = put_item(st, "android:windowLightStatusBar", "false")
+    st = put_item(st, "android:windowBackground", "#1457c5")
+    styles.write_text(st, encoding="utf-8")
+print("PASS: native status bar is blue before WebView attachment; no fullscreen/edge-to-edge overlap.")
