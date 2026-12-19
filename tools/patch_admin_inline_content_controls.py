@@ -338,7 +338,7 @@ html[data-rrb-admin-theme] .rrb-admin-folder-row > .rrb-admin-dot { display:inli
 <script id="rrb-admin-mode-menu-visibility-fix">
 (function(){
  const $=id=>document.getElementById(id), root=document.documentElement;
- const allowed=()=>{const r=window.rrbQuestionAdminState||{},b=$('rrbAdminThemeSwitch');return !!r.admin&&!!r.verified&&!!b&&b.getAttribute('aria-checked')==='true'&&!!root.getAttribute('data-rrb-admin-theme');};
+ const allowed=()=>{const r=window.rrbQuestionAdminState||{},b=$('rrbAdminThemeSwitch');return !!r.admin&&!!b&&b.getAttribute('aria-checked')==='true'&&!!root.getAttribute('data-rrb-admin-theme');};
  let sheet=null;
  function close(){if(sheet)sheet.remove();sheet=null;}
  function menu(title,items,run){
