@@ -172,6 +172,10 @@ if "public void setAdminTheme(String theme)" not in j:
         }
 
         '''
+ method = method.replace(
+  "runOnUiThread(() -> {",
+  "runOnUiThread(() -> {\\n                rrbAdminTheme = (\"main\".equalsIgnoreCase(theme) || \"sub\".equalsIgnoreCase(theme)) ? theme : \"\";"
+ )
  j=j.replace(marker,method+marker,1)
  mp.write_text(j,encoding="utf-8")
 print("Admin-only animated theme switch added with per-account preference and status-bar sync.")
