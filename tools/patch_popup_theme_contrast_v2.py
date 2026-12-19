@@ -51,13 +51,17 @@ html[data-rrb-theme="dark"] #admAdminsTab button[data-rrb-remove-admin="1"] {
   'use strict';
   const root=document.documentElement;
   const light=()=>root.getAttribute('data-rrb-theme')!=='dark';
-  const popupSelector='[role="dialog"],[role="menu"],[aria-modal="true"],#rrbFolderDialog .rrb-dialog,#rrbFolderDialog .rrb-action-list,#rrbNoticeActionMenu,#rrbClearHistoryDialog .rrb-clear-card';
+  const popupSelector='[role="menu"],#rrbFolderDialog .rrb-dialog,#rrbFolderDialog .rrb-action-list,#rrbNoticeActionMenu,#rrbClearHistoryDialog .rrb-clear-card';
   function markPopups(){
     if(!light()) {
       document.querySelectorAll('[data-rrb-light-popup="1"]').forEach(x=>x.removeAttribute('data-rrb-light-popup'));
       return;
     }
     document.querySelectorAll(popupSelector).forEach(el=>{
+      /* Never recolor page-sized dialogs, modal roots, or screen containers. */
+      const rect=el.getBoundingClientRect();
+      const compact=rect.width>0 && rect.height>0 && rect.width<window.innerWidth*0.92 && rect.height<window.innerHeight*0.82;
+      if(!compact) return;
       el.setAttribute('data-rrb-light-popup','1');
       el.style.setProperty('background-color','#ffffff','important');
       el.style.setProperty('color','#111111','important');
