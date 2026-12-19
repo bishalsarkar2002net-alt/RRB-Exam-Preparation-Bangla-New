@@ -41,6 +41,11 @@ if 'id="rrb-admin-folder-explorer"' not in h:
 .rrb-admin-folder-row>.subject,.rrb-admin-folder-row>.exam{flex:1;min-width:0}
 .rrb-admin-dot{width:38px;min-width:38px;border:1px solid #cbd5e1;border-radius:10px;background:var(--card,#fff);font-size:22px;font-weight:800}
 .rrb-admin-add{width:100%;margin:8px 0;border:1px dashed #2563eb;border-radius:12px;background:transparent;color:#2563eb;padding:11px;font-weight:800}
+.rrb-add-file-tile{display:flex!important;flex-direction:column;align-items:flex-start;justify-content:center;gap:9px;min-height:190px;border:1.5px dashed #8ea5c3!important;border-radius:22px!important;background:transparent!important;color:var(--text,#1f2937)!important;text-align:left;padding:22px!important;box-shadow:none!important}
+.rrb-add-file-tile .rrb-add-file-plus{display:grid;place-items:center;width:44px;height:44px;border:1.5px solid #8ea5c3;border-radius:50%;font-size:30px;line-height:1;color:#456b9c}
+.rrb-add-file-tile strong{font-size:18px}.rrb-add-file-tile small{font-size:13px;color:#718096;font-weight:500}
+html[data-rrb-theme="dark"] .rrb-add-file-tile{color:#f8fafc!important;border-color:#62748d!important}
+html[data-rrb-theme="dark"] .rrb-add-file-tile .rrb-add-file-plus{color:#b9d2ff;border-color:#62748d}
 html[data-rrb-theme="dark"] .adm-target-choice{background:#111d2d;color:#f8fafc;border-color:#52647e}
 </style>
 """
@@ -56,14 +61,14 @@ js=r"""
  window.onQuestionAdminState=function(v){if(oldState)oldState(v);window.rrbQuestionAdminState=v||{owner:false,admin:false};setTimeout(refreshVisibleFolders,80);};
  function isAdmin(){return !!(window.rrbQuestionAdminState&&window.rrbQuestionAdminState.admin);}
  function folderId(e,s,c){return encodeURIComponent(e+'|'+s+'|'+(c||'')).replace(/%/g,'_');}
- function saveFolder(e,s,c){if(native())native().saveQuestionFolder(JSON.stringify({id:folderId(e,s,c),exam:e,subject:s,chapter:c||''}));}
+ function saveFolder(e,s,c,icon){if(native())native().saveQuestionFolder(JSON.stringify({id:folderId(e,s,c),exam:e,subject:s,chapter:c||'',icon:icon||''}));}
  function cacheFolders(items){window.rrbFolderCache=Array.isArray(items)?items:[];mergeFolders(window.rrbFolderCache);}
  function mergeFolders(items){
   items.forEach(f=>{
    if(!f||!f.exam)return;
    if(f.subject==='__EXAM__'){
     if(typeof window.rrbRegisterExam==='function')window.rrbRegisterExam(f.exam);
-    if(typeof exams!=='undefined'&&!exams.some(x=>x[0]===f.exam))exams.push([f.exam,'📁']);
+    if(typeof exams!=='undefined'){const found=exams.find(x=>x[0]===f.exam);if(!found)exams.push([f.exam,f.icon||'📁']);else if(f.icon)found[1]=f.icon;}
     if(typeof rrbSubjectMap!=='undefined'&&!rrbSubjectMap[f.exam])rrbSubjectMap[f.exam]=[];
    }else if(f.subject){
     if(typeof rrbSubjectMap!=='undefined'){if(!rrbSubjectMap[f.exam])rrbSubjectMap[f.exam]=[];if(!rrbSubjectMap[f.exam].includes(f.subject))rrbSubjectMap[f.exam].push(f.subject);}
@@ -88,16 +93,15 @@ js=r"""
  function addButton(label,fn){return '<button type="button" class="rrb-admin-add" onclick="'+fn+'">＋ '+label+'</button>';}
  function decorateHome(){
   if(!isAdmin())return;
-  const welcome=document.querySelector('#home .welcome');
-  if(welcome&&!$('rrbAddExamBtn'))welcome.insertAdjacentHTML('beforeend','<button id="rrbAddExamBtn" class="rrb-admin-dot" onclick="rrbAddExam()" aria-label="Add Exam">＋</button>');
   const grid=$('examGrid');if(!grid)return;
   Array.from(grid.querySelectorAll('button.exam')).forEach(btn=>{
-   if(btn.parentElement.classList.contains('rrb-admin-folder-row'))return;
+   if(btn.parentElement.classList.contains('rrb-admin-folder-row')||btn.id==='rrbAddExamTile')return;
    const name=btn.querySelector('strong')?btn.querySelector('strong').textContent.trim():btn.textContent.trim();
    const wrap=document.createElement('div');wrap.className='rrb-admin-folder-row';
    wrap.innerHTML=btn.outerHTML+menuButton('exam',name);
    btn.replaceWith(wrap);
   });
+  let add=$('rrbAddExamTile');if(!add){add=document.createElement('button');add.id='rrbAddExamTile';add.type='button';add.className='exam rrb-add-file-tile';add.setAttribute('aria-label','Create new file');add.innerHTML='<span class="rrb-add-file-plus">＋</span><strong>New File</strong><small>Create a new exam folder</small>';add.addEventListener('click',window.rrbAddExam);grid.appendChild(add);}
  }
  function decorateSubjects(exam){
   if(!isAdmin())return;
@@ -130,7 +134,7 @@ js=r"""
  window.rrbAddExam=function(){
   if(!isAdmin())return;
   const name=prompt('New Exam folder name:');if(!name||!name.trim())return;
-  const n=name.trim();saveFolder(n,'__EXAM__','');
+  const n=name.trim();const iconInput=prompt('Choose any file icon (emoji or symbol):','📁');if(iconInput===null)return;const icon=iconInput.trim()||'📁';saveFolder(n,'__EXAM__','',icon);
  };
  window.rrbAddSubject=function(){
   if(!isAdmin())return;
