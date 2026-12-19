@@ -217,3 +217,5 @@ jobs:
 # Include student login gates before opening subjects and mock tests.
 
 # Rebuild using the refreshed Firebase Google OAuth configuration.
+
+# Rebuild: pre-WebView native status-bar colour and inset hardening.
