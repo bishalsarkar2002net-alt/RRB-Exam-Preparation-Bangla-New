@@ -212,3 +212,5 @@ jobs:
 # Include student login gates before opening subjects and mock tests.
 
 # Rebuild using the refreshed Firebase Google OAuth configuration.
+
+# Rebuild the pre-header-light-sweep baseline as a clean version update.
