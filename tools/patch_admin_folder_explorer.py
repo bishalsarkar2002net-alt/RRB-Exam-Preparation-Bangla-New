@@ -83,7 +83,8 @@ js=r"""
   setTimeout(refreshVisibleFolders,80);
   setTimeout(()=>{if(typeof window.renderNotifications==='function')window.renderNotifications();},100);
  };
- function menuButton(type,e,s,c){return '<button type="button" class="rrb-admin-dot" aria-label="Folder options" data-rrb-folder-menu="1" data-rrb-type="'+esc(type)+'" data-rrb-exam="'+esc(e)+'" data-rrb-subject="'+esc(s||'')+'" data-rrb-chapter="'+esc(c||'')+'">⋮</button>';}\n document.addEventListener('click',function(ev){const b=ev.target.closest&&ev.target.closest('button[data-rrb-folder-menu="1"]');if(!b)return;ev.preventDefault();ev.stopPropagation();if(typeof window.rrbFolderMenu==='function')window.rrbFolderMenu(b.getAttribute('data-rrb-type'),b.getAttribute('data-rrb-exam'),b.getAttribute('data-rrb-subject')||'',b.getAttribute('data-rrb-chapter')||'');},true);
+ function menuButton(type,e,s,c){return '<button type="button" class="rrb-admin-dot" aria-label="Folder options" data-rrb-folder-menu="1" data-rrb-type="'+esc(type)+'" data-rrb-exam="'+esc(e)+'" data-rrb-subject="'+esc(s||'')+'" data-rrb-chapter="'+esc(c||'')+'">⋮</button>';}
+ document.addEventListener('click',function(ev){const b=ev.target.closest&&ev.target.closest('button[data-rrb-folder-menu="1"]');if(!b)return;ev.preventDefault();ev.stopPropagation();if(typeof window.rrbFolderMenu==='function')window.rrbFolderMenu(b.getAttribute('data-rrb-type'),b.getAttribute('data-rrb-exam'),b.getAttribute('data-rrb-subject')||'',b.getAttribute('data-rrb-chapter')||'');},true);
  function addButton(label,fn){return '<button type="button" class="rrb-admin-add" onclick="'+fn+'">＋ '+label+'</button>';}
  function decorateHome(){
   if(!isAdmin())return;
