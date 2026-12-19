@@ -12,6 +12,28 @@ block=r"""
 #rrbClearHistoryDialog .rrb-clear-actions{display:flex;justify-content:flex-end;gap:10px}
 #rrbClearHistoryDialog button{min-width:94px;border:1px solid var(--line,#dce5f1);border-radius:11px;padding:11px 17px;background:var(--card,#fff);color:var(--text,#17243a);font:inherit;font-weight:750}
 #rrbClearHistoryDialog button.rrb-clear-confirm{background:#b42332;border-color:#b42332;color:#fff}
+/* Dark-theme palette: explicit colors keep the dialog readable across app theme variants. */
+html[data-theme="dark"] #rrbClearHistoryDialog .rrb-clear-card,
+body[data-theme="dark"] #rrbClearHistoryDialog .rrb-clear-card,
+html.dark #rrbClearHistoryDialog .rrb-clear-card,
+body.dark #rrbClearHistoryDialog .rrb-clear-card,
+body.dark-theme #rrbClearHistoryDialog .rrb-clear-card,
+.dark-mode #rrbClearHistoryDialog .rrb-clear-card,
+html[data-bs-theme="dark"] #rrbClearHistoryDialog .rrb-clear-card{background:#182235;color:#edf2fb;border-color:#34445c;box-shadow:0 24px 70px rgba(0,0,0,.55)}
+html[data-theme="dark"] #rrbClearHistoryDialog button,
+body[data-theme="dark"] #rrbClearHistoryDialog button,
+html.dark #rrbClearHistoryDialog button,
+body.dark #rrbClearHistoryDialog button,
+body.dark-theme #rrbClearHistoryDialog button,
+.dark-mode #rrbClearHistoryDialog button,
+html[data-bs-theme="dark"] #rrbClearHistoryDialog button{background:#202d42;color:#edf2fb;border-color:#43536b}
+html[data-theme="dark"] #rrbClearHistoryDialog button.rrb-clear-confirm,
+body[data-theme="dark"] #rrbClearHistoryDialog button.rrb-clear-confirm,
+html.dark #rrbClearHistoryDialog button.rrb-clear-confirm,
+body.dark #rrbClearHistoryDialog button.rrb-clear-confirm,
+body.dark-theme #rrbClearHistoryDialog button.rrb-clear-confirm,
+.dark-mode #rrbClearHistoryDialog button.rrb-clear-confirm,
+html[data-bs-theme="dark"] #rrbClearHistoryDialog button.rrb-clear-confirm{background:#c93645;color:#fff;border-color:#c93645}
 @media(max-width:420px){#rrbClearHistoryDialog{padding:16px}#rrbClearHistoryDialog .rrb-clear-card{padding:20px;border-radius:19px}}
 </style>
 <div id="rrbClearHistoryDialog" role="dialog" aria-modal="true" aria-labelledby="rrbClearHistoryTitle">
