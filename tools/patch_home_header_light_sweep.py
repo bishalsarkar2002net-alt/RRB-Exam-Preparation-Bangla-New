@@ -11,8 +11,11 @@ style = r"""
   position: relative !important;
   isolation: isolate !important;
 }
-.rrb-home-header-light-sweep[data-rrb-sweep-key="greeting"] {
+.rrb-home-header-light-sweep[data-rrb-sweep-key="greeting"],
+.rrb-home-header-light-sweep[data-rrb-sweep-key="brand"] {
   display: inline-block !important;
+  width: max-content !important;
+  max-width: 100% !important;
 }
 .rrb-home-header-light-sweep::after {
   content: attr(data-rrb-sweep-text);
