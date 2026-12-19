@@ -1,22 +1,35 @@
 from pathlib import Path
-import re
 
 p = Path("app/src/main/assets/index.html")
 s = p.read_text(encoding="utf-8")
 
 style = r"""
 <style id="rrb-home-header-light-sweep-css">
-/* The original header nodes are never styled or reflowed by the sweep.
-   A separate fixed overlay paints only the moving reflective text. */
-#rrb-home-header-sweep-overlay {
-  position: fixed !important;
-  z-index: 2147483000 !important;
-  display: block !important;
-  box-sizing: border-box !important;
-  margin: 0 !important;
-  border: 0 !important;
-  pointer-events: none !important;
-  overflow: visible !important;
+/* The original header text stays untouched. A second text layer carries the
+   moving reflective beam, so white-on-white text-fill cannot hide the effect. */
+.rrb-home-header-light-sweep {
+  position: relative !important;
+  isolation: isolate !important;
+}
+.rrb-home-header-light-sweep[data-rrb-sweep-key="greeting"] {
+  display: inline-block !important;
+}
+.rrb-home-header-light-sweep::after {
+  content: attr(data-rrb-sweep-text);
+  position: absolute;
+  z-index: 2;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+  font: inherit;
+  font-weight: inherit;
+  letter-spacing: inherit;
+  line-height: inherit;
+  text-align: inherit;
+  white-space: inherit;
   color: transparent !important;
   -webkit-text-fill-color: transparent !important;
   background-image: linear-gradient(105deg,
@@ -26,12 +39,12 @@ style = r"""
     #ffffff 50%,
     rgba(91,197,255,.98) 53%,
     rgba(55,164,255,0) 59%,
-    transparent 65%, transparent 100%) !important;
-  background-repeat: no-repeat !important;
-  background-size: 260% 100% !important;
-  background-position: 100% 50% !important;
-  -webkit-background-clip: text !important;
-  background-clip: text !important;
+    transparent 65%, transparent 100%);
+  background-repeat: no-repeat;
+  background-size: 260% 100%;
+  background-position: 100% 50%;
+  -webkit-background-clip: text;
+  background-clip: text;
   animation: rrbHomeHeaderLightSweep 2.2s linear 1 both !important;
 }
 @keyframes rrbHomeHeaderLightSweep {
@@ -45,13 +58,16 @@ script = r"""
 <script id="rrb-home-header-light-sweep">
 (function () {
   'use strict';
+  if (window.__rrbHeaderSweepController) {
+    try { window.__rrbHeaderSweepController.stop(); } catch (e) {}
+  }
   var steps = [
     { key: 'greeting', wait: 350 },
     { key: 'brand', wait: 350 },
     { key: 'title', wait: 350 },
     { key: 'subtitle', wait: 15000 }
   ];
-  var stepIndex = 0, timer = null, overlay = null, activeKey = null;
+  var stepIndex = 0, timer = null, activeTarget = null;
   var generation = 0, retryCount = 0, restartTimer = null;
 
   function homeElement() { return document.getElementById('home'); }
@@ -81,10 +97,13 @@ script = r"""
     if (key === 'subtitle') return document.querySelector('.top p');
     return null;
   }
-  function clearOverlay() {
-    if (overlay && overlay.parentNode) overlay.parentNode.removeChild(overlay);
-    overlay = null;
-    activeKey = null;
+  function clearActive() {
+    if (activeTarget) {
+      activeTarget.classList.remove('rrb-home-header-light-sweep');
+      activeTarget.removeAttribute('data-rrb-sweep-text');
+      activeTarget.removeAttribute('data-rrb-sweep-key');
+    }
+    activeTarget = null;
   }
   function clearTimer() {
     if (timer !== null) { clearTimeout(timer); timer = null; }
@@ -92,36 +111,14 @@ script = r"""
   function stop() {
     generation++;
     clearTimer();
-    clearOverlay();
+    clearActive();
     retryCount = 0;
     if (restartTimer !== null) { clearTimeout(restartTimer); restartTimer = null; }
-  }
-  function createOverlay(target) {
-    var rect = target.getBoundingClientRect();
-    var cs = window.getComputedStyle(target);
-    var node = document.createElement('div');
-    node.id = 'rrb-home-header-sweep-overlay';
-    node.textContent = normalized(target.textContent);
-    node.setAttribute('aria-hidden', 'true');
-    var props = [
-      'fontFamily','fontSize','fontStyle','fontWeight','fontVariant',
-      'letterSpacing','lineHeight','textAlign','textTransform',
-      'textIndent','wordSpacing','whiteSpace','direction'
-    ];
-    props.forEach(function (name) { node.style[name] = cs[name]; });
-    node.style.left = rect.left + 'px';
-    node.style.top = rect.top + 'px';
-    node.style.width = rect.width + 'px';
-    node.style.height = rect.height + 'px';
-    node.style.padding = '0';
-    node.style.textAlign = cs.textAlign;
-    document.body.appendChild(node);
-    return node;
   }
   function runStep(token) {
     if (token !== generation) return;
     if (!isHomeVisible()) { stop(); return; }
-    clearOverlay();
+    clearActive();
     var step = steps[stepIndex];
     var target = findTarget(step.key);
     if (!target || !normalized(target.textContent)) {
@@ -136,14 +133,23 @@ script = r"""
       return;
     }
     retryCount = 0;
-    overlay = createOverlay(target);
-    activeKey = step.key;
-    timer = setTimeout(function () {
-      if (token !== generation) return;
-      clearOverlay();
-      stepIndex = (stepIndex + 1) % steps.length;
-      timer = setTimeout(function () { runStep(token); }, step.wait);
-    }, 2250);
+    activeTarget = target;
+    target.setAttribute('data-rrb-sweep-text', normalized(target.textContent));
+    target.setAttribute('data-rrb-sweep-key', step.key);
+    target.classList.remove('rrb-home-header-light-sweep');
+    void target.offsetWidth;
+    var begin = function () {
+      if (token !== generation || !isHomeVisible() || activeTarget !== target) return;
+      target.classList.add('rrb-home-header-light-sweep');
+      timer = setTimeout(function () {
+        if (token !== generation) return;
+        clearActive();
+        stepIndex = (stepIndex + 1) % steps.length;
+        timer = setTimeout(function () { runStep(token); }, step.wait);
+      }, 2250);
+    };
+    if (window.requestAnimationFrame) window.requestAnimationFrame(begin);
+    else setTimeout(begin, 16);
   }
   function startCycle() {
     stop();
@@ -169,18 +175,6 @@ script = r"""
   }
   window.addEventListener('pageshow', scheduleRestart);
   window.addEventListener('focus', scheduleRestart);
-  window.addEventListener('resize', function () {
-    if (overlay) {
-      var target = activeKey ? findTarget(activeKey) : null;
-      if (target) {
-        var rect = target.getBoundingClientRect();
-        overlay.style.left = rect.left + 'px';
-        overlay.style.top = rect.top + 'px';
-        overlay.style.width = rect.width + 'px';
-        overlay.style.height = rect.height + 'px';
-      }
-    }
-  });
   document.addEventListener('visibilitychange', function () {
     if (document.visibilityState === 'visible') scheduleRestart();
     else stop();
@@ -212,6 +206,8 @@ script = r"""
 if "</head>" not in s or "</body>" not in s:
     raise SystemExit("Required HTML closing tag missing; refusing unsafe insertion")
 
+# Remove any previous copy of this feature, then install exactly one clean copy.
+import re
 s = re.sub(r'<style id="rrb-home-header-light-sweep-css">.*?</style>', '', s, flags=re.S)
 s = re.sub(r'<script id="rrb-home-header-light-sweep">.*?</script>', '', s, flags=re.S)
 s = s.replace("</head>", style + "\n</head>", 1)
@@ -228,4 +224,4 @@ for marker in (
         raise SystemExit("Header shimmer target missing from HTML: " + marker)
 
 p.write_text(s, encoding="utf-8")
-print("Installed non-layout Home header sweep overlay: greeting, brand, title, subtitle; 15-second pause before repeating.")
+print("Installed Home header sweep: greeting, brand, title, subtitle; 15-second pause before repeating.")
