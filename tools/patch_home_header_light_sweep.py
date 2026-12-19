@@ -28,13 +28,6 @@ style = r"""
   0% { background-position: 100% 50%; }
   100% { background-position: 0% 50%; }
 }
-@media (prefers-reduced-motion: reduce) {
-  .rrb-home-header-light-sweep {
-    animation: none !important;
-    background-image: none !important;
-    -webkit-text-fill-color: currentColor !important;
-  }
-}
 </style>
 """
 
