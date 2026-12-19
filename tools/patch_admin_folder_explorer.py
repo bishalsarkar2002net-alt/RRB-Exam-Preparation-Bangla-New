@@ -10,6 +10,37 @@ j=jp.read_text(encoding="utf-8")
 # Mark admin-created folders as published; students only receive published folders.
 j=j.replace('data.put("id", id); data.put("updatedBy", adminEmail());',
             'data.put("id", id); data.put("published", true); data.put("updatedBy", adminEmail());')
+# Keep a live Firestore snapshot listener for folder metadata on every signed-in profile.
+old_load = """        public void loadQuestionFolders() {
+            runOnUiThread(() -> {
+                if (firebaseAuth.getCurrentUser() == null) { callJs("window.onQuestionFoldersLoaded([]);"); return; }
+                firestore.collection("questionFolders").get()
+                    .addOnSuccessListener(snap -> callJs("window.onQuestionFoldersLoaded(" + snapshotArray(snap) + ");"))
+                    .addOnFailureListener(e -> callJs("window.onQuestionFoldersLoaded([]);"));
+            });
+        }"""
+new_load = """        private com.google.firebase.firestore.ListenerRegistration questionFolderRegistration;
+
+        public void loadQuestionFolders() {
+            runOnUiThread(() -> {
+                if (firebaseAuth.getCurrentUser() == null) {
+                    if (questionFolderRegistration != null) { questionFolderRegistration.remove(); questionFolderRegistration = null; }
+                    callJs("window.onQuestionFoldersLoaded([]);");
+                    return;
+                }
+                if (questionFolderRegistration != null) questionFolderRegistration.remove();
+                questionFolderRegistration = firestore.collection("questionFolders")
+                    .addSnapshotListener((snap, error) -> {
+                        if (error != null || snap == null) {
+                            callJs("window.onQuestionFoldersLoaded([]);");
+                            return;
+                        }
+                        callJs("window.onQuestionFoldersLoaded(" + snapshotArray(snap) + ");");
+                    });
+            });
+        }"""
+if old_load not in j: raise SystemExit("Could not find exact loadQuestionFolders method for live snapshot listener")
+j=j.replace(old_load,new_load,1)
 jp.write_text(j,encoding="utf-8")
 
 # Admin multi-select: choose any subset of destination exams for the same question.
@@ -41,6 +72,7 @@ if 'id="rrb-admin-folder-explorer"' not in h:
 .rrb-admin-folder-row>.subject,.rrb-admin-folder-row>.exam{flex:1;min-width:0}
 .rrb-admin-dot{width:38px;min-width:38px;border:1px solid #cbd5e1;border-radius:10px;background:var(--card,#fff);font-size:22px;font-weight:800}
 .rrb-admin-add{width:100%;margin:8px 0;border:1px dashed #2563eb;border-radius:12px;background:transparent;color:#2563eb;padding:11px;font-weight:800}
+html:not(.rrb-question-admin) .rrb-add-file-tile,html:not(.rrb-question-admin) .rrb-admin-dot,html:not(.rrb-question-admin) .rrb-admin-add{display:none!important}
 .rrb-add-file-tile{display:flex!important;flex-direction:column;align-items:flex-start;justify-content:center;gap:9px;min-height:190px;border:1.5px dashed #8ea5c3!important;border-radius:22px!important;background:transparent!important;color:var(--text,#1f2937)!important;text-align:left;padding:22px!important;box-shadow:none!important}
 .rrb-add-file-tile .rrb-add-file-plus{display:grid;place-items:center;width:44px;height:44px;border:1.5px solid #8ea5c3;border-radius:50%;font-size:30px;line-height:1;color:#456b9c}
 .rrb-add-file-tile strong{font-size:18px}.rrb-add-file-tile small{font-size:13px;color:#718096;font-weight:500}
@@ -58,7 +90,7 @@ js=r"""
  const native=()=>window.RRBAuth||null;
  window.rrbQuestionAdminState={owner:false,admin:false};
  const oldState=window.onQuestionAdminState;
- window.onQuestionAdminState=function(v){if(oldState)oldState(v);window.rrbQuestionAdminState=v||{owner:false,admin:false};setTimeout(refreshVisibleFolders,80);};
+ window.onQuestionAdminState=function(v){if(oldState)oldState(v);window.rrbQuestionAdminState=v||{owner:false,admin:false};document.documentElement.classList.toggle('rrb-question-admin',isAdmin());setTimeout(refreshVisibleFolders,80);};
  function isAdmin(){return !!(window.rrbQuestionAdminState&&window.rrbQuestionAdminState.admin);}
  function folderId(e,s,c){return encodeURIComponent(e+'|'+s+'|'+(c||'')).replace(/%/g,'_');}
  function saveFolder(e,s,c,icon){if(native())native().saveQuestionFolder(JSON.stringify({id:folderId(e,s,c),exam:e,subject:s,chapter:c||'',icon:icon||''}));}
@@ -92,8 +124,8 @@ js=r"""
  document.addEventListener('click',function(ev){const b=ev.target.closest&&ev.target.closest('button[data-rrb-folder-menu="1"]');if(!b)return;ev.preventDefault();ev.stopPropagation();if(typeof window.rrbFolderMenu==='function')window.rrbFolderMenu(b.getAttribute('data-rrb-type'),b.getAttribute('data-rrb-exam'),b.getAttribute('data-rrb-subject')||'',b.getAttribute('data-rrb-chapter')||'');},true);
  function addButton(label,fn){return '<button type="button" class="rrb-admin-add" onclick="'+fn+'">＋ '+label+'</button>';}
  function decorateHome(){
-  if(!isAdmin())return;
   const grid=$('examGrid');if(!grid)return;
+  if(!isAdmin()){const add=$('rrbAddExamTile');if(add)add.remove();grid.querySelectorAll('.rrb-admin-dot').forEach(b=>b.remove());return;}
   Array.from(grid.querySelectorAll('button.exam')).forEach(btn=>{
    if(btn.parentElement.classList.contains('rrb-admin-folder-row')||btn.id==='rrbAddExamTile')return;
    const name=btn.querySelector('strong')?btn.querySelector('strong').textContent.trim():btn.textContent.trim();
