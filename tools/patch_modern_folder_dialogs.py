@@ -27,7 +27,7 @@ style = r"""
 #rrbFolderDialog .rrb-action-list{display:grid;gap:9px;margin-top:16px}
 #rrbFolderDialog .rrb-action-list button{width:100%;text-align:left;border:1px solid var(--line,#dce5f1);border-radius:13px;padding:14px;background:var(--card,#fff);color:inherit;font:inherit;font-weight:750}
 #rrbFolderDialog .rrb-action-list button.danger{color:#b42332}
-#rrbFolderDialog .rrb-confirm-name{font-weight:800;overflow-wrap:anywhere}
+#rrbFolderDialog .rrb-confirm-name{font-weight:800;overflow-wrap:anywhere}\n#rrbFolderDialog .rrb-crop-stage{width:144px;height:144px;margin:10px auto;border:1px solid var(--line,#dce5f1);border-radius:16px;overflow:hidden;background:repeating-conic-gradient(#eee 0 25%,#fff 0 50%) 0/16px 16px}\n#rrbFolderDialog .rrb-crop-stage canvas{width:100%;height:100%;display:block}\n#rrbFolderDialog input[type=range]{width:100%;margin:7px 0 12px;accent-color:#1457c5}\n#rrbFolderDialog label{display:block;font-size:12px;color:var(--muted,#64748b);margin-top:8px}
 @media(max-width:420px){#rrbFolderDialog{padding:15px}#rrbFolderDialog .rrb-dialog{padding:19px;border-radius:19px}}
 </style>
 """
@@ -40,12 +40,12 @@ js = r"""
   <div class="rrb-dialog-actions" id="rrbDialogActions"></div>
  </div>
 </div>
-<input id="rrbFolderIconPicker" type="file" accept="image/*" hidden>
+<input id="rrbFolderIconPicker" type="file" accept="image/png,image/jpeg,.png,.jpg,.jpeg" hidden>
 <script id="rrb-modern-folder-dialogs">
 (function(){
  const $=id=>document.getElementById(id), native=()=>window.RRBAuth||null, adminOn=()=>!!(window.rrbQuestionAdminState&&window.rrbQuestionAdminState.admin&&document.documentElement.getAttribute('data-rrb-admin-theme'));
  const modal=$('rrbFolderDialog'), title=$('rrbDialogTitle'), hint=$('rrbDialogHint'), body=$('rrbDialogBody'), actions=$('rrbDialogActions');
- let ctx=null, iconValue='📁', pendingFile=null;
+ let ctx=null, iconValue='📁', pendingFile=null, cropImage=null, cropZoom=1, cropX=50, cropY=50;
  const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
  function close(){modal.classList.remove('open');ctx=null;pendingFile=null;}
  function show(t,h,b,buttons){title.textContent=t;hint.textContent=h||'';body.innerHTML=b||'';actions.innerHTML='';buttons.forEach(x=>{const z=document.createElement('button');z.type='button';z.className='rrb-dialog-btn '+(x.kind||'');z.textContent=x.label;z.onclick=x.run;actions.appendChild(z)});modal.classList.add('open');}
@@ -85,8 +85,8 @@ js = r"""
  $('rrbFolderIconPicker').addEventListener('change',e=>{
   const f=e.target.files&&e.target.files[0];if(!f)return;
   if(!f.type.startsWith('image/')){e.target.value='';return;}
-  if(f.size>600*1024){show('Image too large','Please choose an image smaller than 600 KB.','',[{label:'OK',kind:'primary',run:()=>showNewIcon(ctx&&ctx.name||'')}]);return;}
-  const reader=new FileReader();reader.onload=()=>{iconValue=String(reader.result||'');pendingFile=f;const inp=$('rrbDialogIcon');if(inp)inp.value='';const p=$('rrbIconPreview');if(p)p.innerHTML='<img src="'+iconValue+'">';};reader.readAsDataURL(f);e.target.value='';
+  if(f.size>10*1024*1024){show('Image too large','Please choose a JPG or PNG image smaller than 10 MB.','',[{label:'OK',kind:'primary',run:()=>showNewIcon(ctx&&ctx.name||'')}]);return;}
+  const reader=new FileReader();reader.onload=()=>{const im=new Image();im.onload=()=>{cropImage=im;cropZoom=1;cropX=50;cropY=50;showCropDialog(ctx&&ctx.name||'');};im.onerror=()=>show('Invalid image','Could not open this JPG or PNG image.','',[{label:'OK',kind:'primary',run:()=>showNewIcon(ctx&&ctx.name||'')}]);im.src=String(reader.result||'');};reader.readAsDataURL(f);e.target.value='';
  });
  window.rrbAddExam=function(){if(!adminOn())return;ctx={name:''};inputDialog('New File Name','Enter a name for the new exam file.','','New File Name',n=>{ctx={name:n};showNewIcon(n);},'home');};
  window.rrbAddSubject=function(){if(!adminOn())return;inputDialog('New Folder Name','Create a subject folder inside '+currentExam+'.','','New Folder Name',n=>confirmDialog('Confirm Save','Create the new folder “'+n+'” inside '+currentExam+'?','Confirm Save','primary',()=>{saveFolder(currentExam,n,'');setTimeout(()=>{if(typeof openExam==='function')openExam(currentExam);},150);},'subject'),'subject');};
