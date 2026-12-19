@@ -95,13 +95,20 @@ js = r"""
   return placements(q).some(p=>type==='exam'?p.exam===e:type==='subject'?p.exam===e&&p.subject===s:p.exam===e&&p.subject===s&&p.chapter===c);
  }
  function countFor(type,e,s,c){
-  return bank().filter(q=>q.published!==false&&questionMatches(q,type,e,s,c)).length;
+  return bank().filter(q=>(admin()||q.published!==false)&&questionMatches(q,type,e,s,c)).length;
  }
  function uniqueChapters(e,s){
   const out=[];
   (window.rrbFolderCache||[]).forEach(f=>{if(f.exam===e&&f.subject===s&&f.chapter)out.push(f.chapter);});
   bank().forEach(q=>placements(q).forEach(p=>{if(p.exam===e&&p.subject===s&&p.chapter)out.push(p.chapter);}));
-  if(!out.length&&typeof chapterBank!=='undefined'&&Array.isArray(chapterBank[s]))out.push(...chapterBank[s]);
+  if(typeof chapterBank!=='undefined'&&Array.isArray(chapterBank[s]))out.push(...chapterBank[s]);
+  return [...new Set(out.filter(Boolean))];
+ }
+ function uniqueSubjects(e){
+  const out=[];
+  if(typeof rrbSubjectMap!=='undefined'&&Array.isArray(rrbSubjectMap[e]))out.push(...rrbSubjectMap[e]);
+  (window.rrbFolderCache||[]).forEach(f=>{if(f.exam===e&&f.subject&&f.subject!=='__EXAM__')out.push(f.subject);});
+  bank().forEach(q=>placements(q).forEach(p=>{if(p.exam===e&&p.subject)out.push(p.subject);}));
   return [...new Set(out.filter(Boolean))];
  }
  function addCount(card,label){
@@ -117,7 +124,7 @@ js = r"""
     const card=row.querySelector(':scope > .exam');if(!card)return;
     const name=(card.querySelector('strong')||card).textContent.trim();
     const qs=countFor('exam',name,'','');
-    const subjects=typeof rrbSubjectMap!=='undefined'&&rrbSubjectMap[name]?rrbSubjectMap[name].length:0;
+    const subjects=uniqueSubjects(name).length;
     addCount(card,subjects+' Subjects • '+qs+' Questions');
    });
    examGrid.querySelectorAll(':scope > button.exam').forEach(card=>{
@@ -190,7 +197,7 @@ js = r"""
    native().deleteQuestionFolder(f.id||folderId(f.exam,f.subject,f.chapter));
   });
   if(!scope.length){
-   native().deleteQuestionFolder(folderId(e,type==='subject'?'__EXAM__':s,c));
+   native().deleteQuestionFolder(folderId(e,s,c));
    native().saveQuestionFolder(JSON.stringify({id:folderId(toExam,toSubject,toChapter),exam:toExam,subject:toSubject,chapter:toChapter}));
   }
   setTimeout(()=>{native().loadQuestionBank();native().loadQuestionFolders();refreshCounts();},350);
