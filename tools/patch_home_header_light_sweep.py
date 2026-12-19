@@ -15,13 +15,13 @@ style = r"""
   color: inherit !important;
   -webkit-text-fill-color: transparent !important;
   background-image: linear-gradient(105deg,
-    currentColor 0%, currentColor 37%,
-    rgba(255,255,255,.08) 43%,
-    rgba(255,255,255,.98) 50%,
-    rgba(255,255,255,.08) 57%,
-    currentColor 63%, currentColor 100%) !important;
+    currentColor 0%, currentColor 38%,
+    rgba(255,255,255,.16) 45%,
+    rgba(255,255,255,1) 50%,
+    rgba(255,255,255,.16) 55%,
+    currentColor 62%, currentColor 100%) !important;
   background-repeat: no-repeat !important;
-  background-size: 300% 100% !important;
+  background-size: 200% 100% !important;
   background-position: 100% 50% !important;
   -webkit-background-clip: text !important;
   background-clip: text !important;
@@ -48,34 +48,35 @@ script = r"""
     { key: 'title', wait: 350 },
     { key: 'subtitle', wait: 15000 }
   ];
-  var stepIndex = 0;
-  var timer = null;
-  var activeTarget = null;
-  var generation = 0;
-  var retryCount = 0;
-  var sweepDuration = 2900;
+  var stepIndex = 0, timer = null, activeTarget = null;
+  var generation = 0, retryCount = 0, restartTimer = null;
+  var sweepDuration = 2900, lastHomeNode = null;
 
   function homeElement() { return document.getElementById('home'); }
-  function isHomeVisible() {
-    var home = homeElement();
-    if (!home || home.classList.contains('hidden')) return false;
-    var style = window.getComputedStyle ? window.getComputedStyle(home) : null;
-    return !style || (style.display !== 'none' && style.visibility !== 'hidden');
+  function isElementVisible(el) {
+    if (!el || !el.isConnected) return false;
+    for (var node = el; node && node.nodeType === 1; node = node.parentElement) {
+      var cs = window.getComputedStyle ? window.getComputedStyle(node) : null;
+      if (cs && (cs.display === 'none' || cs.visibility === 'hidden' || cs.visibility === 'collapse')) return false;
+      if (node.hidden) return false;
+    }
+    return !!(el.getClientRects && el.getClientRects().length);
   }
+  function isHomeVisible() { return isElementVisible(homeElement()); }
   function normalized(value) {
-    return String(value || '').replace(/\s+/g, ' ').replace(/\u00a0/g, ' ').trim().toLowerCase();
+    return String(value || '').replace(/\s+/g, ' ').replace(/\u00a0/g, ' ').trim();
   }
   function findTarget(key) {
-    var greeting, label, candidates, i;
+    var greeting, label;
     if (key === 'greeting') {
       greeting = document.getElementById('rrbStudentGreeting');
-      if (!greeting || greeting.classList.contains('hidden')) return null;
+      if (!greeting || !isElementVisible(greeting)) return null;
       label = document.getElementById('rrbStudentGreetingText');
       return label && label.parentNode === greeting ? label : greeting;
     }
-    if (key === 'brand') return document.querySelector('.top .brand');
-    if (key === 'title') return document.querySelector('.top h1');
-    if (key === 'subtitle') return document.querySelector('.top p');
+    if (key === 'brand') return document.querySelector('#home .top .brand, .top .brand');
+    if (key === 'title') return document.querySelector('#home .top h1, .top h1');
+    if (key === 'subtitle') return document.querySelector('#home .top p, .top p');
     return null;
   }
   function clearActive() {
@@ -83,10 +84,7 @@ script = r"""
     activeTarget = null;
   }
   function clearTimer() {
-    if (timer !== null) {
-      clearTimeout(timer);
-      timer = null;
-    }
+    if (timer !== null) { clearTimeout(timer); timer = null; }
   }
   function stop() {
     generation++;
@@ -96,10 +94,7 @@ script = r"""
   }
   function runStep(token) {
     if (token !== generation) return;
-    if (!isHomeVisible()) {
-      stop();
-      return;
-    }
+    if (!isHomeVisible()) { stop(); return; }
     clearActive();
     var step = steps[stepIndex];
     var target = findTarget(step.key);
@@ -131,48 +126,80 @@ script = r"""
     if (!isHomeVisible()) return;
     stepIndex = 0;
     var token = generation;
-    timer = setTimeout(function () { runStep(token); }, 250);
+    timer = setTimeout(function () { runStep(token); }, 180);
   }
-  function onHomeVisibilityChange() {
-    if (isHomeVisible()) startCycle();
-    else stop();
+  function scheduleRestart() {
+    if (restartTimer !== null) clearTimeout(restartTimer);
+    restartTimer = setTimeout(function () {
+      restartTimer = null;
+      var current = homeElement();
+      if (current !== lastHomeNode) lastHomeNode = current;
+      if (isHomeVisible()) startCycle();
+      else stop();
+    }, 120);
   }
 
   window.__rrbHeaderSweepController = { start: startCycle, stop: stop };
+  lastHomeNode = homeElement();
 
-  // Start from Greeting on every initial page load / WebView refresh.
+  // Run after the WebView has finished parsing and after the Home screen is shown.
   if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', startCycle, { once: true });
+    document.addEventListener('DOMContentLoaded', scheduleRestart, { once: true });
   } else {
-    startCycle();
+    scheduleRestart();
   }
-  window.addEventListener('pageshow', startCycle);
+  window.addEventListener('pageshow', scheduleRestart);
+  window.addEventListener('focus', scheduleRestart);
+  document.addEventListener('visibilitychange', function () {
+    if (document.visibilityState === 'visible') scheduleRestart();
+    else stop();
+  });
 
-  // Explicitly restart when the app navigates back to Home without reloading.
-  var originalGoHome = window.goHome;
-  if (typeof originalGoHome === 'function' && !originalGoHome.__rrbSweepWrapped) {
-    var wrappedGoHome = function () {
-      var result = originalGoHome.apply(this, arguments);
-      setTimeout(startCycle, 100);
+  // Hook common app navigation functions; MutationObserver below is the fallback.
+  ['goHome', 'showHome', 'showPage', 'navigateToHome'].forEach(function (name) {
+    var fn = window[name];
+    if (typeof fn !== 'function' || fn.__rrbSweepWrapped) return;
+    var wrapped = function () {
+      var result = fn.apply(this, arguments);
+      scheduleRestart();
       return result;
     };
-    wrappedGoHome.__rrbSweepWrapped = true;
-    window.goHome = wrappedGoHome;
-  }
+    wrapped.__rrbSweepWrapped = true;
+    window[name] = wrapped;
+  });
 
-  // Watch only Home visibility; do not observe the whole DOM or our own shimmer changes.
-  var home = homeElement();
-  if (home && window.MutationObserver) {
+  // Observe Home and its ancestors only. Ignore mutations inside the animated text,
+  // so adding/removing the shimmer class can never restart its own animation.
+  if (window.MutationObserver && document.documentElement) {
     try {
-      new MutationObserver(onHomeVisibilityChange).observe(home, {
-        attributes: true,
-        attributeFilter: ['class', 'style']
+      new MutationObserver(function (records) {
+        var home = homeElement(), relevant = !home || home !== lastHomeNode;
+        if (!relevant) {
+          for (var i = 0; i < records.length; i++) {
+            var target = records[i].target;
+            if (target === home || (target.nodeType === 1 && target.contains && target.contains(home))) {
+              relevant = true; break;
+            }
+            if (records[i].type === 'childList' && target.nodeType === 1 &&
+                (target === document.body || (target.contains && target.contains(home)))) {
+              relevant = true; break;
+            }
+          }
+        }
+        if (relevant) scheduleRestart();
+      }).observe(document.documentElement, {
+        subtree: true, childList: true, attributes: true,
+        attributeFilter: ['class', 'style', 'hidden']
       });
     } catch (e) {}
   }
+
+  // If the app exposes a Home navigation event, support it without requiring reload.
+  document.addEventListener('rrb:home-shown', scheduleRestart);
 })();
 </script>
 """
+
 
 if "</head>" not in s:
     raise SystemExit("HTML head closing tag not found; refusing unsafe insertion")
