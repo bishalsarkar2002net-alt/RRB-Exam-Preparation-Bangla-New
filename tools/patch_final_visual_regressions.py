@@ -149,7 +149,7 @@ pre_content = """
 if "setContentView(webView);" in java and "RRB_STATUSBAR_PRECONTENT" not in java:
     java = java.replace(
         "setContentView(webView);",
-        "// RRB_STATUSBAR_PRECONTENT\\n" + pre_content + "\\n        setContentView(webView);",
+        "// RRB_STATUSBAR_PRECONTENT\n" + pre_content + "\n        setContentView(webView);",
         1
     )
 # Keep system bars out of the WebView's drawing area and prevent stale
@@ -169,7 +169,7 @@ if styles.exists():
         pattern = rf'<item name="{re.escape(name)}">.*?</item>'
         if re.search(pattern, src):
             return re.sub(pattern, tag, src, count=1)
-        return src.replace("</style>", "        " + tag + "\\n    </style>", 1)
+        return src.replace("</style>", "        " + tag + "\n    </style>", 1)
     st = put_item(st, "android:statusBarColor", "#1457c5")
     st = put_item(st, "android:windowLightStatusBar", "false")
     st = put_item(st, "android:windowBackground", "#1457c5")
