@@ -22,11 +22,16 @@ css = r"""
 <style id="rrb-final-viewport-systembar-fix">
 html,body{
   width:100%!important;min-width:0!important;max-width:100%!important;
-  margin:0!important;overflow-x:hidden!important;overscroll-behavior-x:none!important;
-  touch-action:pan-y!important;
+  margin:0!important;
+  overflow-x:hidden!important;
+  overflow-y:auto!important;
+  height:auto!important;
+  min-height:100%!important;
+  touch-action:auto!important;
+  -webkit-overflow-scrolling:touch!important;
 }
-html{background:#1457c5!important;overflow-x:hidden!important}
-body{position:relative;min-height:100%;overscroll-behavior:none!important}
+html{background:#1457c5!important;overflow-x:hidden!important;overflow-y:auto!important}
+body{position:relative;min-height:100%!important;height:auto!important;overflow-y:visible!important}
 html[data-rrb-theme="dark"]:not([data-rrb-admin-theme]){background:#1457c5!important}
 html[data-rrb-theme="dark"]:not([data-rrb-admin-theme]) body{background:#101827!important}
 html:not([data-rrb-admin-theme]) .top,
@@ -126,7 +131,7 @@ java = java.replace(
     "int flags = 0;"
 )
 JAVA.write_text(java, encoding="utf-8")
-print("PASS: final viewport, zoom, shimmer geometry and opaque status-bar safeguards applied.")
+print("PASS: final viewport, native zoom lock, vertical page scrolling, shimmer geometry and status-bar safeguards applied.")
 
 
 # Final device-top-area hardening: configure the native status bar BEFORE
