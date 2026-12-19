@@ -48,7 +48,7 @@ js = r"""
 <script id="rrb-pull-to-refresh-feature">
 (function(){
  'use strict';
- const PAGE_IDS=['notificationsPage','myTestsPage'];
+ const PAGE_IDS=['home','notificationsPage','myTestsPage'];
  const MIN_PULL=76, MAX_PULL=126;
  const states=new Map();
  const native=()=>window.RRBAuth||null;
@@ -92,9 +92,12 @@ js = r"""
  async function refreshHome(){
   const jobs=[];
   if(typeof window.syncLiveContent==='function')jobs.push(Promise.resolve().then(()=>window.syncLiveContent()));
-  try{const a=native();if(a){if(typeof a.loadQuestionBank==='function')a.loadQuestionBank();if(typeof a.loadQuestionFolders==='function')a.loadQuestionFolders();if(typeof a.getStudentProfile==='function')a.getStudentProfile();}}catch(e){}
+  try{const a=native();if(a){if(typeof a.loadQuestionBank==='function')a.loadQuestionBank();if(typeof a.loadQuestionFolders==='function')a.loadQuestionFolders();if(typeof a.startQuestionFolderListener==='function')a.startQuestionFolderListener();if(typeof a.startPublishedQuestionListener==='function')a.startPublishedQuestionListener();if(typeof a.getStudentProfile==='function')a.getStudentProfile();}}catch(e){}
   if(typeof window.renderExams==='function')try{window.renderExams();}catch(e){}
   await Promise.allSettled(jobs);
+  await new Promise(resolve=>setTimeout(resolve,700));
+  if(typeof window.renderExams==='function')try{window.renderExams();}catch(e){}
+  if(typeof window.rrbRefreshFolders==='function')try{window.rrbRefreshFolders();}catch(e){}
  }
  async function refreshNotifications(){
   const jobs=[];
@@ -163,4 +166,4 @@ js = r"""
 """
 s = s.replace("</body>", js + "\n</body>", 1)
 p.write_text(s, encoding="utf-8")
-print("Disabled Home pull-to-refresh; retained independent pull-to-refresh on Notifications and My Tests for every account role.")
+print("Enabled Home pull-to-refresh and Firestore refresh; retained independent refresh on Notifications and My Tests.")
