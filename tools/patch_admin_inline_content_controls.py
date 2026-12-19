@@ -101,7 +101,7 @@ js = r"""
   const out=[];
   (window.rrbFolderCache||[]).forEach(f=>{if(f.exam===e&&f.subject===s&&f.chapter)out.push(f.chapter);});
   bank().forEach(q=>placements(q).forEach(p=>{if(p.exam===e&&p.subject===s&&p.chapter)out.push(p.chapter);}));
-  if(typeof chapterBank!=='undefined'&&Array.isArray(chapterBank[s]))out.push(...chapterBank[s]);
+  if(!out.length&&typeof chapterBank!=='undefined'&&Array.isArray(chapterBank[s]))out.push(...chapterBank[s]);
   return [...new Set(out.filter(Boolean))];
  }
  function addCount(card,label){
@@ -159,9 +159,8 @@ js = r"""
   let toExam=e,toSubject=s||'',toChapter=c||'';
   const ask=(label,def)=>prompt(label,def||'');
   if(type==='exam'){
-   toExam=ask('Move this Exam folder to which Exam name?',e);
-   if(!toExam||!toExam.trim()||toExam.trim()===e)return;
-   toExam=toExam.trim();
+   alert('Exam folders are top-level. Use Rename to change an Exam name; Move is available for Subjects, Chapters and Questions.');
+   return;
   }else if(type==='subject'){
    toExam=ask('Destination Exam:',e);if(!toExam||!toExam.trim())return;toExam=toExam.trim();
    toSubject=ask('Destination Subject name:',s);if(!toSubject||!toSubject.trim())return;toSubject=toSubject.trim();
@@ -191,8 +190,8 @@ js = r"""
    native().deleteQuestionFolder(f.id||folderId(f.exam,f.subject,f.chapter));
   });
   if(!scope.length){
-   if(type==='exam')native().saveQuestionFolder(JSON.stringify({id:folderId(toExam,'__EXAM__',''),exam:toExam,subject:'__EXAM__',chapter:''}));
-   else native().saveQuestionFolder(JSON.stringify({id:folderId(toExam,toSubject,toChapter),exam:toExam,subject:toSubject,chapter:toChapter}));
+   native().deleteQuestionFolder(folderId(e,type==='subject'?'__EXAM__':s,c));
+   native().saveQuestionFolder(JSON.stringify({id:folderId(toExam,toSubject,toChapter),exam:toExam,subject:toSubject,chapter:toChapter}));
   }
   setTimeout(()=>{native().loadQuestionBank();native().loadQuestionFolders();refreshCounts();},350);
  }
