@@ -11,8 +11,9 @@ style = r"""
   position: relative !important;
   isolation: isolate !important;
 }
-.rrb-home-header-light-sweep[data-rrb-sweep-key="greeting"],
-.rrb-home-header-light-sweep[data-rrb-sweep-key="brand"] {
+/* Only the greeting needs an inline text box. Keep the brand's original
+   block layout so activating the shimmer cannot change its line box/baseline. */
+.rrb-home-header-light-sweep[data-rrb-sweep-key="greeting"] {
   display: inline-block !important;
   width: max-content !important;
   max-width: 100% !important;
@@ -49,20 +50,6 @@ style = r"""
   -webkit-background-clip: text;
   background-clip: text;
   animation: rrbHomeHeaderLightSweep 2.2s linear 1 both !important;
-}
-/* The brand is a short inline header line. Center its reflection layer in
-   that exact line box to prevent the sweep from drifting above the lettering. */
-.rrb-home-header-light-sweep[data-rrb-sweep-key="brand"]::after {
-  display: flex !important;
-  align-items: center !important;
-  justify-content: flex-start !important;
-  white-space: nowrap !important;
-  top: 0 !important;
-  right: 0 !important;
-  bottom: 0 !important;
-  left: 0 !important;
-  height: 100% !important;
-  line-height: normal !important;
 }
 @keyframes rrbHomeHeaderLightSweep {
   from { background-position: 100% 50%; }
