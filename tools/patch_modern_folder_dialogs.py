@@ -70,7 +70,7 @@ js = r"""
   const preview=()=>iconValue.indexOf('data:image/')===0?'<img src="'+iconValue+'">':esc(iconValue);
   show('New File Icon','Choose an emoji, symbol, or select an image from your device.','<div class="rrb-icon-row"><div class="rrb-icon-preview" id="rrbIconPreview">'+preview()+'</div><input id="rrbDialogIcon" class="rrb-dialog-input" maxlength="16" value="📁" aria-label="File icon"><button type="button" class="rrb-pick-icon" id="rrbPickIcon" aria-label="Choose image">＋</button></div>',[
    {label:'Cancel',run:()=>cancelTo('home')},
-   {label:'Continue',kind:'primary',run:()=>{const v=$('rrbDialogIcon');if(v&&v.value.trim())iconValue=v.value.trim();showConfirmNew(name);}}
+   {label:'Save',kind:'primary',run:()=>{const v=$('rrbDialogIcon');if(v&&v.value.trim())iconValue=v.value.trim();showConfirmNew(name);}}
   ]);
   $('rrbPickIcon').onclick=()=>$('rrbFolderIconPicker').click();
   $('rrbDialogIcon').oninput=e=>{iconValue=e.target.value;pendingFile=null;$('rrbIconPreview').textContent=iconValue||'📁';};
@@ -89,15 +89,15 @@ js = r"""
   const reader=new FileReader();reader.onload=()=>{iconValue=String(reader.result||'');pendingFile=f;const inp=$('rrbDialogIcon');if(inp)inp.value='';const p=$('rrbIconPreview');if(p)p.innerHTML='<img src="'+iconValue+'">';};reader.readAsDataURL(f);e.target.value='';
  });
  window.rrbAddExam=function(){if(!adminOn())return;ctx={name:''};inputDialog('New File Name','Enter a name for the new exam file.','','New File Name',n=>{ctx={name:n};showNewIcon(n);},'home');};
- window.rrbAddSubject=function(){if(!window.rrbQuestionAdminState||!window.rrbQuestionAdminState.admin)return;inputDialog('New Folder Name','Create a subject folder inside '+currentExam+'.','','New Folder Name',n=>{saveFolder(currentExam,n,'');close();setTimeout(()=>{if(typeof openExam==='function')openExam(currentExam);},150);},'subject');};
- window.rrbAddChapter=function(){if(!window.rrbQuestionAdminState||!window.rrbQuestionAdminState.admin)return;inputDialog('New Folder Name','Create a chapter folder inside '+currentSubject+'.','','New Folder Name',n=>{saveFolder(currentExam,currentSubject,n,'');close();setTimeout(()=>{if(typeof openSubject==='function')openSubject(currentSubject);},150);},'subject');};
+ window.rrbAddSubject=function(){if(!adminOn())return;inputDialog('New Folder Name','Create a subject folder inside '+currentExam+'.','','New Folder Name',n=>confirmDialog('Confirm Save','Create the new folder “'+n+'” inside '+currentExam+'?','Confirm Save','primary',()=>{saveFolder(currentExam,n,'');setTimeout(()=>{if(typeof openExam==='function')openExam(currentExam);},150);},'subject'),'subject');};
+ window.rrbAddChapter=function(){if(!adminOn())return;inputDialog('New Folder Name','Create a chapter folder inside '+currentSubject+'.','','New Folder Name',n=>confirmDialog('Confirm Save','Create the new folder “'+n+'” inside '+currentSubject+'?','Confirm Save','primary',()=>{saveFolder(currentExam,currentSubject,n,'');setTimeout(()=>{if(typeof openSubject==='function')openSubject(currentSubject);},150);},'subject'),'subject');};
  function updateQuestions(type,e,s,c,next){
   if(typeof questionBank==='undefined'||!Array.isArray(questionBank)||!native())return;
   questionBank.slice().forEach(q=>{const ps=Array.isArray(q.placements)?q.placements:[];const changed=ps.map(p=>{const hit=type==='exam'?p.exam===e:type==='subject'?p.exam===e&&p.subject===s:p.exam===e&&p.subject===s&&p.chapter===c;if(!hit)return p;return type==='exam'?Object.assign({},p,{exam:next}):type==='subject'?Object.assign({},p,{subject:next}):Object.assign({},p,{chapter:next});});if(JSON.stringify(changed)!==JSON.stringify(ps)){q.placements=changed;q.folders=[...new Set(changed.map(p=>p.exam))];if(changed.length){q.exam=changed[0].exam;q.subject=changed[0].subject;q.chapter=changed[0].chapter;native().saveQuestionRecord(JSON.stringify(q));}}});
  }
  function deleteQuestions(type,e,s,c){
-  if(!Array.isArray(window.questionBank)||!native())return;
-  window.questionBank.slice().forEach(q=>{const before=Array.isArray(q.placements)?q.placements:[];const after=before.filter(p=>!(type==='exam'?p.exam===e:type==='subject'?p.exam===e&&p.subject===s:p.exam===e&&p.subject===s&&p.chapter===c));if(after.length!==before.length){if(after.length){q.placements=after;q.folders=[...new Set(after.map(p=>p.exam))];q.exam=after[0].exam;q.subject=after[0].subject;q.chapter=after[0].chapter;native().saveQuestionRecord(JSON.stringify(q));}else native().deleteQuestionRecord(q.id);}});
+  if(typeof questionBank==='undefined'||!Array.isArray(questionBank)||!native())return;
+  questionBank.slice().forEach(q=>{const before=Array.isArray(q.placements)?q.placements:[];const after=before.filter(p=>!(type==='exam'?p.exam===e:type==='subject'?p.exam===e&&p.subject===s:p.exam===e&&p.subject===s&&p.chapter===c));if(after.length!==before.length){if(after.length){q.placements=after;q.folders=[...new Set(after.map(p=>p.exam))];q.exam=after[0].exam;q.subject=after[0].subject;q.chapter=after[0].chapter;native().saveQuestionRecord(JSON.stringify(q));}else native().deleteQuestionRecord(q.id);}});
  }
  function folderId(e,s,c){return encodeURIComponent(e+'|'+s+'|'+(c||'')).replace(/%/g,'_');}
  function rename(type,e,s,c,n){
