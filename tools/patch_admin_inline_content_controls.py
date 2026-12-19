@@ -78,7 +78,11 @@ js = r"""
  'use strict';
  const $=id=>document.getElementById(id);
  const native=()=>window.RRBAuth||null;
- const admin=()=>!!(window.rrbQuestionAdminState&&window.rrbQuestionAdminState.admin);
+ const admin=()=>{
+  const role=!!(window.rrbQuestionAdminState&&window.rrbQuestionAdminState.admin);
+  const sw=$('rrbAdminThemeSwitch');
+  return role&&!!sw&&sw.getAttribute('aria-checked')==='true'&&!!document.documentElement.getAttribute('data-rrb-admin-theme');
+ };
  const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
  const folderId=(e,s,c)=>encodeURIComponent(e+'|'+s+'|'+(c||'')).replace(/%/g,'_');
  const bank=()=>typeof questionBank!=='undefined'&&Array.isArray(questionBank)?questionBank:[];
@@ -104,7 +108,7 @@ js = r"""
   if(!card)return;
   let node=card.querySelector(':scope > .rrb-folder-count');
   if(!node){node=document.createElement('small');node.className='rrb-folder-count';card.appendChild(node);}
-  node.textContent=label;
+  if(node.textContent!==label)node.textContent=label;
  }
  function refreshCounts(){
   const examGrid=$('examGrid');
@@ -239,13 +243,22 @@ js = r"""
   if(oldFoldersLoaded)oldFoldersLoaded.apply(this,arguments);
   setTimeout(refreshCounts,100);
  };
- const observer=new MutationObserver(()=>{if(window.__rrbCountQueued)return;window.__rrbCountQueued=true;requestAnimationFrame(()=>{window.__rrbCountQueued=false;refreshCounts();});});
+ function syncAdminControls(){
+  const on=admin();
+  document.querySelectorAll('.rrb-admin-dot,.rrb-admin-add,#rrbAddExamBtn,.rrb-context-question-menu,.rrb-context-add,#rrbChapterAddQuestion').forEach(el=>{
+   if(el.id==='rrbAddExamBtn'||el.classList.contains('rrb-admin-dot')||el.classList.contains('rrb-context-question-menu'))el.style.display=on?'inline-flex':'none';
+   else el.style.display=on?'block':'none';
+  });
+ }
+ const oldAdminState=window.onQuestionAdminState;
+ window.onQuestionAdminState=function(v){if(oldAdminState)oldAdminState.apply(this,arguments);setTimeout(syncAdminControls,0);setTimeout(refreshCounts,100);};
+ const observer=new MutationObserver(()=>{syncAdminControls();if(window.__rrbCountQueued)return;window.__rrbCountQueued=true;requestAnimationFrame(()=>{window.__rrbCountQueued=false;refreshCounts();});});
  if(document.documentElement)observer.observe(document.documentElement,{childList:true,subtree:true});
- document.addEventListener('DOMContentLoaded',()=>setTimeout(refreshCounts,250));
+ document.addEventListener('DOMContentLoaded',()=>{setTimeout(refreshCounts,250);setTimeout(syncAdminControls,250);});
  const oldLogin=window.rrbAccountLoggedIn;
  if(oldLogin)window.rrbAccountLoggedIn=function(){const r=oldLogin.apply(this,arguments);setTimeout(()=>{if(native()){native().loadQuestionFolders();native().startQuestionFolderListener();native().startPublishedQuestionListener();}refreshCounts();},450);return r;};
  try{if(native()){native().loadQuestionFolders();native().startQuestionFolderListener();}}catch(e){}
- setInterval(refreshCounts,30000);
+ setInterval(()=>{refreshCounts();syncAdminControls();},30000);
 })();
 </script>
 """
