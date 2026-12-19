@@ -85,7 +85,7 @@ js = r"""
  $('rrbFolderIconPicker').addEventListener('change',e=>{
   const f=e.target.files&&e.target.files[0];if(!f)return;
   if(!f.type.startsWith('image/')){e.target.value='';return;}
-  if(f.size>1024*1024){show('Image too large','Please choose an image smaller than 1 MB.','',[{label:'OK',kind:'primary',run:()=>showNewIcon(ctx&&ctx.name||'')}]);return;}
+  if(f.size>600*1024){show('Image too large','Please choose an image smaller than 600 KB.','',[{label:'OK',kind:'primary',run:()=>showNewIcon(ctx&&ctx.name||'')}]);return;}
   const reader=new FileReader();reader.onload=()=>{iconValue=String(reader.result||'');pendingFile=f;const inp=$('rrbDialogIcon');if(inp)inp.value='';const p=$('rrbIconPreview');if(p)p.innerHTML='<img src="'+iconValue+'">';};reader.readAsDataURL(f);e.target.value='';
  });
  window.rrbAddExam=function(){if(!adminOn())return;ctx={name:''};inputDialog('New File Name','Enter a name for the new exam file.','','New File Name',n=>{ctx={name:n};showNewIcon(n);},'home');};
