@@ -54,7 +54,17 @@ html[data-rrb-theme="dark"] #admAdminsTab button[data-rrb-remove-admin="1"] {
   const popupSelector='[role="menu"],#rrbFolderDialog .rrb-dialog,#rrbFolderDialog .rrb-action-list,#rrbNoticeActionMenu,#rrbClearHistoryDialog .rrb-clear-card';
   function markPopups(){
     if(!light()) {
-      document.querySelectorAll('[data-rrb-light-popup="1"]').forEach(x=>x.removeAttribute('data-rrb-light-popup'));
+      /* Dark theme is intentionally untouched: remove only our marker, never rewrite styles. */
+      document.querySelectorAll('[data-rrb-light-popup="1"]').forEach(x=>{
+        x.removeAttribute('data-rrb-light-popup');
+        x.querySelectorAll('*').forEach(child=>{
+          ['color','-webkit-text-fill-color','text-shadow'].forEach(k=>child.style.removeProperty(k));
+          if(child.matches('input,textarea,select')) {
+            ['background-color','border-color','color-scheme'].forEach(k=>child.style.removeProperty(k));
+          }
+        });
+        ['background-color','color','border-color'].forEach(k=>x.style.removeProperty(k));
+      });
       return;
     }
     document.querySelectorAll(popupSelector).forEach(el=>{
