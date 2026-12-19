@@ -86,6 +86,9 @@ js=r"""
 (function(){
  const $=id=>document.getElementById(id), esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
  const native=()=>window.RRBAuth||null;
+ const baseExamList=typeof exams!=='undefined'&&Array.isArray(exams)?exams.map(x=>x.slice()):[];
+ const baseSubjectMap=typeof rrbSubjectMap!=='undefined'?Object.fromEntries(Object.entries(rrbSubjectMap).map(([k,v])=>[k,Array.isArray(v)?v.slice():[]])):{};
+ const baseChapterMap=typeof chapterBank!=='undefined'?Object.fromEntries(Object.entries(chapterBank).map(([k,v])=>[k,Array.isArray(v)?v.slice():[]])):{};
  window.rrbQuestionAdminState={owner:false,admin:false};
  const oldState=window.onQuestionAdminState;
  window.onQuestionAdminState=function(v){if(oldState)oldState(v);window.rrbQuestionAdminState=v||{owner:false,admin:false};document.documentElement.classList.toggle('rrb-question-admin',isAdmin());setTimeout(refreshVisibleFolders,80);};
@@ -93,7 +96,18 @@ js=r"""
  function isAdmin(){return !!(window.rrbQuestionAdminState&&window.rrbQuestionAdminState.admin&&document.documentElement.getAttribute('data-rrb-admin-theme'));}
  function folderId(e,s,c){return encodeURIComponent(e+'|'+s+'|'+(c||'')).replace(/%/g,'_');}
  function saveFolder(e,s,c,icon){if(native())native().saveQuestionFolder(JSON.stringify({id:folderId(e,s,c),exam:e,subject:s,chapter:c||'',icon:icon||''}));}
- function cacheFolders(items){window.rrbFolderCache=Array.isArray(items)?items:[];mergeFolders(window.rrbFolderCache);setTimeout(()=>{if(typeof window.renderExams==='function')window.renderExams();},0);}
+ function cacheFolders(items){
+  window.rrbFolderCache=Array.isArray(items)?items:[];
+  if(typeof exams!=='undefined'&&Array.isArray(exams)){exams.splice(0,exams.length,...baseExamList.map(x=>x.slice()));}
+  if(typeof rrbSubjectMap!=='undefined'){Object.keys(rrbSubjectMap).forEach(k=>delete rrbSubjectMap[k]);Object.entries(baseSubjectMap).forEach(([k,v])=>rrbSubjectMap[k]=v.slice());}
+  if(typeof chapterBank!=='undefined'){Object.keys(chapterBank).forEach(k=>delete chapterBank[k]);Object.entries(baseChapterMap).forEach(([k,v])=>chapterBank[k]=v.slice());}
+  mergeFolders(window.rrbFolderCache);
+  if(typeof questionBank!=='undefined'&&Array.isArray(questionBank))questionBank.forEach(q=>(q.placements||[]).forEach(p=>{
+   if(typeof rrbSubjectMap!=='undefined'&&p.exam&&p.subject){if(!rrbSubjectMap[p.exam])rrbSubjectMap[p.exam]=[];if(!rrbSubjectMap[p.exam].includes(p.subject))rrbSubjectMap[p.exam].push(p.subject);}
+   if(typeof chapterBank!=='undefined'&&p.subject&&p.chapter){if(!chapterBank[p.subject])chapterBank[p.subject]=[];if(!chapterBank[p.subject].includes(p.chapter))chapterBank[p.subject].push(p.chapter);}
+  }));
+  setTimeout(()=>{if(typeof window.renderExams==='function')window.renderExams();refreshVisibleFolders();},0);
+ }
  function mergeFolders(items){
   items.forEach(f=>{
    if(!f||!f.exam)return;
