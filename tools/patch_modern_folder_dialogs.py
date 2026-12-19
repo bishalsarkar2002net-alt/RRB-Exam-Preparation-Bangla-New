@@ -80,7 +80,7 @@ js = r"""
  function showConfirmNew(name){
   const preview=iconValue.indexOf('data:image/')===0?'<img src="'+iconValue+'">':esc(iconValue);
   show('Confirm Save',ctx&&ctx.edit?'Update the icon for “'+name+'” across signed-in accounts.':'The new file will be published to all signed-in accounts.','<div class="rrb-icon-row"><div class="rrb-icon-preview">'+preview+'</div><div class="rrb-confirm-name">'+esc(name)+'</div></div>',[
-   {label:'Cancel',run:()=>cancelTo('home')},
+   {label:'Cancel',run:()=>cancelTo(ctx&&ctx.cancelPage||'home')},
    {label:'Confirm Save',kind:'primary',run:()=>{if(ctx&&ctx.edit){const x=ctx;saveFolder(x.e,x.s,x.c,iconValue);close();setTimeout(()=>{if(x.type==='exam')refresh();else if(x.type==='subject'&&typeof openExam==='function')openExam(x.e);else if(typeof openSubject==='function')openSubject(x.s);},180);}else{saveFolder(name,'__EXAM__','',iconValue);close();setTimeout(refresh,150);}}}
   ]);
  }
