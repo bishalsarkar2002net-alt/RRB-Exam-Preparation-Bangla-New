@@ -17,6 +17,12 @@ script = r"""
   function setHeaderGreeting(text){
     var greeting = document.getElementById('rrbStudentGreeting');
     if (!greeting) return;
+    // The base markup may mark the greeting hidden for a signed-in session.
+    // Always reveal only the greeting container before syncing its text; this
+    // leaves Admin/Sub Admin sibling controls and their visibility untouched.
+    greeting.classList.remove('hidden');
+    greeting.removeAttribute('hidden');
+    greeting.style.removeProperty('display');
     var label = document.getElementById('rrbStudentGreetingText');
     if (!label || label.parentNode !== greeting) {
       label = document.createElement('span');
