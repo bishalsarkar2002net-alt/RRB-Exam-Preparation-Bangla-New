@@ -40,7 +40,7 @@ js = r"""
   <div class="rrb-dialog-actions" id="rrbDialogActions"></div>
  </div>
 </div>
-<input id="rrbFolderIconPicker" type="file" accept="image/png,image/jpeg,.png,.jpg,.jpeg" hidden>
+<input id="rrbFolderIconPicker" type="file" accept="image/*,.png,.jpg,.jpeg" hidden>
 <script id="rrb-modern-folder-dialogs">
 (function(){
  const $=id=>document.getElementById(id), native=()=>window.RRBAuth||null, adminOn=()=>!!(window.rrbQuestionAdminState&&window.rrbQuestionAdminState.admin&&document.documentElement.getAttribute('data-rrb-admin-theme'));
