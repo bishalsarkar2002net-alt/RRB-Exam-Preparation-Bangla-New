@@ -63,13 +63,15 @@ js = r"""
    {label:label,kind:kind||'primary',run:()=>{close();onConfirm();}}
   ]);
  }
- function saveFolder(e,s,c,icon){if(native())native().saveQuestionFolder(JSON.stringify({id:encodeURIComponent(e+'|'+s+'|'+(c||'')).replace(/%/g,'_'),exam:e,subject:s,chapter:c||'',icon:icon||''}));}
+ function saveFolder(e,s,c,icon){const id=encodeURIComponent(e+'|'+s+'|'+(c||'')).replace(/%/g,'_');if(native())native().saveQuestionFolder(JSON.stringify({id,exam:e,subject:s,chapter:c||'',icon:icon||''}));const cache=window.rrbFolderCache||[];const i=cache.findIndex(f=>f.id===id);const item={id,exam:e,subject:s,chapter:c||'',icon:icon||''};if(i>=0)cache[i]=item;else cache.push(item);window.rrbFolderCache=cache;}
  function refresh(){if(typeof window.renderExams==='function')window.renderExams();if(typeof window.rrbRefreshFolders==='function')window.rrbRefreshFolders();}
+ function drawCrop(){const cv=$('rrbCropCanvas');if(!cv||!cropImage)return;const size=512;cv.width=size;cv.height=size;const g=cv.getContext('2d');g.clearRect(0,0,size,size);const scale=Math.max(size/cropImage.width,size/cropImage.height)*cropZoom;const w=cropImage.width*scale,h=cropImage.height*scale;const x=(size-w)*(cropX/100),y=(size-h)*(cropY/100);g.drawImage(cropImage,x,y,w,h);}
+ function showCropDialog(name){show('Crop Folder Icon','Adjust the image. The square preview will fit the existing icon area.','<div class="rrb-crop-stage"><canvas id="rrbCropCanvas" width="512" height="512"></canvas></div><label>Zoom <span id="rrbZoomValue">1.0×</span><input id="rrbCropZoom" type="range" min="1" max="3" step="0.05" value="1"></label><label>Horizontal position<input id="rrbCropX" type="range" min="0" max="100" value="50"></label><label>Vertical position<input id="rrbCropY" type="range" min="0" max="100" value="50"></label>',[{label:'Cancel',run:()=>showNewIcon(name,ctx&&ctx.oldIcon||'📁')},{label:'Apply Crop',kind:'primary',run:()=>{const cv=$('rrbCropCanvas');iconValue=cv.toDataURL('image/webp',.86);if(iconValue.length>780000){show('Image too large','Please crop or resize the image further.','',[{label:'OK',kind:'primary',run:()=>showCropDialog(name)}]);return;}pendingFile=true;showNewIcon(name,iconValue);}}]);['rrbCropZoom','rrbCropX','rrbCropY'].forEach(id=>$(id).addEventListener('input',()=>{cropZoom=Number($('rrbCropZoom').value);cropX=Number($('rrbCropX').value);cropY=Number($('rrbCropY').value);$('rrbZoomValue').textContent=cropZoom.toFixed(1)+'×';drawCrop();}));drawCrop();}
  function showNewIcon(name,existingIcon){
   iconValue=existingIcon||'📁';pendingFile=null;
   const preview=()=>iconValue.indexOf('data:image/')===0?'<img src="'+iconValue+'">':esc(iconValue);
   show(ctx&&ctx.edit?'Edit Folder Icon':'New File Icon','Choose an emoji, symbol, or select an image from your device.','<div class="rrb-icon-row"><div class="rrb-icon-preview" id="rrbIconPreview">'+preview()+'</div><input id="rrbDialogIcon" class="rrb-dialog-input" maxlength="16" value="'+esc(iconValue.indexOf('data:image/')===0?'':iconValue)+'" aria-label="File icon"><button type="button" class="rrb-pick-icon" id="rrbPickIcon" aria-label="Choose image">＋</button></div>',[
-   {label:'Cancel',run:()=>cancelTo('home')},
+   {label:'Cancel',run:()=>cancelTo(ctx&&ctx.cancelPage||'home')},
    {label:'Save',kind:'primary',run:()=>{const v=$('rrbDialogIcon');if(v&&v.value.trim())iconValue=v.value.trim();showConfirmNew(name);}}
   ]);
   $('rrbPickIcon').onclick=()=>$('rrbFolderIconPicker').click();
@@ -77,9 +79,9 @@ js = r"""
  }
  function showConfirmNew(name){
   const preview=iconValue.indexOf('data:image/')===0?'<img src="'+iconValue+'">':esc(iconValue);
-  show('Confirm Save','The new file will be published to all signed-in accounts.','<div class="rrb-icon-row"><div class="rrb-icon-preview">'+preview+'</div><div class="rrb-confirm-name">'+esc(name)+'</div></div>',[
+  show('Confirm Save',ctx&&ctx.edit?'Update the icon for “'+name+'” across signed-in accounts.':'The new file will be published to all signed-in accounts.','<div class="rrb-icon-row"><div class="rrb-icon-preview">'+preview+'</div><div class="rrb-confirm-name">'+esc(name)+'</div></div>',[
    {label:'Cancel',run:()=>cancelTo('home')},
-   {label:'Confirm Save',kind:'primary',run:()=>{saveFolder(name,'__EXAM__','',iconValue);close();setTimeout(refresh,150);}}
+   {label:'Confirm Save',kind:'primary',run:()=>{if(ctx&&ctx.edit){const x=ctx;saveFolder(x.e,x.s,x.c,iconValue);close();setTimeout(()=>{if(x.type==='exam')refresh();else if(x.type==='subject'&&typeof openExam==='function')openExam(x.e);else if(typeof openSubject==='function')openSubject(x.s);},180);}else{saveFolder(name,'__EXAM__','',iconValue);close();setTimeout(refresh,150);}}}
   ]);
  }
  $('rrbFolderIconPicker').addEventListener('change',e=>{
@@ -113,7 +115,7 @@ js = r"""
   }else{if(typeof chapterBank!=='undefined'&&chapterBank[s])chapterBank[s]=chapterBank[s].map(x=>x===c?n:x);saveFolder(e,s,n);native().deleteQuestionFolder(folderId(e,s,c));}
   close();setTimeout(()=>{if(type==='exam')refresh();else if(type==='subject')openExam(e);else openSubject(s);},180);
  }
- function editIcon(type,e,s,c){const old=(window.rrbFolderCache||[]).find(f=>f.exam===e&&(type==='exam'?f.subject==='__EXAM__':type==='subject'?f.subject===s&&!f.chapter:f.subject===s&&f.chapter===c));ctx={name:c||s||e,edit:true,type,e,s,c,oldIcon:old&&old.icon||'📁'};showNewIcon(ctx.name,ctx.oldIcon);}
+ function editIcon(type,e,s,c){const old=(window.rrbFolderCache||[]).find(f=>f.exam===e&&(type==='exam'?f.subject==='__EXAM__':type==='subject'?f.subject===s&&!f.chapter:f.subject===s&&f.chapter===c));ctx={name:c||s||e,edit:true,type,e,s,c,cancelPage:type==='exam'?'home':'subject',oldIcon:old&&old.icon||'📁'};showNewIcon(ctx.name,ctx.oldIcon);}
  function remove(type,e,s,c){
   deleteQuestions(type,e,s,c);
   if(type==='exam'){if(window.rrbUnregisterExam)window.rrbUnregisterExam(e);(window.rrbFolderCache||[]).filter(f=>f.exam===e).forEach(f=>native().deleteQuestionFolder(f.id));}
