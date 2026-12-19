@@ -32,16 +32,36 @@ if "setDecorFitsSystemWindows(true)" not in java:
 if "class SystemBarsBridge" not in java:
     bridge = """
     private void applySystemBarTheme(boolean dark) {
+        // Keep the Android status bar identical to the blue Home greeting/header
+        // in both app themes. Only the navigation bar follows the dark palette.
+        getWindow().clearFlags(WindowManager.LayoutParams.FLAG_FULLSCREEN
+                | WindowManager.LayoutParams.FLAG_TRANSLUCENT_STATUS);
+        getWindow().addFlags(WindowManager.LayoutParams.FLAG_DRAWS_SYSTEM_BAR_BACKGROUNDS);
+        if (Build.VERSION.SDK_INT >= 30) {
+            getWindow().setDecorFitsSystemWindows(true);
+        }
         getWindow().setStatusBarColor(Color.parseColor("#1457c5"));
         getWindow().setNavigationBarColor(Color.parseColor(dark ? "#101827" : "#ffffff"));
+        // White status icons on blue; navigation icons adapt to the nav-bar color.
         int flags = dark ? 0 : View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR;
         getWindow().getDecorView().setSystemUiVisibility(flags);
+        if (Build.VERSION.SDK_INT >= 29) {
+            getWindow().setStatusBarContrastEnforced(false);
+            getWindow().setNavigationBarContrastEnforced(false);
+        }
     }
 
     private class SystemBarsBridge {
         @android.webkit.JavascriptInterface
         public void setTheme(String theme) {
-            runOnUiThread(() -> applySystemBarTheme("dark".equalsIgnoreCase(theme)));
+            final boolean dark = "dark".equalsIgnoreCase(theme);
+            runOnUiThread(() -> {
+                applySystemBarTheme(dark);
+                // Re-apply after WebView/theme transitions that may briefly reset
+                // Android's native status-bar surface.
+                getWindow().getDecorView().postDelayed(() -> applySystemBarTheme(dark), 120);
+                getWindow().getDecorView().postDelayed(() -> applySystemBarTheme(dark), 420);
+            });
         }
     }
 
@@ -107,12 +127,23 @@ script = r"""
 <script id="rrb-android-system-bars-sync">
 (function () {
   function syncSystemBars() {
-    var theme = document.documentElement.getAttribute('data-rrb-theme') || 'light';
-    try {
-      if (window.RRBSystemBars && typeof window.RRBSystemBars.setTheme === 'function') {
-        window.RRBSystemBars.setTheme(theme);
-      }
-    } catch (e) {}
+    var root = document.documentElement;
+    var theme = root.getAttribute('data-rrb-theme') || 'light';
+    // Admin colour themes own their system-bar palette; ordinary Light/Dark
+    // mode always keeps the status bar the same blue as the Home header.
+    if (root.hasAttribute('data-rrb-admin-theme')) return;
+    var meta = document.querySelector('meta[name="theme-color"]');
+    if (meta) meta.setAttribute('content', '#1457c5');
+    function apply() {
+      try {
+        if (window.RRBSystemBars && typeof window.RRBSystemBars.setTheme === 'function') {
+          window.RRBSystemBars.setTheme(theme);
+        }
+      } catch (e) {}
+    }
+    apply();
+    if (window.requestAnimationFrame) window.requestAnimationFrame(apply);
+    setTimeout(apply, 180);
   }
   if (document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', syncSystemBars);
@@ -121,9 +152,10 @@ script = r"""
   }
   try {
     new MutationObserver(syncSystemBars).observe(document.documentElement, {
-      attributes: true, attributeFilter: ['data-rrb-theme']
+      attributes: true, attributeFilter: ['data-rrb-theme', 'data-rrb-admin-theme']
     });
   } catch (e) {}
+  window.addEventListener('pageshow', syncSystemBars);
 })();
 </script>
 """
