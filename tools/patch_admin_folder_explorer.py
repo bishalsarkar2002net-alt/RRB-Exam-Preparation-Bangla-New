@@ -82,7 +82,7 @@ js=r"""
   setTimeout(refreshVisibleFolders,80);
   setTimeout(()=>{if(typeof window.renderNotifications==='function')window.renderNotifications();},100);
  };
- function menuButton(type,e,s,c){return '<button type="button" class="rrb-admin-dot" aria-label="Folder options" onclick="rrbFolderMenu('+JSON.stringify(type)+','+JSON.stringify(e)+','+JSON.stringify(s||'')+','+JSON.stringify(c||'')+')">⋮</button>';}
+ function menuButton(type,e,s,c){return '<button type="button" class="rrb-admin-dot" aria-label="Folder options" onclick="event.preventDefault();event.stopPropagation();if(typeof window.rrbFolderMenu==='function'){window.rrbFolderMenu('+JSON.stringify(type)+','+JSON.stringify(e)+','+JSON.stringify(s||'')+','+JSON.stringify(c||'')+');}else{console.error('Folder menu handler unavailable');alert('Menu handler not loaded. Please reopen Admin Mode.');}">⋮</button>';}
  function addButton(label,fn){return '<button type="button" class="rrb-admin-add" onclick="'+fn+'">＋ '+label+'</button>';}
  function decorateHome(){
   if(!isAdmin())return;
