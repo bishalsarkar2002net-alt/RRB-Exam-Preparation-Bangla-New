@@ -32,8 +32,11 @@ if not all(checks.values()):
     raise SystemExit("App configuration validation failed.")
 
 file_inputs = re.findall(r'<input\b[^>]*type=["\']file["\'][^>]*>', html, re.I)
-if any('id="admPdfFile"' not in tag or 'application/pdf' not in tag for tag in file_inputs):
-    raise SystemExit("Only the Admin PDF question-import control is permitted; unexpected file input found.")
+for tag in file_inputs:
+    is_admin_pdf = 'id="admPdfFile"' in tag and 'application/pdf' in tag
+    is_folder_icon = 'id="rrbFolderIconPicker"' in tag and 'image/*' in tag
+    if not (is_admin_pdf or is_folder_icon):
+        raise SystemExit("Unexpected file input found; only Admin PDF import and Admin folder image icon selection are permitted.")
 if re.search(r'firebase-messaging|FirebaseMessaging|FirebaseMessagingService', gradle + java, re.I):
     raise SystemExit("Cloud push messaging was added, but this project requires local-only notifications.")
-print("PASS: only Admin PDF import is enabled; no cloud push messaging dependency.")
+print("PASS: only Admin PDF import and folder image icon selection are enabled; no cloud push messaging dependency.")
