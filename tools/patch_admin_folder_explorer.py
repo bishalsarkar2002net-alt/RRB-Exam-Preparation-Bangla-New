@@ -1,3 +1,4 @@
+# Build validation note: keep the three-dot handler as a simple inline call.
 from pathlib import Path
 import re
 
