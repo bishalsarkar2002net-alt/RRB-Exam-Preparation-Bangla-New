@@ -48,21 +48,31 @@ script = r"""
     { text: 'Start Your Preparation', waitAfter: 0 },
     { text: 'Railway Exam Preparation • Chapter-wise Mock Tests', waitAfter: 15000 }
   ];
-  var index = 0;
-  var running = false;
-  var sweepMs = 4900;
-  function norm(value) {
-    return String(value || '').replace(/\s+/g, ' ').trim().toLowerCase();
-  }
+  var index = 0, running = false, sweepMs = 4900, attempts = 0;
+  function norm(value) { return String(value || '').replace(/\\s+/g, ' ').trim().toLowerCase(); }
   function findPhrase(item) {
+    var nodes, i, el, wanted;
     if (item.id === 'greeting') {
-      return document.getElementById('rrbStudentGreetingText') ||
-             document.getElementById('rrbStudentGreeting');
+      var direct = document.getElementById('rrbStudentGreetingText') ||
+                   document.getElementById('rrbStudentGreeting');
+      if (direct && norm(direct.textContent).indexOf('hello!') === 0) return direct;
+      // The greeting can be rendered with a different wrapper/ID on some sessions.
+      nodes = document.querySelectorAll('h1,h2,h3,h4,h5,p,span,div,strong,b');
+      for (i = 0; i < nodes.length; i++) {
+        el = nodes[i];
+        if (norm(el.textContent).indexOf('hello!') !== 0) continue;
+        var childMatch = false;
+        for (var k = 0; k < el.children.length; k++) {
+          if (norm(el.children[k].textContent).indexOf('hello!') === 0) { childMatch = true; break; }
+        }
+        if (!childMatch) return el;
+      }
+      return null;
     }
-    var wanted = norm(item.text);
-    var nodes = document.querySelectorAll('h1,h2,h3,h4,p,span,div');
-    for (var i = 0; i < nodes.length; i++) {
-      var el = nodes[i];
+    wanted = norm(item.text);
+    nodes = document.querySelectorAll('h1,h2,h3,h4,h5,p,span,div,strong,b');
+    for (i = 0; i < nodes.length; i++) {
+      el = nodes[i];
       if (el.children.length > 2) continue;
       if (norm(el.textContent) === wanted) return el;
     }
@@ -70,9 +80,7 @@ script = r"""
   }
   function clearSweep() {
     var active = document.querySelectorAll('.rrb-home-header-light-sweep');
-    for (var i = 0; i < active.length; i++) {
-      active[i].classList.remove('rrb-home-header-light-sweep');
-    }
+    for (var i = 0; i < active.length; i++) active[i].classList.remove('rrb-home-header-light-sweep');
   }
   function runNext() {
     if (running) return;
@@ -82,38 +90,31 @@ script = r"""
     var target = findPhrase(item);
     if (!target) {
       running = false;
-      setTimeout(runNext, 700);
+      attempts++;
+      if (attempts < 45) setTimeout(runNext, 900);
+      else { index = (index + 1) % phrases.length; attempts = 0; setTimeout(runNext, 1200); }
       return;
     }
-    // Force a clean one-shot animation restart on this text only.
+    attempts = 0;
     void target.offsetWidth;
     target.classList.add('rrb-home-header-light-sweep');
     setTimeout(function () {
       target.classList.remove('rrb-home-header-light-sweep');
       index = (index + 1) % phrases.length;
       running = false;
-      setTimeout(runNext, item.waitAfter || 0);
+      setTimeout(runNext, item.waitAfter || 350);
     }, sweepMs);
   }
-  function start() {
-    if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-    if (!running) runNext();
-  }
-  if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', start, { once: true });
-  } else {
-    start();
-  }
-  // Re-apply the cycle if the app rebuilds its header after profile loading.
-  var lastGreeting = '';
-  setInterval(function () {
-    var greeting = document.getElementById('rrbStudentGreetingText');
-    var current = norm(greeting && greeting.textContent);
-    if (current && current !== lastGreeting) {
-      lastGreeting = current;
-      if (!running && index === 0) runNext();
-    }
-  }, 1800);
+  function start() { if (!running) runNext(); }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start, { once: true });
+  else start();
+  // Keep the cycle alive when login/profile loading rebuilds header nodes.
+  try {
+    new MutationObserver(function () {
+      if (!running) setTimeout(start, 100);
+    }).observe(document.body, { childList: true, subtree: true, characterData: true });
+  } catch (e) {}
+  window.addEventListener('pageshow', function () { if (!running) start(); });
 })();
 </script>
 """
