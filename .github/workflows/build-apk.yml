@@ -182,6 +182,7 @@ jobs:
           python3 tools/patch_notification_modern_control_center.py
           python3 tools/patch_admin_inline_content_controls.py
           python3 tools/patch_modern_folder_dialogs.py
+          python3 tools/patch_modern_clear_history_dialog.py
           python3 tools/patch_final_visual_regressions.py
           python3 tools/patch_webview_top_surface.py
           python3 tools/patch_admin_bottom_nav_overlap.py
