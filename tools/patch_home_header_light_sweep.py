@@ -9,12 +9,15 @@ style = r"""
   display: inline-block !important;
   color: inherit !important;
   -webkit-text-fill-color: transparent !important;
+  /* Keep the original text colour, but add a cool-white highlight band.
+     A pure-white band on white header text is invisible; the pale-cyan edge
+     makes the white sweep perceptible without changing the text layout. */
   background-image: linear-gradient(105deg,
-    currentColor 0%, currentColor 38%,
-    rgba(255,255,255,.12) 44%,
-    rgba(255,255,255,1) 50%,
-    rgba(255,255,255,.12) 56%,
-    currentColor 62%, currentColor 100%) !important;
+    currentColor 0%, currentColor 39%,
+    rgba(205,242,255,.98) 46%,
+    #ffffff 50%,
+    rgba(205,242,255,.98) 54%,
+    currentColor 61%, currentColor 100%) !important;
   background-repeat: no-repeat !important;
   background-size: 260% 100% !important;
   background-position: 100% 50% !important;
