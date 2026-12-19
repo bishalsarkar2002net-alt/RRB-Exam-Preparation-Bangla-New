@@ -5,26 +5,47 @@ s = p.read_text(encoding="utf-8")
 
 style = r"""
 <style id="rrb-home-header-light-sweep-css">
+/* The original header text stays untouched. A second text layer carries the
+   moving reflective beam, so white-on-white text-fill cannot hide the effect. */
 .rrb-home-header-light-sweep {
+  position: relative !important;
+  isolation: isolate !important;
+}
+.rrb-home-header-light-sweep[data-rrb-sweep-key="greeting"] {
   display: inline-block !important;
-  color: inherit !important;
+}
+.rrb-home-header-light-sweep::after {
+  content: attr(data-rrb-sweep-text);
+  position: absolute;
+  z-index: 2;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+  font: inherit;
+  font-weight: inherit;
+  letter-spacing: inherit;
+  line-height: inherit;
+  text-align: inherit;
+  white-space: inherit;
+  color: transparent !important;
   -webkit-text-fill-color: transparent !important;
-  /* Keep the original text colour, but add a cool-white highlight band.
-     A pure-white band on white header text is invisible; the pale-cyan edge
-     makes the white sweep perceptible without changing the text layout. */
   background-image: linear-gradient(105deg,
-    currentColor 0%, currentColor 39%,
-    rgba(205,242,255,.98) 46%,
+    transparent 0%, transparent 36%,
+    rgba(55,164,255,0) 42%,
+    rgba(91,197,255,.98) 47%,
     #ffffff 50%,
-    rgba(205,242,255,.98) 54%,
-    currentColor 61%, currentColor 100%) !important;
-  background-repeat: no-repeat !important;
-  background-size: 260% 100% !important;
-  background-position: 100% 50% !important;
-  -webkit-background-clip: text !important;
-  background-clip: text !important;
-  will-change: background-position;
-  animation: rrbHomeHeaderLightSweep 2.4s linear 1 both !important;
+    rgba(91,197,255,.98) 53%,
+    rgba(55,164,255,0) 59%,
+    transparent 65%, transparent 100%);
+  background-repeat: no-repeat;
+  background-size: 260% 100%;
+  background-position: 100% 50%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  animation: rrbHomeHeaderLightSweep 2.2s linear 1 both !important;
 }
 @keyframes rrbHomeHeaderLightSweep {
   from { background-position: 100% 50%; }
@@ -48,7 +69,6 @@ script = r"""
   ];
   var stepIndex = 0, timer = null, activeTarget = null;
   var generation = 0, retryCount = 0, restartTimer = null;
-  var sweepDuration = 2450;
 
   function homeElement() { return document.getElementById('home'); }
   function isElementVisible(el) {
@@ -56,7 +76,7 @@ script = r"""
     for (var node = el; node && node.nodeType === 1; node = node.parentElement) {
       var cs = window.getComputedStyle ? window.getComputedStyle(node) : null;
       if (cs && (cs.display === 'none' || cs.visibility === 'hidden' || cs.visibility === 'collapse')) return false;
-      if (node.hidden) return false;
+      if (node.hidden || (node.classList && node.classList.contains('hidden'))) return false;
     }
     return !!(el.getClientRects && el.getClientRects().length);
   }
@@ -72,13 +92,17 @@ script = r"""
       label = document.getElementById('rrbStudentGreetingText');
       return label && label.parentNode === greeting ? label : greeting;
     }
-    if (key === 'brand') return document.querySelector('#home .top .brand, .top .brand');
-    if (key === 'title') return document.querySelector('#home .top h1, .top h1');
-    if (key === 'subtitle') return document.querySelector('#home .top p, .top p');
+    if (key === 'brand') return document.querySelector('.top .brand');
+    if (key === 'title') return document.querySelector('.top h1');
+    if (key === 'subtitle') return document.querySelector('.top p');
     return null;
   }
   function clearActive() {
-    if (activeTarget) activeTarget.classList.remove('rrb-home-header-light-sweep');
+    if (activeTarget) {
+      activeTarget.classList.remove('rrb-home-header-light-sweep');
+      activeTarget.removeAttribute('data-rrb-sweep-text');
+      activeTarget.removeAttribute('data-rrb-sweep-key');
+    }
     activeTarget = null;
   }
   function clearTimer() {
@@ -99,7 +123,7 @@ script = r"""
     var target = findTarget(step.key);
     if (!target || !normalized(target.textContent)) {
       retryCount++;
-      if (retryCount <= 20) {
+      if (retryCount <= 24) {
         timer = setTimeout(function () { runStep(token); }, 250);
       } else {
         retryCount = 0;
@@ -110,7 +134,10 @@ script = r"""
     }
     retryCount = 0;
     activeTarget = target;
+    target.setAttribute('data-rrb-sweep-text', normalized(target.textContent));
+    target.setAttribute('data-rrb-sweep-key', step.key);
     target.classList.remove('rrb-home-header-light-sweep');
+    void target.offsetWidth;
     var begin = function () {
       if (token !== generation || !isHomeVisible() || activeTarget !== target) return;
       target.classList.add('rrb-home-header-light-sweep');
@@ -119,7 +146,7 @@ script = r"""
         clearActive();
         stepIndex = (stepIndex + 1) % steps.length;
         timer = setTimeout(function () { runStep(token); }, step.wait);
-      }, sweepDuration);
+      }, 2250);
     };
     if (window.requestAnimationFrame) window.requestAnimationFrame(begin);
     else setTimeout(begin, 16);
@@ -129,7 +156,7 @@ script = r"""
     if (!isHomeVisible()) return;
     stepIndex = 0;
     var token = generation;
-    timer = setTimeout(function () { runStep(token); }, 180);
+    timer = setTimeout(function () { runStep(token); }, 220);
   }
   function scheduleRestart() {
     if (restartTimer !== null) clearTimeout(restartTimer);
@@ -137,7 +164,7 @@ script = r"""
       restartTimer = null;
       if (isHomeVisible()) startCycle();
       else stop();
-    }, 120);
+    }, 140);
   }
 
   window.__rrbHeaderSweepController = { start: startCycle, stop: stop };
@@ -163,6 +190,14 @@ script = r"""
     wrapped.__rrbSweepWrapped = true;
     window[name] = wrapped;
   });
+  var home = homeElement();
+  if (home && window.MutationObserver) {
+    var homeObserver = new MutationObserver(function () {
+      if (isHomeVisible()) scheduleRestart();
+      else stop();
+    });
+    homeObserver.observe(home, { attributes: true, attributeFilter: ['class', 'style', 'hidden'] });
+  }
   document.addEventListener('rrb:home-shown', scheduleRestart);
 })();
 </script>
