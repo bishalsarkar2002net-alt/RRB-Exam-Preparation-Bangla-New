@@ -1,32 +1,35 @@
 from pathlib import Path
+import re
 
 p = Path("app/src/main/assets/index.html")
 s = p.read_text(encoding="utf-8")
 
-style_id = 'id="rrb-home-header-light-sweep-css"'
-script_id = 'id="rrb-home-header-light-sweep"'
-if style_id in s or script_id in s:
-    raise SystemExit("Home header sequential light-sweep already applied")
+# Replace this feature as a unit so stale/broken copies cannot survive a rebuild.
+s = re.sub(r'<style id="rrb-home-header-light-sweep-css">.*?</style>\\s*', '', s, flags=re.S)
+s = re.sub(r'<script id="rrb-home-header-light-sweep">.*?</script>\\s*', '', s, flags=re.S)
 
 style = r"""
 <style id="rrb-home-header-light-sweep-css">
 .rrb-home-header-light-sweep {
+  display: inline-block !important;
+  color: inherit !important;
+  -webkit-text-fill-color: transparent !important;
   background-image: linear-gradient(105deg,
-    currentColor 0%, currentColor 38%,
-    rgba(255,255,255,.10) 43%,
-    rgba(255,255,255,.72) 49%,
-    rgba(255,255,255,.10) 54%,
-    currentColor 61%, currentColor 100%) !important;
-  background-size: 260% 100% !important;
+    currentColor 0%, currentColor 37%,
+    rgba(255,255,255,.08) 43%,
+    rgba(255,255,255,.98) 50%,
+    rgba(255,255,255,.08) 57%,
+    currentColor 63%, currentColor 100%) !important;
+  background-repeat: no-repeat !important;
+  background-size: 300% 100% !important;
   background-position: 100% 50% !important;
   -webkit-background-clip: text !important;
   background-clip: text !important;
-  -webkit-text-fill-color: transparent !important;
-  animation: rrbHomeHeaderLightSweep 4.8s ease-in-out 1 both !important;
+  animation: rrbHomeHeaderLightSweep 2.8s linear 1 both !important;
 }
 @keyframes rrbHomeHeaderLightSweep {
-  0% { background-position: 100% 50%; }
-  100% { background-position: 0% 50%; }
+  from { background-position: 100% 50%; }
+  to   { background-position: 0% 50%; }
 }
 </style>
 """
@@ -35,88 +38,160 @@ script = r"""
 <script id="rrb-home-header-light-sweep">
 (function () {
   'use strict';
-  var phrases = [
-    { id: 'greeting', waitAfter: 15000 },
-    { text: 'RRB EXAM PREPARATION BANGLA', waitAfter: 0 },
-    { text: 'Start Your Preparation', waitAfter: 0 },
-    { text: 'Railway Exam Preparation • Chapter-wise Mock Tests', waitAfter: 15000 }
+  if (window.__rrbHeaderSweepController) {
+    try { window.__rrbHeaderSweepController.stop(); } catch (e) {}
+  }
+
+  var steps = [
+    { key: 'greeting', wait: 350 },
+    { key: 'brand', wait: 350 },
+    { key: 'title', wait: 350 },
+    { key: 'subtitle', wait: 15000 }
   ];
-  var index = 0, running = false, sweepMs = 4900, attempts = 0;
-  function norm(value) { return String(value || '').replace(/\\s+/g, ' ').trim().toLowerCase(); }
-  function findPhrase(item) {
-    var nodes, i, el, wanted;
-    if (item.id === 'greeting') {
-      var direct = document.getElementById('rrbStudentGreetingText') ||
-                   document.getElementById('rrbStudentGreeting');
-      if (direct && norm(direct.textContent).indexOf('hello!') === 0) return direct;
-      // The greeting can be rendered with a different wrapper/ID on some sessions.
-      nodes = document.querySelectorAll('h1,h2,h3,h4,h5,p,span,div,strong,b');
-      for (i = 0; i < nodes.length; i++) {
-        el = nodes[i];
-        if (norm(el.textContent).indexOf('hello!') !== 0) continue;
-        var childMatch = false;
-        for (var k = 0; k < el.children.length; k++) {
-          if (norm(el.children[k].textContent).indexOf('hello!') === 0) { childMatch = true; break; }
-        }
-        if (!childMatch) return el;
-      }
-      return null;
+  var stepIndex = 0;
+  var timer = null;
+  var activeTarget = null;
+  var generation = 0;
+  var retryCount = 0;
+  var sweepDuration = 2900;
+
+  function homeElement() { return document.getElementById('home'); }
+  function isHomeVisible() {
+    var home = homeElement();
+    if (!home || home.classList.contains('hidden')) return false;
+    var style = window.getComputedStyle ? window.getComputedStyle(home) : null;
+    return !style || (style.display !== 'none' && style.visibility !== 'hidden');
+  }
+  function normalized(value) {
+    return String(value || '').replace(/\s+/g, ' ').replace(/\u00a0/g, ' ').trim().toLowerCase();
+  }
+  function findTarget(key) {
+    var greeting, label, candidates, i;
+    if (key === 'greeting') {
+      greeting = document.getElementById('rrbStudentGreeting');
+      if (!greeting || greeting.classList.contains('hidden')) return null;
+      label = document.getElementById('rrbStudentGreetingText');
+      return label && label.parentNode === greeting ? label : greeting;
     }
-    wanted = norm(item.text);
-    nodes = document.querySelectorAll('h1,h2,h3,h4,h5,p,span,div,strong,b');
-    for (i = 0; i < nodes.length; i++) {
-      el = nodes[i];
-      if (el.children.length > 2) continue;
-      if (norm(el.textContent) === wanted) return el;
-    }
+    if (key === 'brand') return document.querySelector('.top .brand');
+    if (key === 'title') return document.querySelector('.top h1');
+    if (key === 'subtitle') return document.querySelector('.top p');
     return null;
   }
-  function clearSweep() {
-    var active = document.querySelectorAll('.rrb-home-header-light-sweep');
-    for (var i = 0; i < active.length; i++) active[i].classList.remove('rrb-home-header-light-sweep');
+  function clearActive() {
+    if (activeTarget) activeTarget.classList.remove('rrb-home-header-light-sweep');
+    activeTarget = null;
   }
-  function runNext() {
-    if (running) return;
-    running = true;
-    var item = phrases[index];
-    clearSweep();
-    var target = findPhrase(item);
-    if (!target) {
-      running = false;
-      attempts++;
-      if (attempts < 45) setTimeout(runNext, 900);
-      else { index = (index + 1) % phrases.length; attempts = 0; setTimeout(runNext, 1200); }
+  function clearTimer() {
+    if (timer !== null) {
+      clearTimeout(timer);
+      timer = null;
+    }
+  }
+  function stop() {
+    generation++;
+    clearTimer();
+    clearActive();
+    retryCount = 0;
+  }
+  function runStep(token) {
+    if (token !== generation) return;
+    if (!isHomeVisible()) {
+      stop();
       return;
     }
-    attempts = 0;
+    clearActive();
+    var step = steps[stepIndex];
+    var target = findTarget(step.key);
+    if (!target || !normalized(target.textContent)) {
+      retryCount++;
+      if (retryCount <= 60) {
+        timer = setTimeout(function () { runStep(token); }, 300);
+      } else {
+        retryCount = 0;
+        stepIndex = (stepIndex + 1) % steps.length;
+        timer = setTimeout(function () { runStep(token); }, 300);
+      }
+      return;
+    }
+    retryCount = 0;
+    activeTarget = target;
+    target.classList.remove('rrb-home-header-light-sweep');
     void target.offsetWidth;
     target.classList.add('rrb-home-header-light-sweep');
-    setTimeout(function () {
-      target.classList.remove('rrb-home-header-light-sweep');
-      index = (index + 1) % phrases.length;
-      running = false;
-      setTimeout(runNext, item.waitAfter || 350);
-    }, sweepMs);
+    timer = setTimeout(function () {
+      if (token !== generation) return;
+      clearActive();
+      stepIndex = (stepIndex + 1) % steps.length;
+      timer = setTimeout(function () { runStep(token); }, step.wait);
+    }, sweepDuration);
   }
-  function start() { if (!running) runNext(); }
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start, { once: true });
-  else start();
-  // Keep the cycle alive when login/profile loading rebuilds header nodes.
-  try {
-    new MutationObserver(function () {
-      if (!running) setTimeout(start, 100);
-    }).observe(document.body, { childList: true, subtree: true, characterData: true });
-  } catch (e) {}
-  window.addEventListener('pageshow', function () { if (!running) start(); });
+  function startCycle() {
+    stop();
+    if (!isHomeVisible()) return;
+    stepIndex = 0;
+    var token = generation;
+    timer = setTimeout(function () { runStep(token); }, 250);
+  }
+  function onHomeVisibilityChange() {
+    if (isHomeVisible()) startCycle();
+    else stop();
+  }
+
+  window.__rrbHeaderSweepController = { start: startCycle, stop: stop };
+
+  // Start from Greeting on every initial page load / WebView refresh.
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', startCycle, { once: true });
+  } else {
+    startCycle();
+  }
+  window.addEventListener('pageshow', startCycle);
+
+  // Explicitly restart when the app navigates back to Home without reloading.
+  var originalGoHome = window.goHome;
+  if (typeof originalGoHome === 'function' && !originalGoHome.__rrbSweepWrapped) {
+    var wrappedGoHome = function () {
+      var result = originalGoHome.apply(this, arguments);
+      setTimeout(startCycle, 100);
+      return result;
+    };
+    wrappedGoHome.__rrbSweepWrapped = true;
+    window.goHome = wrappedGoHome;
+  }
+
+  // Watch only Home visibility; do not observe the whole DOM or our own shimmer changes.
+  var home = homeElement();
+  if (home && window.MutationObserver) {
+    try {
+      new MutationObserver(onHomeVisibilityChange).observe(home, {
+        attributes: true,
+        attributeFilter: ['class', 'style']
+      });
+    } catch (e) {}
+  }
 })();
 </script>
 """
 
 if "</head>" not in s:
     raise SystemExit("HTML head closing tag not found; refusing unsafe insertion")
-s = s.replace("</head>", style + "\n</head>", 1)
 if "</body>" not in s:
     raise SystemExit("HTML body closing tag not found; refusing unsafe insertion")
-s = s.replace("</body>", script + "\n</body>", 1)
+
+s = s.replace("</head>", style + "\\n</head>", 1)
+s = s.replace("</body>", script + "\\n</body>", 1)
+
+# Fail the build if the source markup needed by the animation has changed.
+for marker in (
+    'id="rrbStudentGreeting"',
+    '<header class="top">',
+    '<div class="brand">RRB EXAM PREPARATION BANGLA</div>',
+    '<h1>Start Your Preparation</h1>',
+    '<p>Railway Exam Preparation • Chapter-wise Mock Tests</p>',
+):
+    if marker not in s:
+        raise SystemExit("Header shimmer target missing from HTML: " + marker)
+
 p.write_text(s, encoding="utf-8")
-print("Applied sequential one-at-a-time header shimmer with 15-second pauses after greeting and subtitle.")
+print("Installed reliable Home-entry header sweep: Greeting, brand, title, subtitle; 15-second pause before repeating.")
