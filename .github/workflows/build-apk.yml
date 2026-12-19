@@ -162,6 +162,7 @@ jobs:
           python3 tools/patch_stage8_animated_avatars.py
           python3 tools/patch_android_system_bars.py
           python3 tools/patch_admin_folder_explorer.py
+          python3 tools/patch_modern_folder_dialogs.py
           python3 tools/patch_contextual_admin.py
           python3 tools/patch_release_18_features.py
           python3 tools/patch_admin_animated_theme.py
