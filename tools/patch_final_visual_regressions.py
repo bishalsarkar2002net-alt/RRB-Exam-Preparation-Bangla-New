@@ -129,9 +129,9 @@ JAVA.write_text(java, encoding="utf-8")
 print("PASS: final viewport, zoom, shimmer geometry and opaque status-bar safeguards applied.")
 
 
-// Final device-top-area hardening: configure the native status bar BEFORE
-// attaching the WebView so Android never paints the window's dark fallback
-// behind the status icons during the first frame.
+# Final device-top-area hardening: configure the native status bar BEFORE
+# attaching the WebView so Android never paints the window's dark fallback
+# behind the status icons during the first frame.
 java = JAVA.read_text(encoding="utf-8")
 pre_content = """
         if (android.os.Build.VERSION.SDK_INT >= 30) {
