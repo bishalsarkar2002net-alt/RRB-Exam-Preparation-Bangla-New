@@ -113,6 +113,11 @@ js = r"""
    if(window.rrbFolderCache)window.rrbFolderCache.filter(f=>f.exam===e&&f.subject===s).forEach(f=>{const old=f.id||folderId(f.exam,f.subject,f.chapter);const x=Object.assign({},f,{subject:n,id:folderId(e,n,f.chapter)});native().saveQuestionFolder(JSON.stringify(x));native().deleteQuestionFolder(old);});
    else {saveFolder(e,n,'');native().deleteQuestionFolder(folderId(e,s,''));}
   }else{if(typeof chapterBank!=='undefined'&&chapterBank[s])chapterBank[s]=chapterBank[s].map(x=>x===c?n:x);saveFolder(e,s,n);native().deleteQuestionFolder(folderId(e,s,c));}
+  const cache=window.rrbFolderCache||[];
+  if(type==='exam'){cache.forEach(f=>{if(f.exam===e){f.exam=n;f.id=folderId(n,f.subject,f.chapter);}});}
+  else if(type==='subject'){cache.forEach(f=>{if(f.exam===e&&f.subject===s){f.subject=n;f.id=folderId(e,n,f.chapter);}});}
+  else{cache.forEach(f=>{if(f.exam===e&&f.subject===s&&f.chapter===c){f.chapter=n;f.id=folderId(e,s,n);}});}
+  window.rrbFolderCache=cache;
   close();setTimeout(()=>{if(type==='exam')refresh();else if(type==='subject')openExam(e);else openSubject(s);},180);
  }
  function editIcon(type,e,s,c){const old=(window.rrbFolderCache||[]).find(f=>f.exam===e&&(type==='exam'?f.subject==='__EXAM__':type==='subject'?f.subject===s&&!f.chapter:f.subject===s&&f.chapter===c));ctx={name:c||s||e,edit:true,type,e,s,c,cancelPage:type==='exam'?'home':'subject',oldIcon:old&&old.icon||'📁'};showNewIcon(ctx.name,ctx.oldIcon);}
@@ -131,10 +136,18 @@ js = r"""
   $('rrbRenameAction').onclick=()=>inputDialog('Rename File','Enter the new name for '+name+'.',name,'Rename File',n=>confirmDialog('Confirm Save','Save the new name “'+n+'”?','Confirm Save','primary',()=>rename(type,e,s,c,n),type==='subject'||type==='chapter'?'subject':'home'),type==='subject'||type==='chapter'?'subject':'home');
   $('rrbDeleteAction').onclick=()=>confirmDialog('Delete File Name','You are about to delete: '+name+'.','Delete','danger',()=>confirmDialog('Confirm Delete','Permanently delete “'+name+'” and its folder placements?','Confirm Delete','danger',()=>remove(type,e,s,c),type==='subject'||type==='chapter'?'subject':'home'),type==='subject'||type==='chapter'?'subject':'home');
  };
- // Existing folder cards keep their original dimensions; image icons are contained in the same icon box.
+ // Render stored image icons as images rather than exposing their data URI as text.
+ function iconFor(e,s,c){const f=(window.rrbFolderCache||[]).find(x=>x.exam===e&&x.subject===s&&(x.chapter||'')===(c||''));return f&&f.icon?f.icon:'';}
+ function applyFolderIcons(){
+  const grid=$('examGrid');if(grid)grid.querySelectorAll('.exam').forEach(card=>{const name=(card.querySelector('strong')||card).textContent.trim();const meta=iconFor(name,'__EXAM__','');const item=(window.exams||[]).find(x=>x[0]===name);const value=meta||item&&item[1]||'';const ico=card.querySelector('.ico');if(ico&&typeof value==='string'&&value.startsWith('data:image/'))ico.innerHTML='<img alt="" src="'+value+'">';});
+  const sg=$('subjectGrid');if(sg)sg.querySelectorAll('.rrb-admin-folder-row > .subject').forEach(card=>{const b=card.querySelector('b');if(!b)return;const name=b.textContent.replace(/^📁\\s*/,'').trim();const value=iconFor(currentExam,name,'');if(value.startsWith('data:image/'))b.innerHTML='<img alt="" src="'+value+'"> '+esc(name);});
+  const cg=$('chapterGrid');if(cg)cg.querySelectorAll('.rrb-admin-folder-row > .subject').forEach(card=>{const b=card.querySelector('b');if(!b)return;const name=b.textContent.replace(/^📁\\s*/,'').trim();const value=iconFor(currentExam,currentSubject,name);if(value.startsWith('data:image/'))b.innerHTML='<img alt="" src="'+value+'"> '+esc(name);});
+ }
  const priorRender=window.renderExams;
- if(priorRender)window.renderExams=function(list){priorRender.apply(this,arguments);const source=list||window.exams||[];Array.from(document.querySelectorAll('#examGrid .exam')).forEach((b,i)=>{const item=source[i],ico=b.querySelector('.ico');if(item&&ico&&typeof item[1]==='string'&&item[1].startsWith('data:image/'))ico.innerHTML='<img alt="" src="'+item[1]+'">';});};
- const css=document.createElement('style');css.textContent='#examGrid .exam .ico img{width:28px;height:28px;object-fit:contain;display:block}';document.head.appendChild(css);
+ if(priorRender)window.renderExams=function(list){priorRender.apply(this,arguments);setTimeout(applyFolderIcons,0);};
+ const priorOpenExam=window.openExam;if(priorOpenExam)window.openExam=function(){priorOpenExam.apply(this,arguments);setTimeout(applyFolderIcons,0);};
+ const priorOpenSubject=window.openSubject;if(priorOpenSubject)window.openSubject=function(){priorOpenSubject.apply(this,arguments);setTimeout(applyFolderIcons,0);};
+ const css=document.createElement('style');css.textContent='#examGrid .exam .ico img{width:28px;height:28px;object-fit:contain;display:block}#subjectGrid .subject b img,#chapterGrid .subject b img{width:28px;height:28px;object-fit:contain;vertical-align:middle;display:inline-block}';document.head.appendChild(css);
  modal.addEventListener('click',e=>{if(e.target===modal)close();});
  document.addEventListener('keydown',e=>{if(e.key==='Escape'&&modal.classList.contains('open'))close();});
 })();
