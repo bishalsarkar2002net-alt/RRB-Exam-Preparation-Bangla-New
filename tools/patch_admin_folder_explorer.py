@@ -110,7 +110,7 @@ js=r"""
    if(typeof rrbSubjectMap!=='undefined'&&p.exam&&p.subject){if(!rrbSubjectMap[p.exam])rrbSubjectMap[p.exam]=[];if(!rrbSubjectMap[p.exam].includes(p.subject))rrbSubjectMap[p.exam].push(p.subject);}
    if(typeof chapterBank!=='undefined'&&p.subject&&p.chapter){if(!chapterBank[p.subject])chapterBank[p.subject]=[];if(!chapterBank[p.subject].includes(p.chapter))chapterBank[p.subject].push(p.chapter);}
   }));
-  if(!window.rrbHomeRefreshing)setTimeout(()=>{if(typeof window.renderExams==='function')window.renderExams();refreshVisibleFolders();},0);
+  if(!window.rrbHomeRefreshing&&!window.rrbFolderMutationInProgress)setTimeout(()=>{if(typeof window.renderExams==='function')window.renderExams();refreshVisibleFolders();},0);
  }
  function mergeFolders(items){
   items.forEach(f=>{
