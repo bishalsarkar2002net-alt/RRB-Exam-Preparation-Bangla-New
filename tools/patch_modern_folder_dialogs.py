@@ -81,7 +81,7 @@ js = r"""
   const preview=iconValue.indexOf('data:image/')===0?'<img src="'+iconValue+'">':esc(iconValue);
   show('Confirm Save',ctx&&ctx.edit?'Update the icon for “'+name+'” across signed-in accounts.':'The new file will be published to all signed-in accounts.','<div class="rrb-icon-row"><div class="rrb-icon-preview">'+preview+'</div><div class="rrb-confirm-name">'+esc(name)+'</div></div>',[
    {label:'Cancel',run:()=>cancelTo(ctx&&ctx.cancelPage||'home')},
-   {label:'Confirm Save',kind:'primary',run:()=>{if(ctx&&ctx.edit){const x=ctx;saveFolder(x.e,x.s,x.c,iconValue);window.rrbFolderMutationInProgress=true;close();setTimeout(()=>{window.rrbFolderMutationInProgress=false;if(typeof window.rrbApplyFolderIcons==='function')window.rrbApplyFolderIcons();},1200);}else{saveFolder(name,'__EXAM__','',iconValue);close();setTimeout(refresh,150);}}}
+   {label:'Confirm Save',kind:'primary',run:()=>{if(ctx&&ctx.edit){const x=ctx;window.rrbFolderMutationInProgress=true;saveFolder(x.e,x.s,x.c,iconValue);close();setTimeout(()=>{window.rrbFolderMutationInProgress=false;if(typeof window.rrbApplyFolderIcons==='function')window.rrbApplyFolderIcons();},1200);}else{saveFolder(name,'__EXAM__','',iconValue);close();setTimeout(refresh,150);}}}
   ]);
  }
  $('rrbFolderIconPicker').addEventListener('change',e=>{
