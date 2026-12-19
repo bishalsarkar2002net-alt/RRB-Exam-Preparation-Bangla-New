@@ -90,12 +90,13 @@ js = r"""
   setTimeout(()=>{el.classList.remove('visible','done');el.style.transform='';el.style.opacity='';},260);
  }
  async function refreshHome(){
+  window.rrbHomeRefreshing=true;
   const jobs=[];
   if(typeof window.syncLiveContent==='function')jobs.push(Promise.resolve().then(()=>window.syncLiveContent()));
-  try{const a=native();if(a){if(typeof a.loadQuestionBank==='function')a.loadQuestionBank();if(typeof a.loadQuestionFolders==='function')a.loadQuestionFolders();if(typeof a.startQuestionFolderListener==='function')a.startQuestionFolderListener();if(typeof a.startPublishedQuestionListener==='function')a.startPublishedQuestionListener();if(typeof a.getStudentProfile==='function')a.getStudentProfile();}}catch(e){}
-  if(typeof window.renderExams==='function')try{window.renderExams();}catch(e){}
+  try{const a=native();if(a){if(typeof a.loadQuestionBank==='function')a.loadQuestionBank();if(typeof a.loadQuestionFolders==='function')a.loadQuestionFolders();if(typeof a.getStudentProfile==='function')a.getStudentProfile();}}catch(e){}
   await Promise.allSettled(jobs);
-  await new Promise(resolve=>setTimeout(resolve,700));
+  await new Promise(resolve=>setTimeout(resolve,900));
+  window.rrbHomeRefreshing=false;
   if(typeof window.renderExams==='function')try{window.renderExams();}catch(e){}
   if(typeof window.rrbRefreshFolders==='function')try{window.rrbRefreshFolders();}catch(e){}
  }
