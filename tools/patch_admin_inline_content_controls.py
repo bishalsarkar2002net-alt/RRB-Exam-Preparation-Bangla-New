@@ -323,6 +323,60 @@ if "public void startQuestionFolderListener()" not in j:
 """
     j = j[:close] + methods + "\n" + j[close:]
 
+
+# Final Admin Mode visibility and action-sheet correction.
+fix = r"""
+<style id="rrb-admin-mode-menu-visibility-fix">
+html:not([data-rrb-admin-theme]) .rrb-admin-dot,
+html:not([data-rrb-admin-theme]) .rrb-admin-add,
+html:not([data-rrb-admin-theme]) #rrbAddExamBtn,
+html:not([data-rrb-admin-theme]) .rrb-context-question-menu,
+html:not([data-rrb-admin-theme]) .rrb-context-add,
+html:not([data-rrb-admin-theme]) #rrbChapterAddQuestion { display:none !important; }
+html[data-rrb-admin-theme] .rrb-admin-folder-row > .rrb-admin-dot { display:inline-flex !important; }
+</style>
+<script id="rrb-admin-mode-menu-visibility-fix">
+(function(){
+ const $=id=>document.getElementById(id), root=document.documentElement;
+ const allowed=()=>{const r=window.rrbQuestionAdminState||{},b=$('rrbAdminThemeSwitch');return !!r.admin&&!!r.verified&&!!b&&b.getAttribute('aria-checked')==='true'&&!!root.getAttribute('data-rrb-admin-theme');};
+ let sheet=null;
+ function close(){if(sheet)sheet.remove();sheet=null;}
+ function menu(title,items,run){
+  close();sheet=document.createElement('div');
+  sheet.style.cssText='position:fixed;inset:0;z-index:2147482000;background:#0008;display:flex;align-items:flex-end;justify-content:center;padding:14px;box-sizing:border-box';
+  const p=document.createElement('div');p.style.cssText='width:100%;max-width:440px;background:var(--card,#fff);color:var(--text,#172033);border-radius:18px;padding:16px;box-shadow:0 12px 40px #0005';
+  const h=document.createElement('b');h.textContent=title;p.appendChild(h);
+  items.forEach(a=>{const b=document.createElement('button');b.type='button';b.textContent=a[0];b.style.cssText='display:block;width:100%;text-align:left;padding:13px;margin:7px 0;border:1px solid var(--line,#dbe2ea);border-radius:11px;background:var(--bg,#f8fafc);color:var(--text,#172033);font:inherit;font-weight:650';b.onclick=()=>{close();if(allowed())run(a[1]);};p.appendChild(b);});
+  const c=document.createElement('button');c.type='button';c.textContent='Cancel';c.style.cssText='width:100%;padding:11px;border:0;background:transparent;color:var(--muted,#64748b);font:inherit';c.onclick=close;p.appendChild(c);
+  sheet.onclick=e=>{if(e.target===sheet)close();};sheet.appendChild(p);document.body.appendChild(sheet);
+ }
+ function callWithAction(fn,args,code){
+  if(typeof fn!=='function')return;
+  const original=window.prompt;let first=true;
+  window.prompt=function(msg,def){if(first){first=false;return code;}return original.call(window,msg,def);};
+  try{fn.apply(window,args);}finally{window.prompt=original;}
+ }
+ const oldFolder=window.rrbFolderMenu;
+ window.rrbFolderMenu=function(type,e,s,c){if(!allowed())return;menu('Folder options: '+(c||s||e),[['Rename','R'],['Move','M'],['Delete','D']],v=>callWithAction(oldFolder,[type,e,s,c],v));};
+ const oldQuestion=window.rrbContextQuestionMenu;
+ window.rrbContextQuestionMenu=function(id){if(!allowed())return;menu('Question options',[['Edit','E'],['Move','M'],['Delete','D'],['Publish / Unpublish','P'],['Duplicate','C']],v=>callWithAction(oldQuestion,[id],v));};
+ function sync(){
+  const on=allowed();
+  document.querySelectorAll('.rrb-admin-dot,.rrb-admin-add,#rrbAddExamBtn,.rrb-context-question-menu,.rrb-context-add,#rrbChapterAddQuestion').forEach(el=>el.style.display=on?'':'none');
+  document.querySelectorAll('body *').forEach(el=>{if(el.children.length)return;const t=String(el.textContent||'').replace(/\\s+/g,' ').trim();if(/^New questions ready\\s*[•·]/i.test(t))el.style.display=on?'':'none';});
+  if(!on)close();
+ }
+ const oldState=window.onQuestionAdminState;
+ window.onQuestionAdminState=function(v){if(oldState)oldState.apply(this,arguments);setTimeout(sync,0);};
+ const obs=new MutationObserver(sync);
+ function init(){obs.observe(root,{attributes:true,attributeFilter:['data-rrb-admin-theme']});obs.observe(document.body,{childList:true,subtree:true});const sw=$('rrbAdminThemeSwitch');if(sw)new MutationObserver(sync).observe(sw,{attributes:true,attributeFilter:['aria-checked']});sync();}
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init,{once:true});else init();
+})();
+</script>
+"""
+if 'id="rrb-admin-mode-menu-visibility-fix"' not in h:
+    h = h.replace("</body>", fix + "\\n</body>", 1)
+
 hp.write_text(h, encoding="utf-8")
 jp.write_text(j, encoding="utf-8")
 print("Added compact in-card menus, Rename/Delete/Move actions, live folder metadata sync, and automatic Exam/Subject/Chapter counts.")
