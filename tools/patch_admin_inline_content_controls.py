@@ -253,7 +253,7 @@ js = r"""
  const oldAdminState=window.onQuestionAdminState;
  window.onQuestionAdminState=function(v){if(oldAdminState)oldAdminState.apply(this,arguments);setTimeout(syncAdminControls,0);setTimeout(refreshCounts,100);};
  const observer=new MutationObserver(()=>{syncAdminControls();if(window.__rrbCountQueued)return;window.__rrbCountQueued=true;requestAnimationFrame(()=>{window.__rrbCountQueued=false;refreshCounts();});});
- if(document.documentElement)observer.observe(document.documentElement,{childList:true,subtree:true});
+ if(document.documentElement)observer.observe(document.documentElement,{childList:true,subtree:true,attributes:true,attributeFilter:['aria-checked','data-rrb-admin-theme']});
  document.addEventListener('DOMContentLoaded',()=>{setTimeout(refreshCounts,250);setTimeout(syncAdminControls,250);});
  const oldLogin=window.rrbAccountLoggedIn;
  if(oldLogin)window.rrbAccountLoggedIn=function(){const r=oldLogin.apply(this,arguments);setTimeout(()=>{if(native()){native().loadQuestionFolders();native().startQuestionFolderListener();native().startPublishedQuestionListener();}refreshCounts();},450);return r;};
