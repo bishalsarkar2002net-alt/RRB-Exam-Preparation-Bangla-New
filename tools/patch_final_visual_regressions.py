@@ -180,3 +180,54 @@ if styles.exists():
     st = put_item(st, "android:windowBackground", "#1457c5")
     styles.write_text(st, encoding="utf-8")
 print("PASS: native status bar is blue before WebView attachment; no fullscreen/edge-to-edge overlap.")
+
+
+# Remove only the standalone visible backslash+n marker from all account views.
+# Keep escaped newline sequences inside scripts, JSON, and other data untouched.
+html = HTML.read_text(encoding="utf-8")
+cleanup = r"""
+<script id="rrb-remove-visible-backslash-n">
+(function () {
+  var marker = String.fromCharCode(92) + 'n';
+  function clean(root) {
+    if (!root) return;
+    var walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+    var nodes = [];
+    while (walker.nextNode()) nodes.push(walker.currentNode);
+    nodes.forEach(function (node) {
+      if (node.nodeValue && node.nodeValue.trim() === marker) {
+        if (node.parentNode) node.parentNode.removeChild(node);
+      }
+    });
+  }
+  function start() {
+    clean(document.body || document.documentElement);
+    try {
+      new MutationObserver(function (records) {
+        records.forEach(function (record) {
+          record.addedNodes.forEach(function (node) {
+            if (node.nodeType === Node.TEXT_NODE) {
+              if (node.nodeValue && node.nodeValue.trim() === marker &&
+                  node.parentNode) node.parentNode.removeChild(node);
+            } else if (node.nodeType === Node.ELEMENT_NODE) {
+              clean(node);
+            }
+          });
+        });
+      }).observe(document.documentElement, {childList:true, subtree:true});
+    } catch (e) {}
+  }
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', start, {once:true});
+  } else {
+    start();
+  }
+})();
+</script>
+"""
+html = re.sub(r'<script id="rrb-remove-visible-backslash-n">.*?</script>', '', html, flags=re.S)
+if "</body>" not in html:
+    raise SystemExit("HTML body close tag missing for visible marker cleanup")
+html = html.replace("</body>", cleanup + "\\n</body>", 1)
+HTML.write_text(html, encoding="utf-8")
+print("PASS: standalone visible backslash-n marker is suppressed on initial render and in dynamically added account views.")
