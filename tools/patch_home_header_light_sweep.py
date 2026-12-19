@@ -5,8 +5,8 @@ p = Path("app/src/main/assets/index.html")
 s = p.read_text(encoding="utf-8")
 
 # Replace this feature as a unit so stale/broken copies cannot survive a rebuild.
-s = re.sub(r'<style id="rrb-home-header-light-sweep-css">.*?</style>\\s*', '', s, flags=re.S)
-s = re.sub(r'<script id="rrb-home-header-light-sweep">.*?</script>\\s*', '', s, flags=re.S)
+s = re.sub(r'<style id="rrb-home-header-light-sweep-css">.*?</style>', '', s, flags=re.S)
+s = re.sub(r'<script id="rrb-home-header-light-sweep">.*?</script>', '', s, flags=re.S)
 
 style = r"""
 <style id="rrb-home-header-light-sweep-css">
@@ -179,8 +179,8 @@ if "</head>" not in s:
 if "</body>" not in s:
     raise SystemExit("HTML body closing tag not found; refusing unsafe insertion")
 
-s = s.replace("</head>", style + "\\n</head>", 1)
-s = s.replace("</body>", script + "\\n</body>", 1)
+s = s.replace("</head>", style + chr(10) + "</head>", 1)
+s = s.replace("</body>", script + chr(10) + "</body>", 1)
 
 # Fail the build if the source markup needed by the animation has changed.
 for marker in (
