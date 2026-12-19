@@ -183,8 +183,8 @@ jobs:
           python3 tools/patch_admin_inline_content_controls.py
           python3 tools/patch_modern_folder_dialogs.py
           python3 tools/patch_final_visual_regressions.py
-          python3 tools/patch_admin_bottom_nav_overlap.py
           python3 tools/patch_webview_top_surface.py
+          python3 tools/patch_admin_bottom_nav_overlap.py
           python3 tools/validate_question_bank.py
           python3 tools/validate_html_javascript.py
           python3 tools/validate_app_configuration.py
