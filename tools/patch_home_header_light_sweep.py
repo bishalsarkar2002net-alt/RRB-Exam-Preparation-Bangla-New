@@ -51,7 +51,7 @@ script = r"""
     { key: 'title', wait: 350 },
     { key: 'subtitle', wait: 15000 }
   ];
-  var stepIndex = 0, timer = null, overlay = null;
+  var stepIndex = 0, timer = null, overlay = null, activeKey = null;
   var generation = 0, retryCount = 0, restartTimer = null;
 
   function homeElement() { return document.getElementById('home'); }
@@ -84,6 +84,7 @@ script = r"""
   function clearOverlay() {
     if (overlay && overlay.parentNode) overlay.parentNode.removeChild(overlay);
     overlay = null;
+    activeKey = null;
   }
   function clearTimer() {
     if (timer !== null) { clearTimeout(timer); timer = null; }
@@ -136,6 +137,7 @@ script = r"""
     }
     retryCount = 0;
     overlay = createOverlay(target);
+    activeKey = step.key;
     timer = setTimeout(function () {
       if (token !== generation) return;
       clearOverlay();
@@ -169,7 +171,7 @@ script = r"""
   window.addEventListener('focus', scheduleRestart);
   window.addEventListener('resize', function () {
     if (overlay) {
-      var target = findTarget(steps[(stepIndex + steps.length - 1) % steps.length].key);
+      var target = activeKey ? findTarget(activeKey) : null;
       if (target) {
         var rect = target.getBoundingClientRect();
         overlay.style.left = rect.left + 'px';
