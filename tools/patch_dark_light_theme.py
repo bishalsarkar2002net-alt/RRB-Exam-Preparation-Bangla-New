@@ -3,6 +3,28 @@ from pathlib import Path
 p = Path("app/src/main/assets/index.html")
 s = p.read_text(encoding="utf-8")
 
+# Apply the saved theme before the browser's first paint. The DOMContentLoaded
+# handler below remains responsible for the toggle button and normal updates.
+bootstrap = r"""
+<script id="rrb-theme-prepaint-bootstrap">
+(function(){
+  try {
+    var saved = localStorage.getItem('rrb_app_theme') === 'dark' ? 'dark' : 'light';
+    var root = document.documentElement;
+    root.setAttribute('data-rrb-theme', saved);
+    root.style.colorScheme = saved;
+  } catch (e) {
+    document.documentElement.setAttribute('data-rrb-theme', 'light');
+    document.documentElement.style.colorScheme = 'light';
+  }
+})();
+</script>
+"""
+if 'id="rrb-theme-prepaint-bootstrap"' not in s:
+    if "<head>" not in s:
+        raise SystemExit("Could not find <head> in app HTML")
+    s = s.replace("<head>", "<head>\n" + bootstrap, 1)
+
 style = r"""
 <style id="rrb-theme-style">
 :root{color-scheme:light}
