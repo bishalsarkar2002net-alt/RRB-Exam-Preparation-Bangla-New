@@ -65,10 +65,10 @@ js = r"""
  }
  function saveFolder(e,s,c,icon){if(native())native().saveQuestionFolder(JSON.stringify({id:encodeURIComponent(e+'|'+s+'|'+(c||'')).replace(/%/g,'_'),exam:e,subject:s,chapter:c||'',icon:icon||''}));}
  function refresh(){if(typeof window.renderExams==='function')window.renderExams();if(typeof window.rrbRefreshFolders==='function')window.rrbRefreshFolders();}
- function showNewIcon(name){
-  iconValue='📁';pendingFile=null;
+ function showNewIcon(name,existingIcon){
+  iconValue=existingIcon||'📁';pendingFile=null;
   const preview=()=>iconValue.indexOf('data:image/')===0?'<img src="'+iconValue+'">':esc(iconValue);
-  show('New File Icon','Choose an emoji, symbol, or select an image from your device.','<div class="rrb-icon-row"><div class="rrb-icon-preview" id="rrbIconPreview">'+preview()+'</div><input id="rrbDialogIcon" class="rrb-dialog-input" maxlength="16" value="📁" aria-label="File icon"><button type="button" class="rrb-pick-icon" id="rrbPickIcon" aria-label="Choose image">＋</button></div>',[
+  show(ctx&&ctx.edit?'Edit Folder Icon':'New File Icon','Choose an emoji, symbol, or select an image from your device.','<div class="rrb-icon-row"><div class="rrb-icon-preview" id="rrbIconPreview">'+preview()+'</div><input id="rrbDialogIcon" class="rrb-dialog-input" maxlength="16" value="'+esc(iconValue.indexOf('data:image/')===0?'':iconValue)+'" aria-label="File icon"><button type="button" class="rrb-pick-icon" id="rrbPickIcon" aria-label="Choose image">＋</button></div>',[
    {label:'Cancel',run:()=>cancelTo('home')},
    {label:'Save',kind:'primary',run:()=>{const v=$('rrbDialogIcon');if(v&&v.value.trim())iconValue=v.value.trim();showConfirmNew(name);}}
   ]);
@@ -107,11 +107,13 @@ js = r"""
    (window.rrbFolderCache||[]).filter(f=>f.exam===e).forEach(f=>{const old=f.id||folderId(f.exam,f.subject,f.chapter);const x=Object.assign({},f,{exam:n,id:folderId(n,f.subject,f.chapter)});native().saveQuestionFolder(JSON.stringify(x));native().deleteQuestionFolder(old);});
    native().saveQuestionFolder(JSON.stringify({id:folderId(n,'__EXAM__',''),exam:n,subject:'__EXAM__',chapter:'',icon:(window.rrbFolderCache||[]).find(f=>f.exam===e&&f.subject==='__EXAM__')?.icon||'📁'}));
   }else if(type==='subject'){
+   if(typeof rrbSubjectMap!=='undefined'&&rrbSubjectMap[e])rrbSubjectMap[e]=rrbSubjectMap[e].map(x=>x===s?n:x);
    if(window.rrbFolderCache)window.rrbFolderCache.filter(f=>f.exam===e&&f.subject===s).forEach(f=>{const old=f.id||folderId(f.exam,f.subject,f.chapter);const x=Object.assign({},f,{subject:n,id:folderId(e,n,f.chapter)});native().saveQuestionFolder(JSON.stringify(x));native().deleteQuestionFolder(old);});
    else {saveFolder(e,n,'');native().deleteQuestionFolder(folderId(e,s,''));}
-  }else{saveFolder(e,s,n);native().deleteQuestionFolder(folderId(e,s,c));}
+  }else{if(typeof chapterBank!=='undefined'&&chapterBank[s])chapterBank[s]=chapterBank[s].map(x=>x===c?n:x);saveFolder(e,s,n);native().deleteQuestionFolder(folderId(e,s,c));}
   close();setTimeout(()=>{if(type==='exam')refresh();else if(type==='subject')openExam(e);else openSubject(s);},180);
  }
+ function editIcon(type,e,s,c){const old=(window.rrbFolderCache||[]).find(f=>f.exam===e&&(type==='exam'?f.subject==='__EXAM__':type==='subject'?f.subject===s&&!f.chapter:f.subject===s&&f.chapter===c));ctx={name:c||s||e,edit:true,type,e,s,c,oldIcon:old&&old.icon||'📁'};showNewIcon(ctx.name,ctx.oldIcon);}
  function remove(type,e,s,c){
   deleteQuestions(type,e,s,c);
   if(type==='exam'){if(window.rrbUnregisterExam)window.rrbUnregisterExam(e);(window.rrbFolderCache||[]).filter(f=>f.exam===e).forEach(f=>native().deleteQuestionFolder(f.id));}
@@ -120,9 +122,10 @@ js = r"""
   close();setTimeout(()=>{if(type==='exam')refresh();else if(type==='subject')openExam(e);else openSubject(s);},180);
  }
  window.rrbFolderMenu=function(type,e,s,c){
-  if(!window.rrbQuestionAdminState||!window.rrbQuestionAdminState.admin)return;
+  if(!adminOn())return;
   const name=c||s||e;
-  show('Folder options: '+name,'Choose an action for this folder.','<div class="rrb-action-list"><button id="rrbRenameAction">Rename</button><button id="rrbDeleteAction" class="danger">Delete</button></div>',[{label:'Cancel',run:()=>close()}]);
+  show('Folder options: '+name,'Choose an action for this folder.','<div class="rrb-action-list"><button id="rrbRenameAction">Rename</button><button id="rrbEditAction">Edit</button><button id="rrbDeleteAction" class="danger">Delete</button></div>',[{label:'Cancel',run:()=>close()}]);
+  $('rrbEditAction').onclick=()=>editIcon(type,e,s,c);
   $('rrbRenameAction').onclick=()=>inputDialog('Rename File','Enter the new name for '+name+'.',name,'Rename File',n=>confirmDialog('Confirm Save','Save the new name “'+n+'”?','Confirm Save','primary',()=>rename(type,e,s,c,n),type==='subject'||type==='chapter'?'subject':'home'),type==='subject'||type==='chapter'?'subject':'home');
   $('rrbDeleteAction').onclick=()=>confirmDialog('Delete File Name','You are about to delete: '+name+'.','Delete','danger',()=>confirmDialog('Confirm Delete','Permanently delete “'+name+'” and its folder placements?','Confirm Delete','danger',()=>remove(type,e,s,c),type==='subject'||type==='chapter'?'subject':'home'),type==='subject'||type==='chapter'?'subject':'home');
  };
