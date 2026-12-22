@@ -57,8 +57,13 @@ script = r"""
  }
  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', install, {once:true});
  else install();
- const observer = new MutationObserver(() => refresh());
- observer.observe(document.documentElement, {childList:true, subtree:true});
+ const observer = new MutationObserver(() => {
+  if (window.__rrbChapterCountRefreshQueued) return;
+  window.__rrbChapterCountRefreshQueued = true;
+  Promise.resolve().then(() => { window.__rrbChapterCountRefreshQueued = false; refresh(); });
+ });
+ const observedGrid = document.getElementById('chapterGrid');
+ if (observedGrid) observer.observe(observedGrid, {childList:true, subtree:true});
  window.addEventListener('rrb-question-bank-updated', refresh);
  window.rrbRefreshChapterQuestionCounts = refresh;
 })();
