@@ -252,3 +252,5 @@ jobs:
 # Rebuild after using the current WebView exam state in folder reliability repair.
 
 # Final verification build requested on 2026-12-23.
+
+# Rebuild after Firebase native bridge compile fixes.
