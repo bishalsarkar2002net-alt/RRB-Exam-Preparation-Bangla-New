@@ -297,7 +297,7 @@ native_methods = r"""
 # never suppress the other methods required by the realtime-sync patch.
 def find_method_blocks(source):
     found = {}
-    pattern = re.compile(r"(?m)^\s*(?:@JavascriptInterface\s*)?((?:private|public|protected)\s+[^;{}]+?\([^;{}]*?\)\s*\{)")
+    pattern = re.compile(r"(?m)^\s*(?:@JavascriptInterface\s*)?((?:private|public|protected)\s+[^;{}]+?\([^;{}]*?\)\s*(?:throws\s+[\w.,\s]+)?\{)")
     for match in pattern.finditer(source):
         header = match.group(1).strip()
         name_match = re.search(r"([A-Za-z_$][\w$]*)\s*\([^()]*\)\s*\{$", header)
@@ -371,6 +371,9 @@ for method_name, blocks in required.items():
         missing_blocks.extend(blocks)
 if missing_blocks:
     java = java[:close] + "\n" + "\n".join(missing_blocks) + "\n" + java[close:]
+
+# Normalize duplicate annotations introduced by overlapping native bridge patches.
+java = re.sub(r"(?m)(?:^\s*@JavascriptInterface\s*\n){2,}", "        @JavascriptInterface\n", java)
 
 # Allow local PDF selection from WebView; the PDF.js parser runs in the web layer.
 if "private android.webkit.ValueCallback<android.net.Uri[]> adminFileCallback;" not in java:
