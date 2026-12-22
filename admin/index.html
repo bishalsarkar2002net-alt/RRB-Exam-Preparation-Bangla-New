@@ -40,7 +40,7 @@ button.secondary{background:#edf3fc;color:#174b91;border:1px solid #d5e0ef}butto
 </div>
 <section id="folders" class="card">
 <h2>Folder Manager</h2>
-<p class="muted">শুধু অনুমোদিত Admin / Super Admin ফোল্ডার তৈরি, নাম পরিবর্তন ও মুছতে পারবেন। ফোল্ডার মুছলে প্রকাশিত প্রশ্ন মুছবে না।</p>
+<p class="muted">শুধু অনুমোদিত Admin / Super Admin ফোল্ডার তৈরি, নাম পরিবর্তন ও মুছতে পারবেন। মুছলে ওই ফোল্ডারের question path সরবে; অন্য ফোল্ডারে যুক্ত প্রশ্ন অক্ষত থাকবে।</p>
 <label>Folder Type</label><select id="folderType" onchange="folderTypeChanged()"><option value="exam">Exam Folder</option><option value="subject">Subject Folder</option><option value="fullMock">Full Mock Test Folder</option><option value="chapter">Chapter Folder</option></select>
 <label>Exam</label><select id="folderExam"><option>ALP</option><option>Technician</option><option>NTPC G</option><option>NTPC UG</option><option>Group D</option><option>RPF</option><option>JE</option></select>
 <label id="newExamLabel" class="hidden">New Exam Name</label><input id="newExamName" class="hidden" placeholder="Enter new exam name">
@@ -75,15 +75,26 @@ button.secondary{background:#edf3fc;color:#174b91;border:1px solid #d5e0ef}butto
 <script type="module">
 import {initializeApp} from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js';
 import {getAuth,signInWithEmailAndPassword,signOut,sendEmailVerification, reload} from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js';
-import {getFirestore,collection,doc,getDoc,getDocs,setDoc,deleteDoc,serverTimestamp,query,where,writeBatch} from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js';
+import {getFirestore,collection,doc,getDoc,getDocs,setDoc,deleteDoc,serverTimestamp,query,where,writeBatch,onSnapshot} from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js';
 const firebaseConfig={apiKey:"AIzaSyAvI4C2-68lsH3xtWJ8XgHwbEBepsLcDhQ",authDomain:"rrb-exam-preparation-bangla.firebaseapp.com",projectId:"rrb-exam-preparation-bangla",storageBucket:"rrb-exam-preparation-bangla.firebasestorage.app",messagingSenderId:"298501564451"};
 const app=initializeApp(firebaseConfig),auth=getAuth(app),db=getFirestore(app);
 const OWNER='bishalsarkar2002.net@gmail.com',EXAMS=['ALP','Technician','NTPC G','NTPC UG','Group D','RPF','JE'];
-let owner=false,admin=false,placements=[],bank=[];
+let owner=false,admin=false,placements=[],bank=[],stopFolderWatch=null,stopBankWatch=null,folderReloadTimer=null;
 const $=id=>document.getElementById(id), esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function status(id,msg){$(id).textContent=msg||''}
 async function login(){try{status('loginStatus','Signing in…');await signInWithEmailAndPassword(auth,$('email').value.trim().toLowerCase(),$('password').value);await gate()}catch(e){status('loginStatus',e.message)}}
 window.login=login;
+function startAdminRealtime(){
+ if(stopFolderWatch||stopBankWatch)return;
+ stopFolderWatch=onSnapshot(collection(db,'questionFolders'),()=>{
+  if(folderReloadTimer)clearTimeout(folderReloadTimer);
+  folderReloadTimer=setTimeout(()=>loadFolders().catch(e=>status('folderStatus','Live folder sync failed: '+e.message)),120);
+ },e=>status('folderStatus','Firebase folder listener error: '+e.message));
+ stopBankWatch=onSnapshot(collection(db,'questionBank'),snap=>{
+  bank=snap.docs.map(d=>({id:d.id,...d.data()}));
+  if(!$('bank').classList.contains('hidden'))renderBank();
+ },e=>status('editorStatus','Firebase question listener error: '+e.message));
+}
 async function gate(){
  const u=auth.currentUser;if(!u)return;
  $('loginCard').classList.add('hidden');$('app').classList.remove('hidden');$('who').textContent=u.email;
@@ -98,7 +109,7 @@ async function gate(){
  if(!admin){$('adminApp').classList.add('hidden');status('role','This Gmail has no admin permission.');return;}
  $('role').textContent=owner?'Super Admin':'Question Admin';
  $('adminApp').classList.remove('hidden');$('adminTab').classList.toggle('hidden',!owner);
- try{await loadBank();}catch(e){status('editorStatus','Question Bank load error: '+e.message);}try{await loadFolders();}catch(e){status('folderStatus','Folder list load error: '+e.message);}
+ try{await loadBank();}catch(e){status('editorStatus','Question Bank load error: '+e.message);}try{await loadFolders();}catch(e){status('folderStatus','Folder list load error: '+e.message);}startAdminRealtime();
  if(owner){try{await loadAdmins();}catch(e){status('adminStatus','Admin list load error: '+e.message);}}
 }
 window.sendVerify=async()=>{try{await sendEmailVerification(auth.currentUser);status('verifyStatus','Verification email sent. Check Gmail.')}catch(e){status('verifyStatus',e.message)}};
@@ -134,9 +145,9 @@ function folderMatchesPath(f,p){
 }
 function applyFolderRename(f,oldF,newF){
  if(oldF.type==='exam'&&f.exam===oldF.exam)f.exam=newF.exam;
- else if((oldF.type==='subject'||oldF.type==='fullMock')&&f.exam===oldF.exam&&f.subject===oldF.subject)f.subject=newF.subject;
- else if(oldF.type==='chapter'&&f.exam===oldF.exam&&f.subject===oldF.subject&&f.chapter===oldF.chapter)f.chapter=newF.chapter;
- if(f.type==='chapter'&&oldF.type==='fullMock'&&f.exam===oldF.exam&&f.subject===oldF.subject)f.subject=newF.subject;
+ else if((oldF.type==='subject'||oldF.type==='fullMock')&&f.exam===oldF.exam&&f.subject===oldF.subject){f.exam=newF.exam;f.subject=newF.subject;}
+ else if(oldF.type==='chapter'&&f.exam===oldF.exam&&f.subject===oldF.subject&&f.chapter===oldF.chapter){f.exam=newF.exam;f.subject=newF.subject;f.chapter=newF.chapter;f.parentType=newF.parentType||f.parentType;}
+ if(f.type==='chapter'&&oldF.type==='fullMock'&&f.exam===oldF.exam&&f.subject===oldF.subject){f.exam=newF.exam;f.subject=newF.subject;}
  return f;
 }
 function placementAffected(p,oldF){
@@ -168,7 +179,7 @@ window.saveFolder=async function(){
     for(const f0 of impacted){const f=applyFolderRename({...f0},old,next),newDocId=folderId(f.type,f.exam,f.subject,f.chapter);f.id=newDocId;f.updatedBy=auth.currentUser.email;f.updatedAt=serverTimestamp();ops.push(b=>b.set(doc(db,'questionFolders',newDocId),f,{merge:true}));if(f0.id!==newDocId)ops.push(b=>b.delete(doc(db,'questionFolders',f0.id)));}
     const qs=await getDocs(collection(db,'questionBank'));
     for(const qd of qs.docs){const q=qd.data(),ps=Array.isArray(q.placements)?q.placements:[];if(!ps.some(p=>placementAffected(p,old)))continue;
-     const updated=ps.map(p=>placementAffected(p,old)?{...p,...(old.type==='exam'?{exam:next.exam}:old.type==='chapter'?{chapter:next.chapter}:{subject:next.subject})}:p);
+     const updated=ps.map(p=>placementAffected(p,old)?{...p,...(old.type==='exam'?{exam:next.exam}:old.type==='chapter'?{exam:next.exam,subject:next.subject,chapter:next.chapter}:{exam:next.exam,subject:next.subject})}:p);
      const first=updated[0]||{};ops.push(b=>b.update(doc(db,'questionBank',qd.id),{placements:updated,folders:[...new Set(updated.map(p=>p.exam))],exam:first.exam||q.exam,subject:first.subject||q.subject,chapter:first.chapter||q.chapter,updatedBy:auth.currentUser.email,updatedAt:serverTimestamp()}));
     }
     await commitBatchOps(ops);
@@ -194,7 +205,7 @@ async function loadFolders(){
    const examNode=folders.find(f=>f.type==='exam'&&f.exam===ex);
    const subjects=[...new Set(folders.filter(f=>f.exam===ex&&f.type==='subject').map(f=>f.subject))];
    const mocks=folders.filter(f=>f.exam===ex&&f.type==='fullMock');
-    const nodeButtons=f=>`<button class="secondary" onclick="editFolder('undefined')">Edit</button><button class="danger" onclick="deleteFolder('undefined')">Delete</button>`;
+    const nodeButtons=f=>`<button class="secondary" onclick="editFolder('${encodeURIComponent(f.id)}')">Edit</button><button class="danger" onclick="deleteFolder('${encodeURIComponent(f.id)}')">Delete</button>`;
    return '<div class="item"><b>📁 '+esc(ex)+'</b> '+(examNode?nodeButtons(examNode):'<span class="muted">Legacy exam</span>')+
     subjects.map(s=>{const sf=folders.find(f=>f.exam===ex&&f.type==='subject'&&f.subject===s),chs=folders.filter(f=>f.exam===ex&&f.type==='chapter'&&f.subject===s&&f.parentType!=='fullMock');return '<div class="path">📂 '+esc(s)+' '+(sf?nodeButtons(sf):'')+chs.map(c=>'<div class="path">📄 '+esc(c.chapter)+' '+nodeButtons(c)+'</div>').join('')+'</div>'}).join('')+
     mocks.map(m=>{const chs=folders.filter(f=>f.exam===ex&&f.type==='chapter'&&f.parentType==='fullMock'&&f.subject===m.subject);return '<div class="path">📝 '+esc(m.subject)+' '+nodeButtons(m)+chs.map(c=>'<div class="path">📄 '+esc(c.chapter)+' '+nodeButtons(c)+'</div>').join('')+'</div>'}).join('')+'</div>';
@@ -218,8 +229,15 @@ window.deleteFolder=async function(encodedId){
   const snap=await getDoc(doc(db,'questionFolders',id));if(!snap.exists())return;
   const old=normalizedFolder({id:snap.id,...snap.data()}),allSnap=await getDocs(collection(db,'questionFolders')),all=allSnap.docs.map(d=>normalizedFolder({id:d.id,...d.data()}));
   const targets=all.filter(f=>f.id===id||folderMatchesPath(f,old));
-  await commitBatchOps(targets.map(f=>b=>b.delete(doc(db,'questionFolders',f.id))));
-  status('folderStatus','Folder metadata deleted. Published questions were kept unchanged.');await loadFolders();
+  const ops=targets.map(f=>b=>b.delete(doc(db,'questionFolders',f.id)));
+  const qs=await getDocs(collection(db,'questionBank'));
+  for(const qd of qs.docs){const q=qd.data(),ps=Array.isArray(q.placements)?q.placements:[];if(!ps.some(p=>placementAffected(p,old)))continue;
+   const remaining=ps.filter(p=>!placementAffected(p,old));
+   if(!remaining.length){ops.push(b=>b.delete(doc(db,'questionBank',qd.id)));continue;}
+   const first=remaining[0];ops.push(b=>b.update(doc(db,'questionBank',qd.id),{placements:remaining,folders:[...new Set(remaining.map(p=>p.exam))],exam:first.exam||'',subject:first.subject||'',chapter:first.chapter||'',updatedBy:auth.currentUser.email,updatedAt:serverTimestamp()}));
+  }
+  await commitBatchOps(ops);
+  status('folderStatus','Folder and its question paths deleted from Firebase. Questions linked to other folders were preserved.');await loadFolders();
  }catch(e){status('folderStatus','Folder delete failed: '+e.message);}
 };
 window.addPath=async()=>status('folderStatus','Use Folder Manager to create Exam, Subject, Full Mock Test and Chapter folders.');
