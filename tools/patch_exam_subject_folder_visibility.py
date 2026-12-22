@@ -39,9 +39,13 @@ script = r"""
   }
   function stageChoices(name){
     var stages=(typeof stageConfig!=='undefined'&&stageConfig[name])?stageConfig[name]:[];
-    return stages.filter(function(st){
+    var choices=stages.filter(function(st){
       return /CBT\s*[- ]?\s*[12]/i.test(String(st.id||'')+' '+String(st.label||''));
     });
+    if(choices.length)return choices;
+    var patterns=(typeof rrbFullMockPatterns!=='undefined'&&rrbFullMockPatterns[name])?rrbFullMockPatterns[name]:[];
+    return patterns.filter(function(p){return /CBT\s*[- ]?\s*[12]/i.test(String(p.stage||'')+' '+String(p.label||''));})
+      .map(function(p){return {id:p.stage,label:p.label,detail:p.marks+' Questions • '+p.minutes+' Minutes'};});
   }
   function renderStageButtons(name){
     var stages=stageChoices(name);
