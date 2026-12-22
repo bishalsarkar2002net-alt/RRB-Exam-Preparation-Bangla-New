@@ -82,37 +82,8 @@ js = r"""
   const f=Object.assign({},current,{exam:e,subject:type==='exam'?'__EXAM__':s,chapter:type==='chapter'?c:'',icon:icon.trim()||'📁'});
   f.id=f.id||folderId(f.exam,f.subject,f.chapter);writeFolder(f);refresh(e,s);
  }
- window.rrbFolderMenu=function(type,e,s,c){
-  if(!role())return;
-  const name=type==='exam'?e:type==='subject'?s:c;
-  const choice=prompt('Folder: '+name+'\nR = Rename\nE = Edit icon\nM = Move\nD = Delete');
-  if(!choice)return;
-  const action=choice.trim().toLowerCase();
-  try{
-   if(action==='r'){
-    const value=prompt('New folder name:',name);if(!value||!value.trim()||norm(value)===norm(name))return;
-    renameFolder(type,e,s,c,value.trim());
-   }else if(action==='e')editFolderIcon(type,e,s,c);
-   else if(action==='d'){
-    if(!confirm('Delete "'+name+'" and remove its question placement from this folder?'))return;
-    deleteFolderTree(type,e,s,c);
-   }else if(action==='m'){
-    if(type==='exam'){alert('Exam folder move is not supported.');return;}
-    const ne=prompt('Destination Exam:',e);if(!ne||!ne.trim())return;
-    const ns=type==='subject'?prompt('Destination Subject:',s):prompt('Destination Subject:',s);
-    if(!ns||!ns.trim())return;
-    const nc=type==='chapter'?prompt('Destination Chapter:',c):'';
-    if(type==='chapter'&&(!nc||!nc.trim()))return;
-    const rows=matchingFolders(type,e,s,c);
-    bank().slice().forEach(q=>{
-     let changed=false;const ps=placements(q).map(p=>{if(!same(p,type,e,s,c))return p;changed=true;return Object.assign({},p,{exam:ne.trim(),subject:ns.trim(),...(type==='chapter'?{chapter:nc.trim()}:{})});});
-     if(changed)saveChangedQuestion(q,ps);
-    });
-    rows.forEach(f=>{const old=f.id||folderId(f.exam,f.subject,f.chapter),x=Object.assign({},f,{exam:ne.trim(),subject:ns.trim()});if(type==='chapter')x.chapter=nc.trim();x.id=folderId(x.exam,x.subject,x.chapter);writeFolder(x);deleteFolder(old);});
-    refresh(ne.trim(),ns.trim());
-   }else alert('R, E, M অথবা D লিখুন।');
-  }catch(err){alert('পরিবর্তন সম্পন্ন হয়নি: '+(err&&err.message?err.message:String(err)));}
- };
+ // Do not replace the existing themed Rename / Edit / Delete dialog with browser prompt().
+ // Folder actions remain owned by patch_modern_folder_dialogs and its themed controls.
  // Question-bank entries are the files shown inside chapter folders. Support rename as well as edit/delete.
  const priorQuestionMenu=window.rrbContextQuestionMenu;
  window.rrbContextQuestionMenu=function(id){
