@@ -53,7 +53,7 @@ script = r"""
     hideAll();
     document.getElementById('examPage').classList.remove('hidden');
     document.getElementById('examTitle').textContent = name;
-    var subjects = (window.rrbSubjectMap && window.rrbSubjectMap[name]) || [];
+    var subjects = ((typeof rrbSubjectMap !== 'undefined' && rrbSubjectMap[name]) || (typeof examSubjects !== 'undefined' && examSubjects[name]) || []);
     var cards = subjects.map(function(subject){
       currentSubject = subject; currentChapter = '';
       return {name:subject, count:window.getPool().length};
