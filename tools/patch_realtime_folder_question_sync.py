@@ -8,7 +8,7 @@ imp="import com.google.firebase.firestore.ListenerRegistration;"
 if imp not in s:
     s=s.replace("import com.google.firebase.firestore.FirebaseFirestore;", "import com.google.firebase.firestore.FirebaseFirestore;\n"+imp, 1)
 
-class_match=re.search(r"(public\\s+class\\s+MainActivity[^\\{]*\\{)",s)
+class_match=re.search(r"(public\s+class\s+MainActivity[^\{]*\{)",s)
 if not class_match:
     raise SystemExit("MainActivity class declaration not found")
 fields="\n    private ListenerRegistration rrbQuestionBankListener;\n    private ListenerRegistration rrbQuestionFoldersListener;\n"
@@ -17,7 +17,7 @@ if "rrbQuestionBankListener" not in s:
 
 def replace_native_method(name, replacement):
     global s
-    pattern=r"        @JavascriptInterface\\s+public void "+re.escape(name)+r"\\(\\)\\s*\\{.*?\\n        \\}"
+    pattern=r"        @JavascriptInterface\s+public void "+re.escape(name)+r"\(\)\s*\{.*?\n        \}"
     s2,n=re.subn(pattern,replacement,s,count=1,flags=re.S)
     if n!=1:
         raise SystemExit("Could not safely replace native method "+name)
