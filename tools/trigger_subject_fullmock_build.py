@@ -1,1 +1,1 @@
-print('Trigger build for subject-only Full Mock and complete chapter folders.')
+print('Trigger verified CBT-ratio Full Mock and subject-only partial-count Mock build.')
