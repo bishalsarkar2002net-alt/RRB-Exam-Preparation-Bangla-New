@@ -200,6 +200,7 @@ jobs:
           python3 tools/patch_exam_mock_admin_stability.py
           python3 tools/patch_subject_folder_freeze_fix.py
           python3 tools/patch_folder_mock_reliability.py
+          python3 tools/patch_unified_exam_dialog_theme.py
           python3 tools/patch_final_folder_file_crud.py
           python3 tools/validate_question_bank.py
           python3 tools/validate_html_javascript.py
