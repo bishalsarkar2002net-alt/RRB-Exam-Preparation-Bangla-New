@@ -15,26 +15,16 @@ fields="\n    private ListenerRegistration rrbQuestionBankListener;\n    private
 if "rrbQuestionBankListener" not in s:
     s=s[:class_match.end()]+fields+s[class_match.end():]
 
-def replace_native_method(name, replacement):
-    global s
-    # The admin bridge patch injects these methods before this patch runs.
-    declaration = re.search(
-        r"public\s+void\s+" + re.escape(name) + r"\s*\(\s*\)\s*\{",
-        s
-    )
-    if not declaration:
-        raise SystemExit("Could not find injected native method " + name)
-    opening = s.find("{", declaration.start())
+def find_closing_brace(source, opening):
     depth = 0
     quote = None
     escaped = False
-    closing = -1
-    for i in range(opening, len(s)):
-        ch = s[i]
+    for i in range(opening, len(source)):
+        ch = source[i]
         if quote:
             if escaped:
                 escaped = False
-            elif ch == "\\":
+            elif ch == "\\\\":
                 escaped = True
             elif ch == quote:
                 quote = None
@@ -46,13 +36,35 @@ def replace_native_method(name, replacement):
         elif ch == "}":
             depth -= 1
             if depth == 0:
-                closing = i + 1
-                break
-    if closing < 0:
+                return i
+    return -1
+
+def replace_native_method(name, replacement):
+    global s
+    # First locate the bridge class. If an earlier patch omitted a method,
+    # install it here instead of aborting the entire APK build.
+    bridge = re.search(r"private\\s+class\\s+FirebaseBridge\\b", s)
+    if not bridge:
+        raise SystemExit("FirebaseBridge class not found for " + name)
+    bridge_open = s.find("{", bridge.start())
+    bridge_close = find_closing_brace(s, bridge_open)
+    if bridge_close < 0:
+        raise SystemExit("FirebaseBridge closing brace not found")
+    declaration = re.search(
+        r"public\\s+void\\s+" + re.escape(name) + r"\\s*\\(\\s*\\)\\s*\\{",
+        s[bridge_open:bridge_close]
+    )
+    body = replacement.strip()
+    if not declaration:
+        s = s[:bridge_close] + "\\n" + body + "\\n" + s[bridge_close:]
+        print("Installed missing FirebaseBridge method: " + name)
+        return
+    absolute_start = bridge_open + declaration.start()
+    opening = s.find("{", absolute_start)
+    closing = find_closing_brace(s, opening)
+    if closing < 0 or closing >= bridge_close:
         raise SystemExit("Unbalanced Java method body for " + name)
-    # Keep the existing @JavascriptInterface annotation.
-    body = re.sub(r"^@JavascriptInterface\s*", "", replacement.strip())
-    s = s[:declaration.start()] + body + s[closing:]
+    s = s[:absolute_start] + body + s[closing + 1:]
 
 bank_method=r"""        @JavascriptInterface
         public void loadQuestionBank() {
