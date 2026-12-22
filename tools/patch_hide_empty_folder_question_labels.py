@@ -43,3 +43,5 @@ if "</body>" not in s: raise SystemExit("Missing body close")
 s=s.replace("</body>",js+"\n</body>",1)
 p.write_text(s,encoding="utf-8")
 print("PASS: redundant Questions 0 labels hidden; numbered chapter question counts preserved.")
+
+# Included in the final verified APK build.
