@@ -242,3 +242,5 @@ jobs:
 # Rebuild after submit-gated mock feedback patch.
 
 # Rebuild after Full Mock submit-only answer color correction.
+
+# Rebuild after using the current WebView exam state in folder reliability repair.
