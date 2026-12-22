@@ -22,10 +22,10 @@ script = r"""
    if (String(q.chapter || '').trim().toLowerCase() !== String(chapter || '').trim().toLowerCase()) return false;
    if (q.reviewRequired) return false;
    const source = String(q.exam || '');
-   if (exam === 'RPF Constable' && !/RPF\\s+Constable/i.test(source)) return false;
-   if (exam === 'RPF SI' && !/RPF\\s+SI/i.test(source)) return false;
-   if (exam === 'NTPC G' && /NTPC\\s+UG/i.test(source)) return false;
-   if (exam === 'NTPC UG' && /NTPC\\s+GRADUATE/i.test(source)) return false;
+   if (exam === 'RPF Constable' && !/RPF\s+Constable/i.test(source)) return false;
+   if (exam === 'RPF SI' && !/RPF\s+SI/i.test(source)) return false;
+   if (exam === 'NTPC G' && /NTPC\s+UG/i.test(source)) return false;
+   if (exam === 'NTPC UG' && /NTPC\s+GRADUATE/i.test(source)) return false;
    return true;
   }).length;
  }
@@ -35,7 +35,7 @@ script = r"""
   const subject = (typeof currentSubject !== 'undefined' ? currentSubject : '');
   Array.from(grid.querySelectorAll('button.subject')).forEach((button, index) => {
    const chapterNode = button.querySelector('b');
-   const chapter = chapterNode ? chapterNode.textContent.replace(/^📁\\s*/, '').trim() : '';
+   const chapter = chapterNode ? chapterNode.textContent.replace(/^📁\s*/, '').trim() : '';
    if (!chapter) return;
    const small = button.querySelector('small');
    if (small) { const label = 'Chapter ' + (index + 1) + ' • ' + chapterCount(subject, chapter) + ' Questions'; if (small.textContent !== label) small.textContent = label; }
