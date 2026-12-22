@@ -26,7 +26,13 @@ js=r"""
  window.rrbAddSubject=function(){if(!admin())return;const e=clean(currentExam);if(!e)return alert('প্রথমে Exam Folder খুলুন।');const n=clean(prompt('নতুন Subject-এর নাম লিখুন:'));if(!n)return;try{saveMeta(folder(e),n,'','📁');if(!window.rrbSubjectMap)window.rrbSubjectMap={};if(!Array.isArray(window.rrbSubjectMap[e]))window.rrbSubjectMap[e]=[];if(!window.rrbSubjectMap[e].some(x=>norm(x)===norm(n)))window.rrbSubjectMap[e].push(n);refresh(e,'');}catch(x){alert('Subject Save হয়নি: '+x.message);}};
  window.rrbAddChapter=function(){if(!admin())return;const e=clean(currentExam),s=clean(currentSubject);if(!e||!s)return alert('প্রথমে Subject Folder খুলুন।');const n=clean(prompt('নতুন Chapter-এর নাম লিখুন:'));if(!n)return;try{saveMeta(folder(e),s,n,'📁');refresh(e,s);}catch(x){alert('Chapter Save হয়নি: '+x.message);}};
  const oldMenu=window.rrbFolderMenu;
- window.rrbFolderMenu=function(type,e,s,c){if(!admin())return;if(type!=='subject'&&type!=='chapter'){if(oldMenu)return oldMenu.apply(this,arguments);return;}const name=type==='subject'?s:c,a=clean(prompt('Folder: '+name+'\nR = Rename\nE = Edit Icon\nD = Delete')).toLowerCase();if(!a)return;if(a==='e'){if(oldMenu)return oldMenu.apply(this,arguments);return;}if(a==='r'){const n=clean(prompt('নতুন নাম লিখুন:',name));if(!n)return;try{rename(type,e,s,c,n);}catch(x){alert('Rename হয়নি: '+x.message);}return;}if(a==='d'){if(!confirm('“'+name+'” Folder এবং এর প্রশ্নের placement Delete করবেন?'))return;try{remove(type,e,s,c);}catch(x){alert('Delete হয়নি: '+x.message);}return;}alert('R, E অথবা D লিখুন।');};
+ // Preserve the existing themed folder action dialog from patch_modern_folder_dialogs.
+ const themedFolderMenu=window.rrbFolderMenu;
+ window.rrbFolderMenu=function(type,e,s,c){
+  if(!admin())return;
+  if(typeof themedFolderMenu==='function')return themedFolderMenu.apply(this,arguments);
+  alert('The folder action menu is unavailable. Please reload the app.');
+ };
  function stages(name){const raw=(typeof stageConfig!=='undefined'&&stageConfig[name])?stageConfig[name]:[];return raw.filter(st=>/\bCBT\b/i.test(String(st.id||'')+' '+String(st.label||''))&&!/(PET|PMT|CBAT|Typing|DV|Medical)/i.test(String(st.id||'')+' '+String(st.label||'')));}
  function render(name){const a=stages(name);if(!a.length)return '<div class="notice">এই Exam-এর CBT Full Mock configuration পাওয়া যায়নি।</div>';return a.map(st=>'<button class="test" type="button" onclick="startFullMock('+JSON.stringify(st.id)+')"><b>'+String(st.label||st.id)+'</b><span>'+String(st.detail||'Full Mock Test')+'</span></button>').join('');}
  window.rrbRenderReliableFullMockStages=function(){const f=$('fullTests');if(f)f.innerHTML='<button class="test" onclick="closeFullMockSelection()"><b>← Back to Subject Folders</b></button><h3>Full Mock Test</h3>'+render(currentExam);};
