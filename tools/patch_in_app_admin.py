@@ -165,6 +165,8 @@ app_script = r"""
  var oldLogout=window.rrbLoggedOut;
  window.rrbLoggedOut=function(){
   adminAllowed=false;setAdminTab(false);
+  try{if(window.RRBAuth&&typeof RRBAuth.stopPublishedDataSync==='function')RRBAuth.stopPublishedDataSync();}catch(e){}
+  window.__rrbPublishedBank=[];window.rrbRemoteFolders=[];
   if(typeof oldLogout==='function')oldLogout.apply(this,arguments);
  };
  document.addEventListener('DOMContentLoaded',function(){
@@ -184,6 +186,10 @@ if 'id="rrb-in-app-admin-and-live-bank"' not in html:
 if "public void checkAdminAccess()" not in java:
     if "import com.google.firebase.firestore.FirebaseFirestore;" not in java:
         raise SystemExit("Firestore SDK bridge is missing; account-flow patch must run first")
+    if "import com.google.firebase.firestore.ListenerRegistration;" not in java:
+        java = java.replace("import com.google.firebase.firestore.FirebaseFirestore;", "import com.google.firebase.firestore.FirebaseFirestore;" + chr(10) + "import com.google.firebase.firestore.ListenerRegistration;", 1)
+    if "private ListenerRegistration questionBankListener;" not in java:
+        java = java.replace("private FirebaseFirestore firestore;", "private FirebaseFirestore firestore;" + chr(10) + "    private ListenerRegistration questionBankListener;" + chr(10) + "    private ListenerRegistration questionFoldersListener;" + chr(10) + '    private String cachedRemoteQuestions = "[]";' + chr(10) + '    private String cachedRemoteFolders = "[]";', 1)
     if "import org.json.JSONArray;" not in java:
         java = java.replace("import org.json.JSONObject;", "import org.json.JSONObject;" + chr(10) + "import org.json.JSONArray;", 1)
     if "import java.security.MessageDigest;" not in java:
@@ -246,38 +252,70 @@ if "public void checkAdminAccess()" not in java:
             });
         }
 
+        private void emitRemoteData() {
+            callJs("window.rrbRemoteDataReceived({questions:" + cachedRemoteQuestions + ",folders:" + cachedRemoteFolders + "});");
+        }
+
+        private void stopRemoteDataListeners() {
+            if (questionBankListener != null) { questionBankListener.remove(); questionBankListener = null; }
+            if (questionFoldersListener != null) { questionFoldersListener.remove(); questionFoldersListener = null; }
+            cachedRemoteQuestions = "[]";
+            cachedRemoteFolders = "[]";
+            emitRemoteData();
+        }
+
+        @JavascriptInterface
+        public void stopPublishedDataSync() {
+            runOnUiThread(() -> stopRemoteDataListeners());
+        }
+
         @JavascriptInterface
         public void syncPublishedData() {
             runOnUiThread(() -> {
                 if (firebaseAuth.getCurrentUser() == null) {
-                    callJs("window.rrbRemoteDataError('Student login required');"); return;
+                    stopRemoteDataListeners();
+                    callJs("window.rrbRemoteDataError('Student login required');");
+                    return;
                 }
-                firestore.collection("questionBank").whereEqualTo("published", true).get()
-                    .addOnSuccessListener(questionSnap -> {
-                        JSONArray questions = new JSONArray();
-                        for (com.google.firebase.firestore.DocumentSnapshot d : questionSnap.getDocuments()) {
-                            Map<String,Object> item = new HashMap<>(d.getData() == null ? new HashMap<>() : d.getData());
-                            item.remove("createdAt"); item.remove("updatedAt");
-                            if (!item.containsKey("id")) item.put("id", d.getId());
-                            questions.put(new JSONObject(item));
-                        }
-                        firestore.collection("questionFolders").get()
-                            .addOnSuccessListener(folderSnap -> {
-                                JSONArray folders = new JSONArray();
-                                for (com.google.firebase.firestore.DocumentSnapshot d : folderSnap.getDocuments()) {
-                                    Map<String,Object> item = new HashMap<>(d.getData() == null ? new HashMap<>() : d.getData());
-                                    item.remove("createdAt"); item.remove("updatedAt");
-                                    if (!item.containsKey("id")) item.put("id", d.getId());
-                                    folders.put(new JSONObject(item));
-                                }
-                                JSONObject payload = new JSONObject();
-                                try { payload.put("questions", questions); payload.put("folders", folders); }
-                                catch (Exception ignored) { }
-                                callJs("window.rrbRemoteDataReceived(" + payload.toString() + ");");
-                            })
-                            .addOnFailureListener(e -> callJs("window.rrbRemoteDataError(" + JSONObject.quote(e.getLocalizedMessage() == null ? "Folder sync failed" : e.getLocalizedMessage()) + ");"));
-                    })
-                    .addOnFailureListener(e -> callJs("window.rrbRemoteDataError(" + JSONObject.quote(e.getLocalizedMessage() == null ? "Question sync failed" : e.getLocalizedMessage()) + ");"));
+                if (questionBankListener == null) {
+                    questionBankListener = firestore.collection("questionBank")
+                        .whereEqualTo("published", true)
+                        .addSnapshotListener((questionSnap, error) -> {
+                            if (error != null) {
+                                callJs("window.rrbRemoteDataError(" + JSONObject.quote(error.getLocalizedMessage() == null ? "Question live sync failed" : error.getLocalizedMessage()) + ");");
+                                return;
+                            }
+                            if (questionSnap == null) return;
+                            JSONArray questions = new JSONArray();
+                            for (com.google.firebase.firestore.DocumentSnapshot d : questionSnap.getDocuments()) {
+                                Map<String,Object> item = new HashMap<>(d.getData() == null ? new HashMap<>() : d.getData());
+                                item.remove("createdAt"); item.remove("updatedAt");
+                                if (!item.containsKey("id")) item.put("id", d.getId());
+                                questions.put(new JSONObject(item));
+                            }
+                            cachedRemoteQuestions = questions.toString();
+                            emitRemoteData();
+                        });
+                }
+                if (questionFoldersListener == null) {
+                    questionFoldersListener = firestore.collection("questionFolders")
+                        .addSnapshotListener((folderSnap, error) -> {
+                            if (error != null) {
+                                callJs("window.rrbRemoteDataError(" + JSONObject.quote(error.getLocalizedMessage() == null ? "Folder live sync failed" : error.getLocalizedMessage()) + ");");
+                                return;
+                            }
+                            if (folderSnap == null) return;
+                            JSONArray folders = new JSONArray();
+                            for (com.google.firebase.firestore.DocumentSnapshot d : folderSnap.getDocuments()) {
+                                Map<String,Object> item = new HashMap<>(d.getData() == null ? new HashMap<>() : d.getData());
+                                item.remove("createdAt"); item.remove("updatedAt");
+                                if (!item.containsKey("id")) item.put("id", d.getId());
+                                folders.put(new JSONObject(item));
+                            }
+                            cachedRemoteFolders = folders.toString();
+                            emitRemoteData();
+                        });
+                }
             });
         }
 """
