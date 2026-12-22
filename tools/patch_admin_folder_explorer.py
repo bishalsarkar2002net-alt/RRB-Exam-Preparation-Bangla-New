@@ -37,8 +37,28 @@ new_load = """        public void loadQuestionFolders() {
                     });
             });
         }"""
-if old_load not in j: raise SystemExit("Could not find exact loadQuestionFolders method for live snapshot listener")
-j=j.replace(old_load,new_load,1)
+if old_load in j:
+    j=j.replace(old_load,new_load,1)
+elif re.search(r"public\\s+void\\s+loadQuestionFolders\\s*\\(\\s*\\)\\s*\\{", j):
+    # patch_realtime_folder_question_sync.py runs earlier and already installs
+    # the canonical rrbQuestionFoldersListener snapshot implementation.
+    method_start = re.search(r"public\\s+void\\s+loadQuestionFolders\\s*\\(\\s*\\)\\s*\\{", j).start()
+    method_open = j.find("{", method_start)
+    depth = 0
+    method_end = -1
+    for pos in range(method_open, len(j)):
+        if j[pos] == "{": depth += 1
+        elif j[pos] == "}":
+            depth -= 1
+            if depth == 0:
+                method_end = pos + 1
+                break
+    method_text = j[method_start:method_end] if method_end > 0 else ""
+    if "addSnapshotListener" not in method_text:
+        raise SystemExit("loadQuestionFolders exists but is not a live snapshot listener")
+    print("PASS: loadQuestionFolders live snapshot listener was already installed by realtime sync patch.")
+else:
+    raise SystemExit("loadQuestionFolders method is missing; realtime sync patch must install it first.")
 jp.write_text(j,encoding="utf-8")
 
 # Admin multi-select: choose any subset of destination exams for the same question.
