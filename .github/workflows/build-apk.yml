@@ -198,6 +198,7 @@ jobs:
           python3 tools/patch_subject_only_fullmock_and_all_chapters.py
           python3 tools/patch_exam_subject_folder_visibility.py
           python3 tools/patch_exam_mock_admin_stability.py
+          python3 tools/patch_subject_folder_freeze_fix.py
           python3 tools/validate_question_bank.py
           python3 tools/validate_html_javascript.py
           python3 tools/validate_app_configuration.py
