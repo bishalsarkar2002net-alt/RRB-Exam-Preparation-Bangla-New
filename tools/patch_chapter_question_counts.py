@@ -12,9 +12,9 @@ script = r"""
 <script id="rrb-live-chapter-question-counts">
 (function(){
  function chapterCount(subject, chapter){
-  const exam = window.currentExam || '';
+  const exam = (typeof currentExam !== 'undefined' ? currentExam : '');
   const folder = (exam === 'RPF Constable' || exam === 'RPF SI') ? 'RPF' : exam;
-  const bank = Array.isArray(window.questionBank) ? window.questionBank : [];
+  const bank = (typeof questionBank !== 'undefined' && Array.isArray(questionBank)) ? questionBank : [];
   return bank.filter(q => {
    const folders = Array.isArray(q.folders) ? q.folders : [];
    if (!folders.includes(folder)) return false;
@@ -32,13 +32,13 @@ script = r"""
  function refresh(){
   const grid = document.getElementById('chapterGrid');
   if (!grid) return;
-  const subject = window.currentSubject || '';
-  const chapters = Array.isArray(window.chapterBank && window.chapterBank[subject]) ? window.chapterBank[subject] : [];
+  const subject = (typeof currentSubject !== 'undefined' ? currentSubject : '');
+  const chapters = (typeof chapterBank !== 'undefined' && Array.isArray(chapterBank[subject])) ? chapterBank[subject] : [];
   Array.from(grid.querySelectorAll('button.subject')).forEach((button, index) => {
    const chapter = chapters[index] || '';
    if (!chapter) return;
    const small = button.querySelector('small');
-   if (small) small.textContent = 'Chapter ' + (index + 1) + ' • ' + chapterCount(subject, chapter) + ' Questions';
+   if (small) { const label = 'Chapter ' + (index + 1) + ' • ' + chapterCount(subject, chapter) + ' Questions'; if (small.textContent !== label) small.textContent = label; }
   });
  }
  function install(){
