@@ -39,10 +39,10 @@ new_load = """        public void loadQuestionFolders() {
         }"""
 if old_load in j:
     j=j.replace(old_load,new_load,1)
-elif re.search(r"public\\s+void\\s+loadQuestionFolders\\s*\\(\\s*\\)\\s*\\{", j):
+elif re.search(r"public\s+void\s+loadQuestionFolders\s*\(\s*\)\s*\{", j):
     # patch_realtime_folder_question_sync.py runs earlier and already installs
     # the canonical rrbQuestionFoldersListener snapshot implementation.
-    method_start = re.search(r"public\\s+void\\s+loadQuestionFolders\\s*\\(\\s*\\)\\s*\\{", j).start()
+    method_start = re.search(r"public\s+void\s+loadQuestionFolders\s*\(\s*\)\s*\{", j).start()
     method_open = j.find("{", method_start)
     depth = 0
     method_end = -1
