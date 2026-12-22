@@ -229,3 +229,5 @@ jobs:
 # Rebuild: pre-WebView native status-bar colour and inset hardening.
 
 # Rebuild after final status-bar patch syntax validation.
+
+# Rebuild after submit-gated mock feedback patch.
