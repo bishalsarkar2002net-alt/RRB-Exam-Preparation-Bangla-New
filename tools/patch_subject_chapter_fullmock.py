@@ -112,9 +112,15 @@ function openExam(name){
  hideAll();document.getElementById('examPage').classList.remove('hidden');
  document.getElementById('examTitle').textContent=name;
  const subjects=rrbSubjectMap[name]||[];
- document.getElementById('subjectGrid').innerHTML=subjects.map((s,i)=>
-  '<button class="subject" onclick="openSubject('+JSON.stringify(s)+')"><b>📁 '+s+'</b><small>Subject '+(i+1)+' → Chapters</small></button>'
+ const availableSubjects=subjects.map(subject=>{
+  currentSubject=subject;currentChapter='';currentStage='';
+  return {name:subject,count:getPool().length};
+ }).filter(item=>item.count>0);
+ currentSubject='';currentChapter='';currentStage='';
+ document.getElementById('subjectGrid').innerHTML=availableSubjects.map((item,i)=>
+  '<button class="subject" onclick="openSubject('+JSON.stringify(item.name)+')"><b>📁 '+item.name+'</b><small>Subject '+(i+1)+' • '+item.count+' Questions → Chapters</small></button>'
  ).join('');
+ if(!availableSubjects.length) document.getElementById('subjectGrid').innerHTML='<div class="notice">এই পরীক্ষার জন্য এখনো কোনো প্রশ্ন অনলাইনে পাওয়া যায়নি। Sync সম্পূর্ণ হলে Subject Folder এখানে দেখা যাবে।</div>';
  document.getElementById('fullTests').innerHTML=
   '<button class="subject" onclick="openFullMockFolder()"><b>📝 Full Mock Test</b><small>All syllabus subjects together → Select exam pattern</small></button>';
 }
@@ -137,13 +143,8 @@ function openSubject(s){
  hideAll();document.getElementById('subjectPage').classList.remove('hidden');
  const practicePanel=document.getElementById('practicePanel');if(practicePanel)practicePanel.classList.add('hidden');
  document.getElementById('subjectTitle').textContent=currentExam+' • '+s;
- const folder=rrbFolderForExam();
- let chapters=[...(chapterBank[s]||[])];
- const liveChapters=questionBank.filter(q=>
-  (Array.isArray(q.folders)?q.folders:[]).includes(folder) &&
-  String(q.subject||'').toLowerCase()===String(s).toLowerCase() && q.chapter
- ).map(q=>String(q.chapter));
- chapters=[...new Set([...chapters,...liveChapters])];
+ const subjectQuestions=getPool();
+ const chapters=[...new Set(subjectQuestions.map(q=>String(q.chapter||'').trim()).filter(Boolean))];
  document.getElementById('chapterGrid').innerHTML=chapters.map((c,i)=>
   '<button class="subject" onclick="selectChapter('+JSON.stringify(c)+')"><b>📁 '+c+'</b><small>Chapter '+(i+1)+' → Mock Tests</small></button>'
  ).join('');
