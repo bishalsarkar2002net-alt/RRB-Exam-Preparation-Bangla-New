@@ -17,15 +17,13 @@ if "rrbQuestionBankListener" not in s:
 
 def replace_native_method(name, replacement):
     global s
-    # Methods are injected by patch_admin_question_management.py immediately
-    # before this patch runs. Locate the declaration independently of
-    # annotation/indentation, then replace its complete balanced-brace body.
+    # The admin bridge patch injects these methods before this patch runs.
     declaration = re.search(
-        r"public\\s+void\\s+" + re.escape(name) + r"\\s*\\(\\s*\\)\\s*\\{",
+        r"public\s+void\s+" + re.escape(name) + r"\s*\(\s*\)\s*\{",
         s
     )
     if not declaration:
-        raise SystemExit("Could not find injected native method " + name + " after admin bridge patch")
+        raise SystemExit("Could not find injected native method " + name)
     opening = s.find("{", declaration.start())
     depth = 0
     quote = None
@@ -36,12 +34,12 @@ def replace_native_method(name, replacement):
         if quote:
             if escaped:
                 escaped = False
-            elif ch == "\\\\":
+            elif ch == "\\":
                 escaped = True
             elif ch == quote:
                 quote = None
             continue
-        if ch in ("\\\"", "'"):
+        if ch in ('"', "'"):
             quote = ch
         elif ch == "{":
             depth += 1
@@ -52,9 +50,9 @@ def replace_native_method(name, replacement):
                 break
     if closing < 0:
         raise SystemExit("Unbalanced Java method body for " + name)
-    # Keep any @JavascriptInterface annotation and indentation immediately
-    # before the declaration; replace only the declaration through its body.
-    s = s[:declaration.start()] + re.sub(r"^@JavascriptInterface\\s*", "", replacement.strip()) + s[closing:]
+    # Keep the existing @JavascriptInterface annotation.
+    body = re.sub(r"^@JavascriptInterface\s*", "", replacement.strip())
+    s = s[:declaration.start()] + body + s[closing:]
 
 bank_method=r"""        @JavascriptInterface
         public void loadQuestionBank() {
