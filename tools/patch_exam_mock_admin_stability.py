@@ -8,7 +8,7 @@ js=r"""
 (function(){
  const $=id=>document.getElementById(id), norm=v=>String(v||'').toLowerCase().replace(/[^a-z0-9\u0980-\u09ff]/g,'');
  const folder=e=>(e==='RPF Constable'||e==='RPF SI')?'RPF':e;
- const bank=()=>Array.isArray(window.questionBank)?window.questionBank:[];
+ const bank=()=>typeof questionBank!=='undefined'&&Array.isArray(questionBank)?questionBank:[];
  const places=q=>Array.isArray(q&&q.placements)?q.placements:[];
  function examOK(q,e){
   if(!q||q.reviewRequired||q.published===false)return false;
@@ -23,22 +23,22 @@ js=r"""
  function begin(rows,minutes,title,label){
   if(typeof window.requireStudentAccount==='function'&&!window.requireStudentAccount())return;
   if(!rows.length){alert('এই পরীক্ষার জন্য কোনো উপযুক্ত প্রশ্ন পাওয়া যায়নি।');return;}
-  window.testQuestions=shuffle(rows);window.answers={};window.questionIndex=0;window.currentTestMarks=rows.length;window.remaining=(Number(minutes)||90)*60;
+  testQuestions=shuffle(rows);answers={};questionIndex=0;currentTestMarks=rows.length;remaining=(Number(minutes)||90)*60;
   if(window.hideAll)window.hideAll();if($('testPage'))$('testPage').classList.remove('hidden');
   if($('testTitle'))$('testTitle').textContent=title;
   if($('testMarks'))$('testMarks').textContent=label||rows.length+' Questions';
   if($('testCount'))$('testCount').textContent=rows.length+' Questions';
   if(window.renderQuestion)window.renderQuestion();if(window.updateTimer)window.updateTimer();if(window.stopTimer)window.stopTimer();
-  if(window.submitTest)window.timerId=setInterval(()=>{window.remaining--;if(window.updateTimer)window.updateTimer();if(window.remaining<=0)window.submitTest(true);},1000);
+  if(window.submitTest)timerId=setInterval(()=>{remaining--;if(window.updateTimer)window.updateTimer();if(remaining<=0)window.submitTest(true);},1000);
  }
  window.startSubjectFullMock=function(subject,target){
-  window.currentSubject=subject;window.currentChapter='';window.currentStage='';
+  currentSubject=subject;currentChapter='';currentStage='';
   let rows=[];try{rows=window.getPool?window.getPool():[];}catch(e){}
   const wanted=Math.max(1,Number(target)||rows.length);rows=shuffle(rows).slice(0,Math.min(wanted,rows.length));
   begin(rows,target===75?60:90,(window.currentExam||'')+' • '+subject+' • Subject Mock Test',rows.length+' Questions • '+wanted+' Marks Target');
  };
  window.startFullMock=function(stage,marks,minutes){
-  const e=window.currentExam||'';window.currentStage=stage||'';window.currentSubject='';window.currentChapter='';
+  const e=currentExam||'';currentStage=stage||'';currentSubject='';currentChapter='';
   let rows=bank().filter(q=>examOK(q,e));
   const stageRows=rows.filter(q=>!q.stage||norm(q.stage)===norm(stage)||norm(q.stage).includes(norm(stage)));
   if(stageRows.length)rows=stageRows;
@@ -61,7 +61,7 @@ js=r"""
   if(!g.querySelector('.stable-add')){let b=document.createElement('button');b.type='button';b.className='rrb-admin-add stable-add';b.textContent=type==='subject'?'＋ Add Subject':'＋ Add Chapter';b.onclick=()=>type==='subject'?window.rrbAddSubject&&window.rrbAddSubject():window.rrbAddChapter&&window.rrbAddChapter();g.appendChild(b);}
  }
  function refresh(){
-  const e=window.currentExam||'',s=window.currentSubject||'';
+  const e=currentExam||'',s=currentSubject||'';
   let cg=$('chapterGrid');if(cg&&$('subjectPage')&&!$('subjectPage').classList.contains('hidden')){
    let names=chapterList(e,s);
    if(names.length&&cg.querySelectorAll('button.subject').length!==names.length)cg.innerHTML=names.map(n=>'<button class="subject" type="button" onclick="selectChapter('+JSON.stringify(n)+')"><b>📁 '+esc(n)+'</b><small></small></button>').join('');
