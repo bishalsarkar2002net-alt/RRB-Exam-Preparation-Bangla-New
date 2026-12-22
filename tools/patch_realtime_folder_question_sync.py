@@ -59,8 +59,7 @@ def replace_native_method(name, replacement):
         s = s[:bridge_close] + "\\n" + body + "\\n" + s[bridge_close:]
         print("Installed missing FirebaseBridge method: " + name)
         return
-    absolute_start = bridge_open + declaration.start()
-    opening = s.find("{", absolute_start)
+    # The existing annotation (if any) remains before the declaration.\n    # Do not insert a second @JavascriptInterface when replacing its body.\n    body = re.sub(r"^\\s*@JavascriptInterface\\s*", "", body)\n    absolute_start = bridge_open + declaration.start()\n    opening = s.find("{", absolute_start)
     closing = find_closing_brace(s, opening)
     if closing < 0 or closing >= bridge_close:
         raise SystemExit("Unbalanced Java method body for " + name)
