@@ -10,7 +10,7 @@ js=r"""
  const $=id=>document.getElementById(id), clean=v=>String(v||'').trim(), norm=v=>clean(v).toLowerCase().replace(/\s+/g,' ');
  const folder=e=>(e==='RPF Constable'||e==='RPF SI')?'RPF':e==='RRB JE'?'JE':e;
  function admin(){const r=window.rrbQuestionAdminState||{},b=$('rrbAdminThemeSwitch');return !!(r.admin&&r.verified&&b&&b.getAttribute('aria-checked')==='true'&&document.documentElement.getAttribute('data-rrb-admin-theme'));}
- function native(){return window.Android||window.AndroidBridge||window.NativeBridge||window.AndroidInterface||null;}
+ function native(){return window.RRBAuth||window.Android||window.AndroidBridge||window.NativeBridge||window.AndroidInterface||null;}
  function id(e,s,c){return encodeURIComponent(e+'|'+s+'|'+(c||'')).replace(/%/g,'_');}
  function cache(){if(!Array.isArray(window.rrbFolderCache))window.rrbFolderCache=[];return window.rrbFolderCache;}
  function saveMeta(e,s,c,icon){const x={id:id(e,s,c),exam:e,subject:s,chapter:c||'',icon:icon||'📁'},a=cache(),i=a.findIndex(f=>f.id===x.id);if(i<0)a.push(x);else a[i]=x;const n=native();if(!n||typeof n.saveQuestionFolder!=='function')throw Error('Folder storage bridge unavailable');n.saveQuestionFolder(JSON.stringify(x));}
