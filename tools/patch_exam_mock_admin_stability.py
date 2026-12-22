@@ -35,7 +35,7 @@ js=r"""
   currentSubject=subject;currentChapter='';currentStage='';
   let rows=[];try{rows=window.getPool?window.getPool():[];}catch(e){}
   const wanted=Math.max(1,Number(target)||rows.length);rows=shuffle(rows).slice(0,Math.min(wanted,rows.length));
-  begin(rows,target===75?60:90,(window.currentExam||'')+' • '+subject+' • Subject Mock Test',rows.length+' Questions • '+wanted+' Marks Target');
+  begin(rows,target===75?60:90,(currentExam||'')+' • '+subject+' • Subject Mock Test',rows.length+' Questions • '+wanted+' Marks Target');
  };
  window.startFullMock=function(stage,marks,minutes){
   const e=currentExam||'';currentStage=stage||'';currentSubject='';currentChapter='';
@@ -57,7 +57,7 @@ js=r"""
   const g=$(id);if(!g)return;
   if(!adminOn()){g.querySelectorAll('[data-stable-dot],.stable-add').forEach(x=>x.remove());g.querySelectorAll('.stable-row').forEach(w=>{let b=w.querySelector('button.subject');if(b)w.replaceWith(b);});return;}
   [...g.querySelectorAll(':scope>button.subject')].forEach(b=>{let w=document.createElement('div');w.className='rrb-admin-folder-row stable-row';b.before(w);w.appendChild(b);});
-  g.querySelectorAll('.stable-row').forEach(w=>{if(w.querySelector('[data-stable-dot]'))return;let b=w.querySelector('button.subject');if(!b)return;let n=b.querySelector('b'),v=(n?n.textContent:b.textContent).replace(/^[📁📂]\s*/,'').trim(),e=window.currentExam||'',s=window.currentSubject||'';let d=document.createElement('button');d.type='button';d.className='rrb-admin-dot';d.textContent='⋮';d.setAttribute('aria-label','Folder options');d.dataset.stableDot='1';d.dataset.type=type;d.dataset.exam=e;d.dataset.subject=type==='subject'?v:s;d.dataset.chapter=type==='chapter'?v:'';w.appendChild(d);});
+  g.querySelectorAll('.stable-row').forEach(w=>{if(w.querySelector('[data-stable-dot]'))return;let b=w.querySelector('button.subject');if(!b)return;let n=b.querySelector('b'),v=(n?n.textContent:b.textContent).replace(/^[📁📂]\s*/,'').trim(),e=currentExam||'',s=currentSubject||'';let d=document.createElement('button');d.type='button';d.className='rrb-admin-dot';d.textContent='⋮';d.setAttribute('aria-label','Folder options');d.dataset.stableDot='1';d.dataset.type=type;d.dataset.exam=e;d.dataset.subject=type==='subject'?v:s;d.dataset.chapter=type==='chapter'?v:'';w.appendChild(d);});
   if(!g.querySelector('.stable-add')){let b=document.createElement('button');b.type='button';b.className='rrb-admin-add stable-add';b.textContent=type==='subject'?'＋ Add Subject':'＋ Add Chapter';b.onclick=()=>type==='subject'?window.rrbAddSubject&&window.rrbAddSubject():window.rrbAddChapter&&window.rrbAddChapter();g.appendChild(b);}
  }
  function refresh(){
