@@ -293,31 +293,84 @@ native_methods = r"""
             }));
         }
 """
-if "public void getQuestionAdminState()" not in java:
-    start = java.find("private class FirebaseBridge")
-    opening = java.find("{", start)
-    if start < 0 or opening < 0:
-        raise SystemExit("FirebaseBridge class not found after Firebase patches")
-    depth = 0
-    close = -1
-    in_string = False
-    escaped = False
-    for i in range(opening, len(java)):
-        ch = java[i]
-        if in_string:
-            if escaped: escaped = False
-            elif ch == "\\": escaped = True
-            elif ch == '"': in_string = False
+# Merge native bridge methods individually. A pre-existing state method must
+# never suppress the other methods required by the realtime-sync patch.
+def find_method_blocks(source):
+    found = {}
+    pattern = re.compile(r"(?m)^\s*(?:@JavascriptInterface\s*)?((?:private|public|protected)\s+[^;{}]+?\([^;{}]*?\)\s*\{)")
+    for match in pattern.finditer(source):
+        header = match.group(1).strip()
+        name_match = re.search(r"([A-Za-z_$][\w$]*)\s*\([^()]*\)\s*\{$", header)
+        if not name_match:
             continue
-        if ch == '"': in_string = True
-        elif ch == "{": depth += 1
-        elif ch == "}":
-            depth -= 1
-            if depth == 0:
-                close = i
-                break
-    if close < 0: raise SystemExit("FirebaseBridge closing brace not found")
-    java = java[:close] + native_methods + "\n" + java[close:]
+        name = name_match.group(1)
+        opening = source.find("{", match.start(1))
+        depth = 0
+        quote = None
+        escaped = False
+        closing = -1
+        for pos in range(opening, len(source)):
+            ch = source[pos]
+            if quote:
+                if escaped:
+                    escaped = False
+                elif ch == "\\":
+                    escaped = True
+                elif ch == quote:
+                    quote = None
+                continue
+            if ch in ('"', "'"):
+                quote = ch
+            elif ch == "{":
+                depth += 1
+            elif ch == "}":
+                depth -= 1
+                if depth == 0:
+                    closing = pos + 1
+                    break
+        if closing > 0:
+            found.setdefault(name, []).append(source[match.start():closing])
+    return found
+
+start = java.find("private class FirebaseBridge")
+opening = java.find("{", start)
+if start < 0 or opening < 0:
+    raise SystemExit("FirebaseBridge class not found after Firebase patches")
+
+depth = 0
+close = -1
+quote = None
+escaped = False
+for pos in range(opening, len(java)):
+    ch = java[pos]
+    if quote:
+        if escaped:
+            escaped = False
+        elif ch == "\\":
+            escaped = True
+        elif ch == quote:
+            quote = None
+        continue
+    if ch in ('"', "'"):
+        quote = ch
+    elif ch == "{":
+        depth += 1
+    elif ch == "}":
+        depth -= 1
+        if depth == 0:
+            close = pos
+            break
+if close < 0:
+    raise SystemExit("FirebaseBridge closing brace not found")
+
+existing = find_method_blocks(java[opening:close])
+required = find_method_blocks(native_methods)
+missing_blocks = []
+for method_name, blocks in required.items():
+    if method_name not in existing:
+        missing_blocks.extend(blocks)
+if missing_blocks:
+    java = java[:close] + "\n" + "\n".join(missing_blocks) + "\n" + java[close:]
 
 # Allow local PDF selection from WebView; the PDF.js parser runs in the web layer.
 if "private android.webkit.ValueCallback<android.net.Uri[]> adminFileCallback;" not in java:
