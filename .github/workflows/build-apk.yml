@@ -194,6 +194,7 @@ jobs:
           python3 tools/patch_subject_chapter_navigation.py
           python3 tools/patch_chapter_question_counts.py
           python3 tools/patch_final_dynamic_subject_chapter_filter.py
+          python3 tools/patch_subject_chapter_practice_final_repair.py
           python3 tools/validate_question_bank.py
           python3 tools/validate_html_javascript.py
           python3 tools/validate_app_configuration.py
