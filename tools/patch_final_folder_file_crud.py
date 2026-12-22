@@ -113,6 +113,24 @@ js = r"""
    }else alert('R, E, M অথবা D লিখুন।');
   }catch(err){alert('পরিবর্তন সম্পন্ন হয়নি: '+(err&&err.message?err.message:String(err)));}
  };
+ // Question-bank entries are the files shown inside chapter folders. Support rename as well as edit/delete.
+ const priorQuestionMenu=window.rrbContextQuestionMenu;
+ window.rrbContextQuestionMenu=function(id){
+  if(!role())return;
+  const q=bank().find(x=>String(x.id)===String(id));if(!q)return;
+  const action=prompt('Question file: '+String(q.question||'').slice(0,90)+'\\nR = Rename\\nE = Edit\\nD = Delete\\nM = Move\\nP = Publish / Unpublish');
+  if(!action)return;
+  const a=action.trim().toLowerCase();
+  if(a==='r'){
+   const value=prompt('নতুন File / Question নাম লিখুন:',q.question||'');
+   if(!value||!value.trim())return;
+   q.question=value.trim();
+   const n=native();if(!n||!n.saveQuestionRecord){alert('Firebase storage is unavailable.');return;}
+   n.saveQuestionRecord(JSON.stringify(q));
+   return;
+  }
+  if(priorQuestionMenu)priorQuestionMenu(id);
+ };
  // Every question/file entry receives a compact three-dot menu while Admin Mode is on.
  function decorateQuestionFiles(){
   const on=role();
