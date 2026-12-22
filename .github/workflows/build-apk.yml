@@ -189,6 +189,7 @@ jobs:
           python3 tools/patch_admin_bottom_nav_overlap.py
           python3 tools/patch_admin_transition_over_nav.py
           python3 tools/patch_profile_popup_dark_palette.py
+          python3 tools/patch_mock_answer_feedback.py
           python3 tools/patch_global_dark_contrast.py
           python3 tools/validate_question_bank.py
           python3 tools/validate_html_javascript.py
