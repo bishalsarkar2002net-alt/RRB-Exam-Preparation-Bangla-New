@@ -149,7 +149,7 @@ script = r"""
     if(missing.length){
       var labels={math:'Basic Arithmetic / Mathematics',reasoning:'General Intelligence & Reasoning',science:'General Science',ga:'General Awareness',computer:'Computer',physicschemistry:'Physics & Chemistry',environment:'Environment',technical:'Technical Subject'};
       var details=missing.map(function(x){return (labels[x.subject]||x.subject)+': প্রয়োজন '+x.need+'টি, পাওয়া গেছে '+x.have+'টি (আরও '+(x.need-x.have)+'টি প্রয়োজন)';});
-      alert('এই Full Mock Test এখনই শুরু করা যাচ্ছে না। নির্দিষ্ট CBT Ratio পূরণের জন্য আরও প্রশ্ন যোগ করুন।\\n\\n'+details.join('\\n')+'\\n\\nপ্রশ্ন যোগ করার পর একই Full Mock Test আবার চাপুন—অ্যাপ সর্বশেষ প্রশ্নগুলো নিজে থেকেই গণনা করে সঠিক Ratio অনুযায়ী পরীক্ষা শুরু করবে।');
+      alert('এই Full Mock Test এখনই শুরু করা যাচ্ছে না। নির্দিষ্ট CBT Ratio পূরণের জন্য আরও প্রশ্ন যোগ করুন।\n\n'+details.join('\n')+'\n\nপ্রশ্ন যোগ করার পর একই Full Mock Test আবার চাপুন—অ্যাপ সর্বশেষ প্রশ্নগুলো নিজে থেকেই গণনা করে সঠিক Ratio অনুযায়ী পরীক্ষা শুরু করবে।');
       return;
     }
     launchPreparedMock(shuffled(chosen),currentExam+' • '+stage+' • Full Mock Test',pattern.marks,pattern.minutes);
