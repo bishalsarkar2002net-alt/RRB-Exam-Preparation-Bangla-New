@@ -33,9 +33,9 @@ script = r"""
   const grid = document.getElementById('chapterGrid');
   if (!grid) return;
   const subject = (typeof currentSubject !== 'undefined' ? currentSubject : '');
-  const chapters = (typeof chapterBank !== 'undefined' && Array.isArray(chapterBank[subject])) ? chapterBank[subject] : [];
   Array.from(grid.querySelectorAll('button.subject')).forEach((button, index) => {
-   const chapter = chapters[index] || '';
+   const chapterNode = button.querySelector('b');
+   const chapter = chapterNode ? chapterNode.textContent.replace(/^📁\\s*/, '').trim() : '';
    if (!chapter) return;
    const small = button.querySelector('small');
    if (small) { const label = 'Chapter ' + (index + 1) + ' • ' + chapterCount(subject, chapter) + ' Questions'; if (small.textContent !== label) small.textContent = label; }
