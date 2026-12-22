@@ -19,12 +19,14 @@ block=r"""
 #rrbUnifiedDialog .rrb-unified-btn{min-width:94px;border:1px solid var(--line,#dce5f1);border-radius:11px;padding:11px 16px;background:var(--card,#fff);color:var(--text,#17243a);font:inherit;font-weight:750}
 #rrbUnifiedDialog .rrb-unified-btn.primary{background:#1457c5;border-color:#1457c5;color:#fff}
 #rrbUnifiedDialog .rrb-unified-btn.danger{background:#b42332;border-color:#b42332;color:#fff}
-html[data-theme="dark"] #rrbUnifiedDialog .rrb-unified-card,body[data-theme="dark"] #rrbUnifiedDialog .rrb-unified-card,html.dark #rrbUnifiedDialog .rrb-unified-card,body.dark #rrbUnifiedDialog .rrb-unified-card,body.dark-theme #rrbUnifiedDialog .rrb-unified-card,.dark-mode #rrbUnifiedDialog .rrb-unified-card,html[data-bs-theme="dark"] #rrbUnifiedDialog .rrb-unified-card{background:#182235;color:#edf2fb;border-color:#34445c;box-shadow:0 24px 70px rgba(0,0,0,.55)}
-html[data-theme="dark"] #rrbUnifiedDialog .rrb-unified-message,body[data-theme="dark"] #rrbUnifiedDialog .rrb-unified-message,html.dark #rrbUnifiedDialog .rrb-unified-message,body.dark #rrbUnifiedDialog .rrb-unified-message,body.dark-theme #rrbUnifiedDialog .rrb-unified-message,.dark-mode #rrbUnifiedDialog .rrb-unified-message,html[data-bs-theme="dark"] #rrbUnifiedDialog .rrb-unified-message{color:#bdc9dc}
-html[data-theme="dark"] #rrbUnifiedDialog .rrb-unified-btn,body[data-theme="dark"] #rrbUnifiedDialog .rrb-unified-btn,html.dark #rrbUnifiedDialog .rrb-unified-btn,body.dark #rrbUnifiedDialog .rrb-unified-btn,body.dark-theme #rrbUnifiedDialog .rrb-unified-btn,.dark-mode #rrbUnifiedDialog .rrb-unified-btn,html[data-bs-theme="dark"] #rrbUnifiedDialog .rrb-unified-btn{background:#202d42;color:#edf2fb;border-color:#43536b}
-html[data-theme="dark"] #rrbUnifiedDialog .rrb-unified-btn.primary,body[data-theme="dark"] #rrbUnifiedDialog .rrb-unified-btn.primary,html.dark #rrbUnifiedDialog .rrb-unified-btn.primary,body.dark #rrbUnifiedDialog .rrb-unified-btn.primary,body.dark-theme #rrbUnifiedDialog .rrb-unified-btn.primary,.dark-mode #rrbUnifiedDialog .rrb-unified-btn.primary,html[data-bs-theme="dark"] #rrbUnifiedDialog .rrb-unified-btn.primary{background:#2468d0;color:#fff;border-color:#2468d0}
-html[data-theme="dark"] #rrbUnifiedDialog .rrb-unified-btn.danger,body[data-theme="dark"] #rrbUnifiedDialog .rrb-unified-btn.danger,html.dark #rrbUnifiedDialog .rrb-unified-btn.danger,body.dark #rrbUnifiedDialog .rrb-unified-btn.danger,body.dark-theme #rrbUnifiedDialog .rrb-unified-btn.danger,.dark-mode #rrbUnifiedDialog .rrb-unified-btn.danger,html[data-bs-theme="dark"] #rrbUnifiedDialog .rrb-unified-btn.danger{background:#c93645;color:#fff;border-color:#c93645}
+html[data-theme="dark"] #rrbUnifiedDialog,html[data-rrb-theme="dark"] #rrbUnifiedDialog .rrb-unified-card,body[data-theme="dark"] #rrbUnifiedDialog .rrb-unified-card,html.dark #rrbUnifiedDialog .rrb-unified-card,body.dark #rrbUnifiedDialog .rrb-unified-card,body.dark-theme #rrbUnifiedDialog .rrb-unified-card,.dark-mode #rrbUnifiedDialog .rrb-unified-card,html[data-bs-theme="dark"] #rrbUnifiedDialog .rrb-unified-card{background:#182235;color:#edf2fb;border-color:#34445c;box-shadow:0 24px 70px rgba(0,0,0,.55)}
+html[data-theme="dark"] #rrbUnifiedDialog,html[data-rrb-theme="dark"] #rrbUnifiedDialog .rrb-unified-message,body[data-theme="dark"] #rrbUnifiedDialog .rrb-unified-message,html.dark #rrbUnifiedDialog .rrb-unified-message,body.dark #rrbUnifiedDialog .rrb-unified-message,body.dark-theme #rrbUnifiedDialog .rrb-unified-message,.dark-mode #rrbUnifiedDialog .rrb-unified-message,html[data-bs-theme="dark"] #rrbUnifiedDialog .rrb-unified-message{color:#bdc9dc}
+html[data-theme="dark"] #rrbUnifiedDialog,html[data-rrb-theme="dark"] #rrbUnifiedDialog .rrb-unified-btn,body[data-theme="dark"] #rrbUnifiedDialog .rrb-unified-btn,html.dark #rrbUnifiedDialog .rrb-unified-btn,body.dark #rrbUnifiedDialog .rrb-unified-btn,body.dark-theme #rrbUnifiedDialog .rrb-unified-btn,.dark-mode #rrbUnifiedDialog .rrb-unified-btn,html[data-bs-theme="dark"] #rrbUnifiedDialog .rrb-unified-btn{background:#202d42;color:#edf2fb;border-color:#43536b}
+html[data-theme="dark"] #rrbUnifiedDialog,html[data-rrb-theme="dark"] #rrbUnifiedDialog .rrb-unified-btn.primary,body[data-theme="dark"] #rrbUnifiedDialog .rrb-unified-btn.primary,html.dark #rrbUnifiedDialog .rrb-unified-btn.primary,body.dark #rrbUnifiedDialog .rrb-unified-btn.primary,body.dark-theme #rrbUnifiedDialog .rrb-unified-btn.primary,.dark-mode #rrbUnifiedDialog .rrb-unified-btn.primary,html[data-bs-theme="dark"] #rrbUnifiedDialog .rrb-unified-btn.primary{background:#2468d0;color:#fff;border-color:#2468d0}
+html[data-theme="dark"] #rrbUnifiedDialog,html[data-rrb-theme="dark"] #rrbUnifiedDialog .rrb-unified-btn.danger,body[data-theme="dark"] #rrbUnifiedDialog .rrb-unified-btn.danger,html.dark #rrbUnifiedDialog .rrb-unified-btn.danger,body.dark #rrbUnifiedDialog .rrb-unified-btn.danger,body.dark-theme #rrbUnifiedDialog .rrb-unified-btn.danger,.dark-mode #rrbUnifiedDialog .rrb-unified-btn.danger,html[data-bs-theme="dark"] #rrbUnifiedDialog .rrb-unified-btn.danger{background:#c93645;color:#fff;border-color:#c93645}
 @media(max-width:420px){#rrbUnifiedDialog{padding:15px}#rrbUnifiedDialog .rrb-unified-card{padding:19px;border-radius:19px}}
+
+html[data-rrb-theme="dark"] #rrbUnifiedDialog .rrb-unified-input{background:#101a2a;color:#f8fafc;border-color:#465a76;color-scheme:dark}
 </style>
 <div id="rrbUnifiedDialog" role="dialog" aria-modal="true" aria-labelledby="rrbUnifiedTitle">
  <div class="rrb-unified-card"><h3 class="rrb-unified-title" id="rrbUnifiedTitle"></h3><p class="rrb-unified-message" id="rrbUnifiedMessage"></p><div id="rrbUnifiedBody"></div><div class="rrb-unified-actions" id="rrbUnifiedActions"></div></div>
@@ -74,6 +76,52 @@ html[data-theme="dark"] #rrbUnifiedDialog .rrb-unified-btn.danger,body[data-them
   ]);
   const field=$('rrbUnifiedSubjectName');if(field)field.focus();
  };
+ window.rrbAddChapter=function(){
+  const exam=String(typeof currentExam!=='undefined'?currentExam:'').trim();
+  const subject=String(typeof currentSubject!=='undefined'?currentSubject:'').trim();
+  if(!exam||!subject)return;
+  show('New Chapter Folder','Create a chapter folder inside '+subject+'.','<input id="rrbUnifiedChapterName" class="rrb-unified-input" type="text" maxlength="70" autocomplete="off" placeholder="New Chapter Name">',[
+   {label:'Cancel',run:close},
+   {label:'Continue',kind:'primary',run:()=>{
+    const field=$('rrbUnifiedChapterName'), name=String(field&&field.value||'').trim();
+    if(!name){if(field)field.focus();return;}
+    show('Confirm Save','Create the new chapter “'+name+'” inside '+subject+'?','',[
+     {label:'Cancel',run:close},
+     {label:'Confirm Save',kind:'primary',run:()=>saveChapter(name)}
+    ]);
+   }}
+  ]);
+  const field=$('rrbUnifiedChapterName');if(field)field.focus();
+ };
+ function saveChapter(name){
+  const exam=String(typeof currentExam!=='undefined'?currentExam:'').trim();
+  const subject=String(typeof currentSubject!=='undefined'?currentSubject:'').trim();
+  const n=window.RRBAuth||window.Android||window.AndroidBridge||window.NativeBridge||window.AndroidInterface;
+  if(!exam||!subject){show('Folder Required','প্রথমে একটি Exam ও Subject Folder খুলুন।','',[{label:'OK',kind:'primary',run:close}]);return;}
+  if(!n||typeof n.saveQuestionFolder!=='function'){show('Save Failed','Folder storage service is unavailable. Please try again.','',[{label:'OK',kind:'primary',run:close}]);return;}
+  const list=(typeof chapterBank!=='undefined'&&Array.isArray(chapterBank[subject]))?chapterBank[subject]:[];
+  if(list.some(x=>String(x).trim().toLocaleLowerCase()===name.toLocaleLowerCase())){
+   show('Chapter Already Exists','এই Subject-এ একই নামে Chapter আগে থেকেই আছে।','',[{label:'OK',kind:'primary',run:close}]);return;
+  }
+  const id=encodeURIComponent(exam+'|'+subject+'|'+name).replace(/%/g,'_');
+  try{
+   n.saveQuestionFolder(JSON.stringify({id:id,exam:exam,subject:subject,chapter:name,icon:'📁'}));
+   if(!window.rrbFolderCache)window.rrbFolderCache=[];
+   const old=window.rrbFolderCache.findIndex(f=>f&&f.id===id), item={id:id,exam:exam,subject:subject,chapter:name,icon:'📁'};
+   if(old>=0)window.rrbFolderCache[old]=item;else window.rrbFolderCache.push(item);
+   if(typeof chapterBank!=='undefined'){
+    if(!Array.isArray(chapterBank[subject]))chapterBank[subject]=[];
+    if(!chapterBank[subject].some(x=>String(x).trim().toLocaleLowerCase()===name.toLocaleLowerCase()))chapterBank[subject].push(name);
+   }
+   close();
+   setTimeout(()=>{
+    try{if(n.loadQuestionFolders)n.loadQuestionFolders();if(n.loadQuestionBank)n.loadQuestionBank();}catch(_){}
+    if(typeof window.openSubject==='function')window.openSubject(subject);
+    window.dispatchEvent(new Event('rrb-folder-data-updated'));
+    window.dispatchEvent(new Event('rrb-question-bank-updated'));
+   },180);
+  }catch(err){show('Save Failed',String(err&&err.message||err),'',[{label:'OK',kind:'primary',run:close}]);}
+ }
  // Intercept click handlers that call window.confirm (Exit Exam / Submit Exam).
  // The original action is replayed only after the user confirms, so cancellation is safe.
  document.addEventListener('click',function(ev){
