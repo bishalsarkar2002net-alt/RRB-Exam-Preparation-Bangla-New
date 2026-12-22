@@ -42,6 +42,7 @@ js=r"""
   let rows=bank().filter(q=>examOK(q,e));
   const stageRows=rows.filter(q=>!q.stage||norm(q.stage)===norm(stage)||norm(q.stage).includes(norm(stage)));
   if(stageRows.length)rows=stageRows;
+  if(!marks&&typeof stageConfig!=='undefined'&&Array.isArray(stageConfig[e])){const cfg=stageConfig[e].find(x=>String(x.id)===String(stage));if(cfg){const dm=String(cfg.detail||'').match(/(\d+)\s+Questions/i),tm=String(cfg.detail||'').match(/(\d+)\s+Minutes/i);if(dm)marks=Number(dm[1]);if(!minutes&&tm)minutes=Number(tm[1]);}}
   const wanted=Math.max(1,Number(marks)||rows.length);
   begin(shuffle(rows).slice(0,Math.min(wanted,rows.length)),minutes||90,e+' • '+stage+' • Full Mock Test',Math.min(wanted,rows.length)+' Questions • '+wanted+' Marks Pattern');
  };
