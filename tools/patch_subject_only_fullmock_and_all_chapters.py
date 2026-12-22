@@ -96,8 +96,8 @@ script = r"""
   function bucketMatches(q,bucket){
     var values=subjectOf(q).map(norm);
     var aliases={
-      math:['mathematics','math','arithmetic','basicarithmetic','basicmaths','basicarithmetic'],
-      reasoning:['gireasoning','generalintelligenceandreasoning','reasoning','mentalability'],
+      math:['mathematics','math','arithmetic','basicarithmetic','basicmaths'],
+      reasoning:['gireasoning','generalintelligencereasoning','generalintelligenceandreasoning','reasoning','mentalability'],
       science:['generalscience','basicscienceengineering','physics','chemistry','biology','science'],
       ga:['generalawareness','generalknowledge','generalawarenessandcurrentaffairs','staticgk','currentaffairs','history','geography','polity','economy'],
       computer:['computer','computerbasics','basicsofcomputers'],
@@ -133,17 +133,23 @@ script = r"""
     if(typeof window.requireStudentAccount==='function'&&!window.requireStudentAccount())return;
     var pattern=ratioFor(currentExam,stage);
     if(!pattern){alert('এই Exam/CBT-এর verified Subject Ratio এখনো কনফিগার করা হয়নি।');return;}
-    var source=window.getPool(),chosen=[],used={};
+    // Always read the latest question pool when the student presses Full Mock.
+    // Newly added questions become eligible immediately after the question-bank refresh;
+    // no ratio/configuration edit or app restart is required.
+    var source=window.getPool(),chosen=[],used=[];
+    var missing=[];
     pattern.buckets.forEach(function(bucket){
-      var rows=shuffled(source.filter(function(q){return bucketMatches(q,bucket[0])&&!used[String(q.id)];}));
+      var rows=shuffled(source.filter(function(q){return bucketMatches(q,bucket[0])&&used.indexOf(q)<0;}));
       if(rows.length<bucket[1]){
-        chosen.push({missing:bucket[0],need:bucket[1],have:rows.length});
+        missing.push({subject:bucket[0],need:bucket[1],have:rows.length});
         return;
       }
-      rows.slice(0,bucket[1]).forEach(function(q){used[String(q.id)]=true;chosen.push(q);});
+      rows.slice(0,bucket[1]).forEach(function(q){used.push(q);chosen.push(q);});
     });
-    if(chosen.some(function(q){return q&&q.missing;})){
-      alert('এই CBT-এর Original Question Ratio পূরণ করার মতো প্রশ্ন এখনো নেই। প্রয়োজনীয় প্রশ্নের সংখ্যা সম্পূর্ণ হলে Full Mock চালু হবে।');
+    if(missing.length){
+      var labels={math:'Basic Arithmetic / Mathematics',reasoning:'General Intelligence & Reasoning',science:'General Science',ga:'General Awareness',computer:'Computer',physicschemistry:'Physics & Chemistry',environment:'Environment',technical:'Technical Subject'};
+      var details=missing.map(function(x){return (labels[x.subject]||x.subject)+': প্রয়োজন '+x.need+'টি, পাওয়া গেছে '+x.have+'টি (আরও '+(x.need-x.have)+'টি প্রয়োজন)';});
+      alert('এই Full Mock Test এখনই শুরু করা যাচ্ছে না। নির্দিষ্ট CBT Ratio পূরণের জন্য আরও প্রশ্ন যোগ করুন।\\n\\n'+details.join('\\n')+'\\n\\nপ্রশ্ন যোগ করার পর একই Full Mock Test আবার চাপুন—অ্যাপ সর্বশেষ প্রশ্নগুলো নিজে থেকেই গণনা করে সঠিক Ratio অনুযায়ী পরীক্ষা শুরু করবে।');
       return;
     }
     launchPreparedMock(shuffled(chosen),currentExam+' • '+stage+' • Full Mock Test',pattern.marks,pattern.minutes);
