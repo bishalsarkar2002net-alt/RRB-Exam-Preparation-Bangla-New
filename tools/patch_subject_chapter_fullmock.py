@@ -242,7 +242,7 @@ if "const rrbSubjectMap" not in s:
 # Replace only named function declarations, retaining all unrelated profile, timer,
 # results, notifications, and navigation features.
 def replace_function(src, name, new_text):
-    start = src.find("function " + name + "(")
+    start = src.rfind("function " + name + "(")
     if start < 0:
         raise SystemExit("Missing function " + name)
     next_match = re.search(r"\nfunction\s+[A-Za-z_$][\w$]*\s*\(", src[start+1:])
