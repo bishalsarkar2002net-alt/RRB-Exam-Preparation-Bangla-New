@@ -4,49 +4,61 @@ p = Path("app/src/main/assets/index.html")
 s = p.read_text(encoding="utf-8")
 
 marker = 'id="rrb-mock-answer-feedback-gate"'
-if marker not in s:
-    patch = r"""
+patch = r"""
 <script id="rrb-mock-answer-feedback-gate">
 (function(){
-  // Mock tests must not reveal correctness until submit. Practice Mode is
-  // deliberately untouched; its UI lives outside #testPage.
+  // Gate correctness colors only inside the timed Mock Test UI.
+  // Chapter Practice Mode and the submitted Result Review remain unchanged.
   window.__rrbMockSubmitted = false;
+
+  function clearMockAnswerColors(){
+    if (window.__rrbMockSubmitted) return;
+    var options = document.getElementById('options');
+    if (!options) return;
+    options.querySelectorAll('.correct, .wrong, .rrb-answer-correct, .rrb-answer-wrong').forEach(function(el){
+      el.classList.remove('correct', 'wrong', 'rrb-answer-correct', 'rrb-answer-wrong');
+      el.style.removeProperty('background');
+      el.style.removeProperty('background-color');
+      el.style.removeProperty('color');
+      el.style.removeProperty('border-color');
+      el.style.removeProperty('box-shadow');
+    });
+  }
 
   var originalStart = window.startTest;
   if (typeof originalStart === 'function' && !originalStart.__rrbFeedbackGate) {
     var gatedStart = function(){
       window.__rrbMockSubmitted = false;
-      return originalStart.apply(this, arguments);
+      var result = originalStart.apply(this, arguments);
+      clearMockAnswerColors();
+      return result;
     };
     gatedStart.__rrbFeedbackGate = true;
     window.startTest = gatedStart;
-  }
-
-  function concealPreSubmitFeedback(){
-    if (window.__rrbMockSubmitted) return;
-    var page = document.getElementById('testPage');
-    if (!page) return;
-    page.querySelectorAll('.correct, .wrong, [class~="correct"], [class~="wrong"]').forEach(function(el){
-      el.classList.remove('correct', 'wrong');
-      el.style.setProperty('background-color', 'transparent', 'important');
-      el.style.setProperty('color', 'inherit', 'important');
-      el.style.setProperty('border-color', '#cbd5e1', 'important');
-      el.style.setProperty('box-shadow', 'none', 'important');
-    });
-    page.querySelectorAll('[data-answer-feedback], .answer-feedback, .instant-feedback').forEach(function(el){
-      el.style.setProperty('display', 'none', 'important');
-    });
   }
 
   var originalRender = window.renderQuestion;
   if (typeof originalRender === 'function' && !originalRender.__rrbFeedbackGate) {
     var gatedRender = function(){
       var result = originalRender.apply(this, arguments);
-      concealPreSubmitFeedback();
+      clearMockAnswerColors();
       return result;
     };
     gatedRender.__rrbFeedbackGate = true;
     window.renderQuestion = gatedRender;
+  }
+
+  // The existing colorTest() is called from chooseAnswer(); clear its classes
+  // after it runs so choosing an option only marks selection, not correctness.
+  var originalChoose = window.chooseAnswer;
+  if (typeof originalChoose === 'function' && !originalChoose.__rrbFeedbackGate) {
+    var gatedChoose = function(){
+      var result = originalChoose.apply(this, arguments);
+      clearMockAnswerColors();
+      return result;
+    };
+    gatedChoose.__rrbFeedbackGate = true;
+    window.chooseAnswer = gatedChoose;
   }
 
   var originalSubmit = window.submitTest;
@@ -59,21 +71,26 @@ if marker not in s:
     window.submitTest = gatedSubmit;
   }
 
-  // CSS fallback for answer states rendered by inline styles/classes.
   var style = document.createElement('style');
   style.id = 'rrb-mock-feedback-hidden-before-submit';
   style.textContent =
-    'body:not(.rrb-mock-submitted) #testPage .correct,' +
-    'body:not(.rrb-mock-submitted) #testPage .wrong{' +
+    'body:not(.rrb-mock-submitted) #options .correct,' +
+    'body:not(.rrb-mock-submitted) #options .wrong,' +
+    'body:not(.rrb-mock-submitted) #options .rrb-answer-correct,' +
+    'body:not(.rrb-mock-submitted) #options .rrb-answer-wrong{' +
     'background:transparent!important;color:inherit!important;border-color:#cbd5e1!important;' +
     'box-shadow:none!important}';
   document.head.appendChild(style);
 })();
 </script>
 """
-    s = s.replace("</body>", patch + "\n</body>", 1)
+
+if marker in s:
+    start = s.index('<script id="rrb-mock-answer-feedback-gate">')
+    end = s.index('</script>', start) + len('</script>')
+    s = s[:start] + patch.strip() + s[end:]
+else:
+    s = s.replace("</body>", patch + "\\n</body>", 1)
 
 p.write_text(s, encoding="utf-8")
-print("PASS: mock-test answer feedback is hidden until submission; Practice Mode is unchanged.")
-
-# Ensure the submit-only answer feedback gate is part of the build.
+print("PASS: Full Mock answer colors are hidden until Submit; Practice Mode and result review remain unchanged.")
