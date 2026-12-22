@@ -192,6 +192,7 @@ jobs:
           python3 tools/patch_mock_answer_feedback.py
           python3 tools/patch_global_dark_contrast.py
           python3 tools/patch_subject_chapter_navigation.py
+          python3 tools/patch_chapter_question_counts.py
           python3 tools/validate_question_bank.py
           python3 tools/validate_html_javascript.py
           python3 tools/validate_app_configuration.py
