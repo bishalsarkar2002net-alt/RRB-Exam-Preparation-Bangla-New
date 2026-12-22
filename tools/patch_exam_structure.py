@@ -45,11 +45,11 @@ replacement="""const stageConfig={
  {id:'CBT-2',label:'CBT-2',detail:'150 Questions • 120 Minutes',subjects:['General Awareness','Physics & Chemistry','Basics of Computers','Environment','Technical Subject']}
 ],
 'RPF Constable':[
- {id:'CBT',label:'Constable • CBT',detail:'120 Questions • 90 Minutes',subjects:['Arithmetic','GI / Reasoning','General Awareness']},
+ {id:'CBT',label:'Constable • CBT',detail:'120 Questions • 90 Minutes',subjects:['Basic Arithmetic','General Intelligence & Reasoning','General Awareness']},
  {id:'PET / PMT',label:'PET / PMT Practice',detail:'Physical measurement & efficiency practice',subjects:['PET / PMT Practice']}
 ],
 'RPF SI':[
- {id:'CBT',label:'Sub-Inspector • CBT',detail:'120 Questions • 90 Minutes',subjects:['Arithmetic','GI / Reasoning','General Awareness']},
+ {id:'CBT',label:'Sub-Inspector • CBT',detail:'120 Questions • 90 Minutes',subjects:['Basic Arithmetic','General Intelligence & Reasoning','General Awareness']},
  {id:'PET / PMT',label:'PET / PMT Practice',detail:'Physical measurement & efficiency practice',subjects:['PET / PMT Practice']}
 ]};
 function openExam(name){
