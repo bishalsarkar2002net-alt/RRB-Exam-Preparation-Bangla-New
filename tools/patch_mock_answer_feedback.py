@@ -75,3 +75,5 @@ if marker not in s:
 
 p.write_text(s, encoding="utf-8")
 print("PASS: mock-test answer feedback is hidden until submission; Practice Mode is unchanged.")
+
+# Ensure the submit-only answer feedback gate is part of the build.
