@@ -68,7 +68,7 @@ if 'id="rrb-admin-folder-explorer"' not in h:
 .adm-target-choice{font-size:12px;padding:7px;border:1px solid #d6dfeb;border-radius:9px;background:#fff}
 .rrb-admin-folder-row{display:flex;align-items:stretch;gap:5px;min-width:0}
 .rrb-admin-folder-row>.subject,.rrb-admin-folder-row>.exam{flex:1;min-width:0}
-.rrb-admin-dot{width:38px;min-width:38px;border:1px solid #cbd5e1;border-radius:10px;background:var(--card,#fff);font-size:22px;font-weight:800}
+.rrb-admin-dot{width:38px;min-width:38px;min-height:42px;display:grid;place-items:center;border:0!important;border-radius:12px;background:transparent!important;color:var(--text,#172033)!important;font-size:24px;font-weight:800;line-height:1;box-shadow:none!important}.rrb-admin-dot:active,.rrb-admin-dot:focus-visible{background:var(--line,#e2e8f0)!important;outline:2px solid var(--blue,#2563eb);outline-offset:1px}html[data-rrb-theme="dark"] .rrb-admin-dot{color:#f8fafc!important}html[data-rrb-theme="dark"] .rrb-admin-dot:active,html[data-rrb-theme="dark"] .rrb-admin-dot:focus-visible{background:#26364d!important}
 .rrb-admin-add{width:100%;margin:8px 0;border:1px dashed #2563eb;border-radius:12px;background:transparent;color:#2563eb;padding:11px;font-weight:800}
 html:not(.rrb-question-admin) .rrb-add-file-tile,html:not(.rrb-question-admin) .rrb-admin-dot,html:not(.rrb-question-admin) .rrb-admin-add{display:none!important}
 .rrb-add-file-tile{display:flex!important;flex-direction:column;align-items:flex-start;justify-content:center;gap:9px;min-height:190px;border:1.5px dashed #8ea5c3!important;border-radius:22px!important;background:transparent!important;color:var(--text,#1f2937)!important;text-align:left;padding:22px!important;box-shadow:none!important}
