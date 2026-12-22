@@ -32,12 +32,13 @@ js = r"""
     if(!target)return;
     var rows=subjectPool(subject), count=rows.length;
     var html='<div class="section-title">CHAPTER MOCK TEST</div>'+
-      '<div class="small" style="margin:6px 0 10px">এই Subject-এর সব Chapter মিলিয়ে '+count+'টি প্রশ্ন পাওয়া গেছে। নির্ধারিত সংখ্যা পূরণ হলেই পরীক্ষা চালু হবে।</div>';
+      '<div class="small" style="margin:6px 0 10px">এই Subject-এর সব Chapter মিলিয়ে '+count+'টি প্রশ্ন পাওয়া গেছে। প্রতিটি Mock Test-এ সর্বোচ্চ নির্ধারিত প্রশ্ন, আর কম থাকলে পাওয়া সব প্রশ্নই থাকবে।</div>';
     [75,100,120].forEach(function(n){
-      if(count>=n){
-        html+='<button class="test" type="button" onclick="startSubjectFullMock('+JSON.stringify(subject)+','+n+')"><b>'+n+' Questions Mock Test</b><span>All Chapters • '+(n===75?'60': '90')+' Minutes • Random Questions</span></button>';
+      var actual=Math.min(n,count);
+      if(count>0){
+        html+='<button class="test" type="button" onclick="startSubjectFullMock('+JSON.stringify(subject)+','+n+')"><b>'+n+' Marks Mock Test</b><span>প্রশ্ন থাকবে '+actual+'টি • '+(n===75?'60': '90')+' Minutes • Random Questions</span></button>';
       }else{
-        html+='<div class="notice" style="margin:6px 0;padding:10px;opacity:.72"><b>'+n+' Questions Mock Test</b><span> — আরও '+(n-count)+'টি প্রশ্ন যোগ হলে চালু হবে</span></div>';
+        html+='<div class="notice" style="margin:6px 0;padding:10px;opacity:.72"><b>'+n+' Marks Mock Test</b><span> — এই Subject-এ এখনো কোনো প্রশ্ন নেই</span></div>';
       }
     });
     target.innerHTML=html;
@@ -67,4 +68,4 @@ if "</body>" not in s:
 s = s.replace("</body>", js + "\n</body>", 1)
 p.write_text(s, encoding="utf-8")
 assert marker in p.read_text(encoding="utf-8")
-print("PASS: chapter mock tests now aggregate unique questions across all chapters in the selected subject and enable 75/100/120 only at the matching thresholds.")
+print("PASS: chapter mock tests aggregate all questions across the selected subject's chapters; 75/100/120-mark tests launch with min(target, available) questions, including short sets.")
