@@ -17,11 +17,44 @@ if "rrbQuestionBankListener" not in s:
 
 def replace_native_method(name, replacement):
     global s
-    pattern=r"        @JavascriptInterface\s+public void "+re.escape(name)+r"\(\)\s*\{.*?\n        \}"
-    s2,n=re.subn(pattern,replacement,s,count=1,flags=re.S)
-    if n!=1:
-        raise SystemExit("Could not safely replace native method "+name)
-    s=s2
+    # Methods are injected by patch_admin_question_management.py immediately
+    # before this patch runs. Locate the declaration independently of
+    # annotation/indentation, then replace its complete balanced-brace body.
+    declaration = re.search(
+        r"public\\s+void\\s+" + re.escape(name) + r"\\s*\\(\\s*\\)\\s*\\{",
+        s
+    )
+    if not declaration:
+        raise SystemExit("Could not find injected native method " + name + " after admin bridge patch")
+    opening = s.find("{", declaration.start())
+    depth = 0
+    quote = None
+    escaped = False
+    closing = -1
+    for i in range(opening, len(s)):
+        ch = s[i]
+        if quote:
+            if escaped:
+                escaped = False
+            elif ch == "\\\\":
+                escaped = True
+            elif ch == quote:
+                quote = None
+            continue
+        if ch in ("\\\"", "'"):
+            quote = ch
+        elif ch == "{":
+            depth += 1
+        elif ch == "}":
+            depth -= 1
+            if depth == 0:
+                closing = i + 1
+                break
+    if closing < 0:
+        raise SystemExit("Unbalanced Java method body for " + name)
+    # Keep any @JavascriptInterface annotation and indentation immediately
+    # before the declaration; replace only the declaration through its body.
+    s = s[:declaration.start()] + replacement.strip() + s[closing:]
 
 bank_method=r"""        @JavascriptInterface
         public void loadQuestionBank() {
