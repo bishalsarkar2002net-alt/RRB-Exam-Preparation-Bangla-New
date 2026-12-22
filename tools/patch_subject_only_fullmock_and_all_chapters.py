@@ -96,10 +96,10 @@ script = r"""
   function bucketMatches(q,bucket){
     var values=subjectOf(q).map(norm);
     var aliases={
-      math:['mathematics','math','arithmetic'],
+      math:['mathematics','math','arithmetic','basicarithmetic','basicmaths','basicarithmetic'],
       reasoning:['gireasoning','generalintelligenceandreasoning','reasoning','mentalability'],
       science:['generalscience','basicscienceengineering','physics','chemistry','biology','science'],
-      ga:['generalawareness','generalknowledge','staticgk','currentaffairs','history','geography','polity','economy'],
+      ga:['generalawareness','generalknowledge','generalawarenessandcurrentaffairs','staticgk','currentaffairs','history','geography','polity','economy'],
       computer:['computer','computerbasics','basicsofcomputers'],
       physicschemistry:['physicschemistry','physics','chemistry'],
       environment:['environment','environmentalscience'],
