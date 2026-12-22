@@ -54,7 +54,7 @@ def replace_native_method(name, replacement):
         raise SystemExit("Unbalanced Java method body for " + name)
     # Keep any @JavascriptInterface annotation and indentation immediately
     # before the declaration; replace only the declaration through its body.
-    s = s[:declaration.start()] + replacement.strip() + s[closing:]
+    s = s[:declaration.start()] + re.sub(r"^@JavascriptInterface\\s*", "", replacement.strip()) + s[closing:]
 
 bank_method=r"""        @JavascriptInterface
         public void loadQuestionBank() {
