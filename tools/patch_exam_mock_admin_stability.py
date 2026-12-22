@@ -20,32 +20,7 @@ js=r"""
  }
  function hasSubject(q,e,s){return norm(q.subject)===norm(s)||places(q).some(p=>p&&(p.exam===folder(e)||p.exam===e)&&norm(p.subject)===norm(s));}
  function shuffle(a){a=a.slice();for(let i=a.length-1;i>0;i--){let j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;}
- function begin(rows,minutes,title,label){
-  if(typeof window.requireStudentAccount==='function'&&!window.requireStudentAccount())return;
-  if(!rows.length){alert('এই পরীক্ষার জন্য কোনো উপযুক্ত প্রশ্ন পাওয়া যায়নি।');return;}
-  testQuestions=shuffle(rows);answers={};questionIndex=0;currentTestMarks=rows.length;remaining=(Number(minutes)||90)*60;
-  if(window.hideAll)window.hideAll();if($('testPage'))$('testPage').classList.remove('hidden');
-  if($('testTitle'))$('testTitle').textContent=title;
-  if($('testMarks'))$('testMarks').textContent=label||rows.length+' Questions';
-  if($('testCount'))$('testCount').textContent=rows.length+' Questions';
-  if(window.renderQuestion)window.renderQuestion();if(window.updateTimer)window.updateTimer();if(window.stopTimer)window.stopTimer();
-  if(window.submitTest)timerId=setInterval(()=>{remaining--;if(window.updateTimer)window.updateTimer();if(remaining<=0)window.submitTest(true);},1000);
- }
- window.startSubjectFullMock=function(subject,target){
-  currentSubject=subject;currentChapter='';currentStage='';
-  let rows=[];try{rows=window.getPool?window.getPool():[];}catch(e){}
-  const wanted=Math.max(1,Number(target)||rows.length);rows=shuffle(rows).slice(0,Math.min(wanted,rows.length));
-  begin(rows,target===75?60:90,(currentExam||'')+' • '+subject+' • Subject Mock Test',rows.length+' Questions • '+wanted+' Marks Target');
- };
- window.startFullMock=function(stage,marks,minutes){
-  const e=currentExam||'';currentStage=stage||'';currentSubject='';currentChapter='';
-  let rows=bank().filter(q=>examOK(q,e));
-  const stageRows=rows.filter(q=>!q.stage||norm(q.stage)===norm(stage)||norm(q.stage).includes(norm(stage)));
-  if(stageRows.length)rows=stageRows;
-  if(!marks&&typeof stageConfig!=='undefined'&&Array.isArray(stageConfig[e])){const cfg=stageConfig[e].find(x=>String(x.id)===String(stage));if(cfg){const dm=String(cfg.detail||'').match(/(\d+)\s+Questions/i),tm=String(cfg.detail||'').match(/(\d+)\s+Minutes/i);if(dm)marks=Number(dm[1]);if(!minutes&&tm)minutes=Number(tm[1]);}}
-  const wanted=Math.max(1,Number(marks)||rows.length);
-  begin(shuffle(rows).slice(0,Math.min(wanted,rows.length)),minutes||90,e+' • '+stage+' • Full Mock Test',Math.min(wanted,rows.length)+' Questions • '+wanted+' Marks Pattern');
- };
+ // Preserve the verified exam-ratio and subject-only mock launchers installed by earlier patches.
  function chapterList(e,s){
   let a=[];(window.rrbFolderCache||[]).forEach(f=>{if(f&&f.exam===folder(e)&&f.subject===s&&f.chapter)a.push(f.chapter);});
   bank().forEach(q=>{if(!examOK(q,e)||!hasSubject(q,e,s))return;if(q.chapter)a.push(q.chapter);places(q).forEach(p=>{if(p&&(p.exam===folder(e)||p.exam===e)&&norm(p.subject)===norm(s)&&p.chapter)a.push(p.chapter);});});
@@ -74,14 +49,10 @@ js=r"""
  ['openExam','openSubject','selectChapter'].forEach(k=>{let old=window[k];if(typeof old==='function'&&!old.__stableRepair){let f=function(){let r=old.apply(this,arguments);setTimeout(refresh,0);setTimeout(refresh,100);return r;};f.__stableRepair=true;window[k]=f;}});
  const mo=new MutationObserver(()=>{if(!window.__stableRefreshQueued){window.__stableRefreshQueued=true;Promise.resolve().then(()=>{window.__stableRefreshQueued=false;refresh();});}});
  function init(){['subjectGrid','chapterGrid'].forEach(id=>{let g=$(id);if(g&&!g.__stableObserved){g.__stableObserved=true;mo.observe(g,{childList:true,subtree:true});}});refresh();bindSwitch();}
- function bindSwitch(){
-  let b=$('rrbAdminThemeSwitch');if(!b||b.__stableToggle)return;b.__stableToggle=true;
-  b.onclick=function(ev){if(ev){ev.preventDefault();ev.stopPropagation();}let r=window.rrbQuestionAdminState||{};if(!r.admin||!r.verified)return;let next=b.getAttribute('aria-checked')==='true'?'':(r.owner?'main':'sub');if(next)document.documentElement.setAttribute('data-rrb-admin-theme',next);else document.documentElement.removeAttribute('data-rrb-admin-theme');b.setAttribute('aria-checked',next?'true':'false');let sub=$('rrbMainAdminSubButton');if(sub)sub.style.display=r.owner&&next?'flex':'none';try{if(window.RRBSystemBars&&RRBSystemBars.setAdminTheme)RRBSystemBars.setAdminTheme(next||'blue');}catch(e){}let o=$('rrbAdminThemeTransition');if(o){o.className=next==='main'?'main':next==='sub'?'sub':'blue';o.classList.remove('active');requestAnimationFrame(()=>o.classList.add('active'));setTimeout(()=>o.classList.remove('active'),760);}setTimeout(refresh,0);};
- }
+ function bindSwitch(){} // The dedicated admin-theme controller owns switch interactions.
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();
- let g=$('rrbStudentGreeting');if(g)new MutationObserver(bindSwitch).observe(g,{childList:true});
- let prev=window.onQuestionAdminState;window.onQuestionAdminState=function(v){if(prev)prev.apply(this,arguments);setTimeout(()=>{bindSwitch();refresh();},0);};
- window.addEventListener('rrb-question-bank-updated',refresh);setInterval(()=>{bindSwitch();refresh();},900);
+ let prev=window.onQuestionAdminState;window.onQuestionAdminState=function(v){if(prev)prev.apply(this,arguments);setTimeout(refresh,0);};
+ window.addEventListener('rrb-question-bank-updated',refresh);setInterval(refresh,1200);
  window.rrbRefreshStableExamFolders=refresh;
 })();
 </script>
