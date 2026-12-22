@@ -194,6 +194,7 @@ jobs:
           python3 tools/patch_global_dark_contrast.py
           python3 tools/patch_subject_chapter_navigation.py
           python3 tools/patch_chapter_question_counts.py
+          python3 tools/patch_hide_empty_folder_question_labels.py
           python3 tools/patch_final_dynamic_subject_chapter_filter.py
           python3 tools/patch_subject_chapter_practice_final_repair.py
           python3 tools/patch_subject_only_fullmock_and_all_chapters.py
