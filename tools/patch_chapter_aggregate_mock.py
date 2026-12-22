@@ -43,6 +43,20 @@ js = r"""
     });
     target.innerHTML=html;
   }
+  function wrapSubjectNavigation(name){
+    var previous=window[name];
+    if(typeof previous==='function'&&!previous.__rrbAggregateMockOpen){
+      var wrapped=function(){
+        var result=previous.apply(this,arguments);
+        var subject=currentSubject;
+        setTimeout(function(){if(subject)render(subject);},0);
+        return result;
+      };
+      wrapped.__rrbAggregateMockOpen=true;
+      window[name]=wrapped;
+    }
+  }
+  wrapSubjectNavigation('openSubject');
   var previous=window.selectChapter;
   if(typeof previous==='function'&&!previous.__rrbAggregateMock){
     var wrapped=function(chapter){
@@ -58,7 +72,7 @@ js = r"""
     var page=$('subjectPage');
     if(page&&!page.classList.contains('hidden')&&currentSubject)render(currentSubject);
   };
-  window.addEventListener('rrb-question-bank-updated',window.rrbRefreshChapterAggregateMock);
+  window.addEventListener('rrb-question-bank-updated',window.rrbRefreshChapterAggregateMock);\n  window.addEventListener('rrb-folder-data-updated',window.rrbRefreshChapterAggregateMock);
   window.__rrbChapterAggregateMockLauncher=true;
 })();
 </script>
