@@ -24,7 +24,7 @@ def find_closing_brace(source, opening):
         if quote:
             if escaped:
                 escaped = False
-            elif ch == "\\\\":
+            elif ch == "\\":
                 escaped = True
             elif ch == quote:
                 quote = None
@@ -43,7 +43,7 @@ def replace_native_method(name, replacement):
     global s
     # First locate the bridge class. If an earlier patch omitted a method,
     # install it here instead of aborting the entire APK build.
-    bridge = re.search(r"private\\s+class\\s+FirebaseBridge\\b", s)
+    bridge = re.search(r"private\s+class\s+FirebaseBridge\b", s)
     if not bridge:
         raise SystemExit("FirebaseBridge class not found for " + name)
     bridge_open = s.find("{", bridge.start())
@@ -51,7 +51,7 @@ def replace_native_method(name, replacement):
     if bridge_close < 0:
         raise SystemExit("FirebaseBridge closing brace not found")
     declaration = re.search(
-        r"public\\s+void\\s+" + re.escape(name) + r"\\s*\\(\\s*\\)\\s*\\{",
+        r"public\s+void\s+" + re.escape(name) + r"\s*\(\s*\)\s*\{",
         s[bridge_open:bridge_close]
     )
     body = replacement.strip()
