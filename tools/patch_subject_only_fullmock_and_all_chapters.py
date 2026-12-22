@@ -97,7 +97,7 @@ script = r"""
     var values=subjectOf(q).map(norm);
     var aliases={
       math:['mathematics','math','arithmetic'],
-      reasoning:['gireasoning','generalintelligenceandre asoning','reasoning','mentalability'],
+      reasoning:['gireasoning','generalintelligenceandreasoning','reasoning','mentalability'],
       science:['generalscience','basicscienceengineering','physics','chemistry','biology','science'],
       ga:['generalawareness','generalknowledge','staticgk','currentaffairs','history','geography','polity','economy'],
       computer:['computer','computerbasics','basicsofcomputers'],
