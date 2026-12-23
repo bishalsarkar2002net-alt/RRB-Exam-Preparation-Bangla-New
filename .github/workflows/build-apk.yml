@@ -250,3 +250,4 @@ jobs:
 # Final verification build requested on 2026-12-23.
 
 # Rebuild after Firebase native bridge compile fixes.
+# Trigger build after chapter mock syntax fix
