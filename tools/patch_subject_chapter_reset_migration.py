@@ -37,68 +37,51 @@ bridge_close = closing_brace(java, bridge_open)
 if bridge_close < 0:
     raise SystemExit("FirebaseBridge closing brace not found")
 
-if "rrbFolderResetInProgress" not in java:
-    java = java[:bridge_open+1] + "\n        private boolean rrbFolderResetInProgress;\n" + java[bridge_open+1:]
-    bridge = re.search(r"private\s+class\s+FirebaseBridge\b", java)
-    bridge_open = java.find("{", bridge.start())
-    bridge_close = closing_brace(java, bridge_open)
-
-if "resetSubjectChapterFolders()" not in java:
+if "resetAllQuestionFolders()" not in java:
     methods = r"""
         @JavascriptInterface
-        public void resetSubjectChapterFolders() {
+        public void resetAllQuestionFolders() {
             runOnUiThread(() -> {
                 if (!isOwnerAccount() || rrbFolderResetInProgress) return;
                 rrbFolderResetInProgress = true;
                 com.google.firebase.firestore.DocumentReference markerRef =
-                    firestore.collection("questionFolders").document("__rrb_subject_chapter_reset_v2__");
+                    firestore.collection("questionFolders").document("__rrb_all_folder_metadata_cleared_v3__");
                 markerRef.get().addOnSuccessListener(marker -> {
                     if (marker.exists()) { rrbFolderResetInProgress = false; return; }
                     firestore.collection("questionFolders").get().addOnSuccessListener(snapshot -> {
                         java.util.List<com.google.firebase.firestore.DocumentReference> remove = new java.util.ArrayList<>();
                         for (com.google.firebase.firestore.DocumentSnapshot doc : snapshot.getDocuments()) {
-                            if (doc.getId().equals("__rrb_subject_chapter_reset_v2__")) continue;
-                            String subject = doc.getString("subject");
-                            String chapter = doc.getString("chapter");
-                            String type = doc.getString("folderType");
-                            boolean examFolder = "__EXAM__".equals(subject) || "exam".equals(type);
-                            boolean subjectOrChapter = "subject".equals(type) || "chapter".equals(type)
-                                || (subject != null && !subject.trim().isEmpty() && !examFolder)
-                                || (chapter != null && !chapter.trim().isEmpty());
-                            if (subjectOrChapter && !examFolder) remove.add(doc.getReference());
+                            if (!doc.getId().equals("__rrb_all_folder_metadata_cleared_v3__")) remove.add(doc.getReference());
                         }
-                        commitRrbSubjectChapterFolderReset(remove, 0, markerRef);
+                        commitRrbAllQuestionFoldersReset(remove, 0, markerRef);
                     }).addOnFailureListener(error -> {
                         rrbFolderResetInProgress = false;
-                        callJs("window.onSubjectChapterFolderResetComplete(false);");
+                        callJs("window.onAllQuestionFoldersResetComplete(false);");
                     });
                 }).addOnFailureListener(error -> {
                     rrbFolderResetInProgress = false;
-                    callJs("window.onSubjectChapterFolderResetComplete(false);");
+                    callJs("window.onAllQuestionFoldersResetComplete(false);");
                 });
             });
         }
 
-        private void commitRrbSubjectChapterFolderReset(
+        private void commitRrbAllQuestionFoldersReset(
             java.util.List<com.google.firebase.firestore.DocumentReference> docs,
             int offset,
             com.google.firebase.firestore.DocumentReference markerRef
         ) {
             if (offset >= docs.size()) {
                 java.util.Map<String,Object> marker = new java.util.HashMap<>();
-                marker.put("id", "__rrb_subject_chapter_reset_v2__");
-                marker.put("exam", "");
-                marker.put("subject", "__EXAM__");
-                marker.put("chapter", "");
+                marker.put("id", "__rrb_all_folder_metadata_cleared_v3__");
+                marker.put("systemMarker", true);
                 marker.put("folderType", "migration");
-                marker.put("rrbFolderV3", true);
                 marker.put("createdAt", com.google.firebase.firestore.FieldValue.serverTimestamp());
                 markerRef.set(marker).addOnSuccessListener(done -> {
                     rrbFolderResetInProgress = false;
-                    callJs("window.onSubjectChapterFolderResetComplete(true);");
+                    callJs("window.onAllQuestionFoldersResetComplete(true);");
                 }).addOnFailureListener(error -> {
                     rrbFolderResetInProgress = false;
-                    callJs("window.onSubjectChapterFolderResetComplete(false);");
+                    callJs("window.onAllQuestionFoldersResetComplete(false);");
                 });
                 return;
             }
@@ -106,20 +89,20 @@ if "resetSubjectChapterFolders()" not in java:
             int end = Math.min(offset + 450, docs.size());
             for (int i = offset; i < end; i++) batch.delete(docs.get(i));
             batch.commit().addOnSuccessListener(done ->
-                commitRrbSubjectChapterFolderReset(docs, end, markerRef)
+                commitRrbAllQuestionFoldersReset(docs, end, markerRef)
             ).addOnFailureListener(error -> {
                 rrbFolderResetInProgress = false;
-                callJs("window.onSubjectChapterFolderResetComplete(false);");
+                callJs("window.onAllQuestionFoldersResetComplete(false);");
             });
         }
 """
-    java = java[:bridge_close] + "\n" + methods + "\n" + java[bridge_close:]
+    java = java[:bridge_close] + "\\n" + methods + "\\n" + java[bridge_close:]
     JAVA.write_text(java, encoding="utf-8")
 else:
     JAVA.write_text(java, encoding="utf-8")
 
 html = HTML.read_text(encoding="utf-8")
-marker = '<script id="rrb-subject-chapter-folder-reset-v2">'
+marker = '<script id="rrb-all-question-folders-reset-v3">'
 if marker not in html:
     addon = r"""
 <script id="rrb-subject-chapter-folder-reset-v2">
@@ -129,7 +112,7 @@ if marker not in html:
   const state=window.rrbQuestionAdminState||{};
   const bridge=window.RRBAuth;
   if(state.owner&&state.verified&&bridge&&typeof bridge.resetSubjectChapterFolders==='function'){
-   bridge.resetSubjectChapterFolders();
+   bridge.resetAllQuestionFolders();
   }
  }
  const oldAdmin=window.onQuestionAdminState;
@@ -142,13 +125,13 @@ if marker not in html:
   if(oldFolders)oldFolders.apply(this,arguments);
   setTimeout(maybeReset,0);
  };
- window.onSubjectChapterFolderResetComplete=function(ok){
+ window.onAllQuestionFoldersResetComplete=function(ok){
   if(ok){
    window.dispatchEvent(new Event('rrb-folder-data-updated'));
    window.dispatchEvent(new Event('rrb-question-bank-updated'));
    if(typeof window.rrbRefreshSubjectChapterFolders==='function')window.rrbRefreshSubjectChapterFolders();
   }else{
-   console.warn('Subject/chapter folder metadata reset did not complete; question records were not changed.');
+   console.warn('Question folder metadata reset did not complete; questionBank records were not changed.');
   }
  };
 })();
