@@ -217,6 +217,7 @@ jobs:
           python3 tools/patch_rrb_folder_uri_safety.py
           python3 tools/patch_subject_chapter_reset_migration.py
           python3 tools/patch_fix_folder_meta_syntax.py
+          python3 tools/patch_chapter_question_display_and_mock.py
           python3 tools/validate_question_bank.py
           python3 tools/validate_html_javascript.py
           python3 tools/validate_app_configuration.py
