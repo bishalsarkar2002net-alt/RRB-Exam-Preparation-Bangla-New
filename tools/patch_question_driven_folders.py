@@ -9,7 +9,7 @@ js=r"""
 (function(){
 'use strict';
 const $=id=>document.getElementById(id), n=()=>window.RRBAuth||null;
-const norm=x=>String(x==null?'':x).normalize('NFKC').trim().toLowerCase().replace(/\\s+/g,' ');
+const norm=x=>String(x==null?'':x).normalize('NFKC').trim().toLowerCase().replace(/\s+/g,' ');
 const esc=x=>String(x==null?'':x).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const bank=()=>typeof questionBank!=='undefined'&&Array.isArray(questionBank)?questionBank:(Array.isArray(window.questionBank)?window.questionBank:[]);
 const cache=()=>Array.isArray(window.rrbFolderCache)?window.rrbFolderCache:[];
