@@ -8,7 +8,7 @@ s = p.read_text(encoding="utf-8")
 # controls again.
 marker = 'id="rrb-chapter-aggregate-mock-launcher"'
 if marker in s:
-    start = s.index('<script id="' + marker + '">')
+    start = s.index('<script ' + marker + '>')
     end = s.index('</script>', start) + len('</script>')
     s = s[:start] + s[end:]
 
