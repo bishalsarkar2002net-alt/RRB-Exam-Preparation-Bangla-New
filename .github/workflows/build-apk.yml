@@ -5,7 +5,7 @@ name: Build RRB Exam Preparation APK # Include SHA-1 and SHA-256 signing report
 on:
   push:
     branches:
-      - fix/profile-practice-notifications-bundle
+      - restore-ui-gmail-folder-v3
   workflow_dispatch:
 jobs:
   build:
@@ -204,6 +204,7 @@ jobs:
           python3 tools/patch_legacy_folder_crud_v2.py
           python3 tools/patch_chapter_aggregate_mock.py
           python3 tools/patch_fullmock_ratio_availability.py
+          python3 tools/patch_question_driven_folders.py
           python3 tools/validate_question_bank.py
           python3 tools/validate_html_javascript.py
           python3 tools/validate_app_configuration.py
