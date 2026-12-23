@@ -2,6 +2,9 @@ name: Build RRB Exam Preparation APK # Include SHA-1 and SHA-256 signing report
 # Trigger: hide Admin Management from ordinary tabs; open only via Main Admin Sub Admin shortcut
 # Rebuild trigger: dedicated Main Admin page without Question Management navigation
 on:
+  push:
+    branches:
+      - fix/profile-practice-notifications-bundle
   workflow_dispatch:
 jobs:
   build:
