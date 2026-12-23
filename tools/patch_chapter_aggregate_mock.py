@@ -72,7 +72,8 @@ js = r"""
     var page=$('subjectPage');
     if(page&&!page.classList.contains('hidden')&&currentSubject)render(currentSubject);
   };
-  window.addEventListener('rrb-question-bank-updated',window.rrbRefreshChapterAggregateMock);\n  window.addEventListener('rrb-folder-data-updated',window.rrbRefreshChapterAggregateMock);
+  window.addEventListener('rrb-question-bank-updated',window.rrbRefreshChapterAggregateMock);
+  window.addEventListener('rrb-folder-data-updated',window.rrbRefreshChapterAggregateMock);
   window.__rrbChapterAggregateMockLauncher=true;
 })();
 </script>
