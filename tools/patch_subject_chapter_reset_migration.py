@@ -51,13 +51,13 @@ if "resetSubjectChapterFolders()" not in java:
                 if (!isOwnerAccount() || rrbFolderResetInProgress) return;
                 rrbFolderResetInProgress = true;
                 com.google.firebase.firestore.DocumentReference markerRef =
-                    firestore.collection("questionFolders").document("__rrb_subject_chapter_reset_v1__");
+                    firestore.collection("questionFolders").document("__rrb_subject_chapter_reset_v2__");
                 markerRef.get().addOnSuccessListener(marker -> {
                     if (marker.exists()) { rrbFolderResetInProgress = false; return; }
                     firestore.collection("questionFolders").get().addOnSuccessListener(snapshot -> {
                         java.util.List<com.google.firebase.firestore.DocumentReference> remove = new java.util.ArrayList<>();
                         for (com.google.firebase.firestore.DocumentSnapshot doc : snapshot.getDocuments()) {
-                            if (doc.getId().equals("__rrb_subject_chapter_reset_v1__")) continue;
+                            if (doc.getId().equals("__rrb_subject_chapter_reset_v2__")) continue;
                             String subject = doc.getString("subject");
                             String chapter = doc.getString("chapter");
                             String type = doc.getString("folderType");
@@ -86,7 +86,7 @@ if "resetSubjectChapterFolders()" not in java:
         ) {
             if (offset >= docs.size()) {
                 java.util.Map<String,Object> marker = new java.util.HashMap<>();
-                marker.put("id", "__rrb_subject_chapter_reset_v1__");
+                marker.put("id", "__rrb_subject_chapter_reset_v2__");
                 marker.put("exam", "");
                 marker.put("subject", "__EXAM__");
                 marker.put("chapter", "");
@@ -119,10 +119,10 @@ else:
     JAVA.write_text(java, encoding="utf-8")
 
 html = HTML.read_text(encoding="utf-8")
-marker = '<script id="rrb-subject-chapter-folder-reset-v1">'
+marker = '<script id="rrb-subject-chapter-folder-reset-v2">'
 if marker not in html:
     addon = r"""
-<script id="rrb-subject-chapter-folder-reset-v1">
+<script id="rrb-subject-chapter-folder-reset-v2">
 (function(){
  'use strict';
  function maybeReset(){
