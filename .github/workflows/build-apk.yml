@@ -133,6 +133,7 @@ jobs:
           python3 tools/patch_offline_notifications.py
           python3 tools/patch_final_result_gates.py
           python3 tools/patch_in_app_admin.py
+          python3 tools/patch_question_driven_folders.py
           python3 tools/validate_question_bank.py
           python3 tools/validate_html_javascript.py
           python3 tools/validate_app_configuration.py
