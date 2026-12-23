@@ -14,7 +14,7 @@ def closing_brace(source, opening):
         if quote:
             if escaped:
                 escaped = False
-            elif ch == "\\":
+            elif ch == "\\\\":
                 escaped = True
             elif ch == quote:
                 quote = None
@@ -29,13 +29,19 @@ def closing_brace(source, opening):
                 return i
     return -1
 
-bridge = re.search(r"private\s+class\s+FirebaseBridge\b", java)
+bridge = re.search(r"private\\s+class\\s+FirebaseBridge\\b", java)
 if not bridge:
     raise SystemExit("FirebaseBridge class not found")
 bridge_open = java.find("{", bridge.start())
 bridge_close = closing_brace(java, bridge_open)
 if bridge_close < 0:
     raise SystemExit("FirebaseBridge closing brace not found")
+
+if "rrbFolderResetInProgress" not in java:
+    java = java[:bridge_open + 1] + "\\n        private boolean rrbFolderResetInProgress;\\n" + java[bridge_open + 1:]
+    bridge = re.search(r"private\\s+class\\s+FirebaseBridge\\b", java)
+    bridge_open = java.find("{", bridge.start())
+    bridge_close = closing_brace(java, bridge_open)
 
 if "resetAllQuestionFolders()" not in java:
     methods = r"""
@@ -105,13 +111,13 @@ html = HTML.read_text(encoding="utf-8")
 marker = '<script id="rrb-all-question-folders-reset-v3">'
 if marker not in html:
     addon = r"""
-<script id="rrb-subject-chapter-folder-reset-v2">
+<script id="rrb-all-question-folders-reset-v3">
 (function(){
  'use strict';
  function maybeReset(){
   const state=window.rrbQuestionAdminState||{};
   const bridge=window.RRBAuth;
-  if(state.owner&&state.verified&&bridge&&typeof bridge.resetSubjectChapterFolders==='function'){
+  if(state.owner&&state.verified&&bridge&&typeof bridge.resetAllQuestionFolders==='function'){
    bridge.resetAllQuestionFolders();
   }
  }
@@ -139,9 +145,9 @@ if marker not in html:
 """
     if "</body>" not in html:
         raise SystemExit("HTML closing body tag missing")
-    html = html.replace("</body>", addon + "\n</body>", 1)
+    html = html.replace("</body>", addon + "\\n</body>", 1)
     HTML.write_text(html, encoding="utf-8")
 
-assert "resetSubjectChapterFolders()" in JAVA.read_text(encoding="utf-8")
+assert "resetAllQuestionFolders()" in JAVA.read_text(encoding="utf-8")
 assert marker in HTML.read_text(encoding="utf-8")
-print("PASS: owner-only, one-time Firebase folder metadata cleanup installed; questionBank documents and exam-folder metadata are untouched.")
+print("PASS: owner-only full questionFolders metadata cleanup installed; questionBank documents are untouched.")
