@@ -205,6 +205,13 @@ jobs:
           python3 tools/patch_chapter_aggregate_mock.py
           python3 tools/patch_fullmock_ratio_availability.py
           python3 tools/patch_question_driven_folders.py
+          python3 - <<'PY'
+          import base64, gzip
+          from pathlib import Path
+          payload = Path("tools/patch_rrb_admin_realtime_question_controls.py.gz.b64").read_text().strip()
+          Path("tools/patch_rrb_admin_realtime_question_controls.py").write_bytes(gzip.decompress(base64.b64decode(payload)))
+          PY
+          python3 tools/patch_rrb_admin_realtime_question_controls.py
           python3 tools/validate_question_bank.py
           python3 tools/validate_html_javascript.py
           python3 tools/validate_app_configuration.py
