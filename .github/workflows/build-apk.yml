@@ -212,6 +212,7 @@ jobs:
           Path("tools/patch_rrb_admin_realtime_question_controls.py").write_bytes(gzip.decompress(base64.b64decode(payload)))
           PY
           python3 tools/patch_rrb_admin_realtime_question_controls.py
+          python3 tools/patch_rrb_question_edit_placement_fallback.py
           python3 tools/validate_question_bank.py
           python3 tools/validate_html_javascript.py
           python3 tools/validate_app_configuration.py
