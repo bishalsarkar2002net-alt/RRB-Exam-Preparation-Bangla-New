@@ -206,6 +206,8 @@ legacy_js = r"""
    activeMeta(e,newName,'',oldMeta&&oldMeta.icon||'📁','subject');
    tombstone(e,s,'','subject',newName);
    setSubjectMap(e,s,newName,false);
+   const chapterMap=window.chapterBank||(typeof chapterBank!=='undefined'?chapterBank:null);
+   if(chapterMap){chapterMap[newName]=children.slice();delete chapterMap[s];}
   }else if(type==='chapter'){
    mutateQuestions('chapter',e,s,c,newName,false);
    const oldMeta=cache().find(f=>norm(f.exam)===norm(e)&&norm(f.subject)===norm(s)&&norm(f.chapter)===norm(c));
@@ -218,6 +220,10 @@ legacy_js = r"""
     const ns=f.subject||'__EXAM__';activeMeta(newName,ns,f.chapter,f.icon,'exam-child');tombstone(e,ns,f.chapter,'exam-child',newName);
    });
    activeMeta(newName,'__EXAM__','','📁','exam');tombstone(e,'__EXAM__','','exam',newName);
+   const subjectMap=window.rrbSubjectMap||(typeof rrbSubjectMap!=='undefined'?rrbSubjectMap:null);
+   if(subjectMap&&Array.isArray(subjectMap[e])){subjectMap[newName]=subjectMap[e].slice();delete subjectMap[e];}
+   const chapterMap=window.chapterBank||(typeof chapterBank!=='undefined'?chapterBank:null);
+   if(chapterMap){const oldSubjects=allLegacyChapters(e,'');void oldSubjects;}
   }
   refresh(type==='exam'?newName:e,type==='chapter'?s:'');
  }
