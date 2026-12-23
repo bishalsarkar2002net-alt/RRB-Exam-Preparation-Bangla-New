@@ -14,7 +14,7 @@ def closing_brace(source, opening):
         if quote:
             if escaped:
                 escaped = False
-            elif ch == "\\\\":
+            elif ch == "\\":
                 escaped = True
             elif ch == quote:
                 quote = None
@@ -29,7 +29,7 @@ def closing_brace(source, opening):
                 return i
     return -1
 
-bridge = re.search(r"private\\s+class\\s+FirebaseBridge\\b", java)
+bridge = re.search(r"private\s+class\s+FirebaseBridge\b", java)
 if not bridge:
     raise SystemExit("FirebaseBridge class not found")
 bridge_open = java.find("{", bridge.start())
@@ -38,8 +38,8 @@ if bridge_close < 0:
     raise SystemExit("FirebaseBridge closing brace not found")
 
 if "rrbFolderResetInProgress" not in java:
-    java = java[:bridge_open + 1] + "\\n        private boolean rrbFolderResetInProgress;\\n" + java[bridge_open + 1:]
-    bridge = re.search(r"private\\s+class\\s+FirebaseBridge\\b", java)
+    java = java[:bridge_open + 1] + "\n        private boolean rrbFolderResetInProgress;\n" + java[bridge_open + 1:]
+    bridge = re.search(r"private\s+class\s+FirebaseBridge\b", java)
     bridge_open = java.find("{", bridge.start())
     bridge_close = closing_brace(java, bridge_open)
 
@@ -102,7 +102,7 @@ if "resetAllQuestionFolders()" not in java:
             });
         }
 """
-    java = java[:bridge_close] + "\\n" + methods + "\\n" + java[bridge_close:]
+    java = java[:bridge_close] + "\n" + methods + "\n" + java[bridge_close:]
     JAVA.write_text(java, encoding="utf-8")
 else:
     JAVA.write_text(java, encoding="utf-8")
@@ -145,7 +145,7 @@ if marker not in html:
 """
     if "</body>" not in html:
         raise SystemExit("HTML closing body tag missing")
-    html = html.replace("</body>", addon + "\\n</body>", 1)
+    html = html.replace("</body>", addon + "\n</body>", 1)
     HTML.write_text(html, encoding="utf-8")
 
 assert "resetAllQuestionFolders()" in JAVA.read_text(encoding="utf-8")
