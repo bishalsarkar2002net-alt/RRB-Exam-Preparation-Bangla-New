@@ -222,8 +222,6 @@ legacy_js = r"""
    activeMeta(newName,'__EXAM__','','📁','exam');tombstone(e,'__EXAM__','','exam',newName);
    const subjectMap=window.rrbSubjectMap||(typeof rrbSubjectMap!=='undefined'?rrbSubjectMap:null);
    if(subjectMap&&Array.isArray(subjectMap[e])){subjectMap[newName]=subjectMap[e].slice();delete subjectMap[e];}
-   const chapterMap=window.chapterBank||(typeof chapterBank!=='undefined'?chapterBank:null);
-   if(chapterMap){const oldSubjects=allLegacyChapters(e,'');void oldSubjects;}
   }
   refresh(type==='exam'?newName:e,type==='chapter'?s:'');
  }
