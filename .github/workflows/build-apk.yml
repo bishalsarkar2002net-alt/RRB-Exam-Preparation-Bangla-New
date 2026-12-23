@@ -204,6 +204,7 @@ jobs:
           python3 tools/patch_final_folder_file_crud.py
           python3 tools/patch_legacy_folder_crud_v2.py
           python3 tools/patch_chapter_aggregate_mock.py
+          python3 tools/patch_final_chapter_mock_rules.py
           python3 tools/patch_fullmock_ratio_availability.py
           python3 tools/patch_question_driven_folders.py
           python3 - <<'PY'
