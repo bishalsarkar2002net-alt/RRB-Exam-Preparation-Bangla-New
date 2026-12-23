@@ -1,7 +1,7 @@
 from pathlib import Path
 HTML=Path("app/src/main/assets/index.html")
 h=HTML.read_text(encoding="utf-8")
-if 'id="rrb-question-driven-folder-v4"' in h:
+if 'id="rrb-question-driven-folder-v3"' in h:
  print("Question-driven folder model already installed")
  raise SystemExit(0)
 js=r"""
@@ -39,7 +39,7 @@ document.addEventListener('click',ev=>{const d=ev.target.closest&&ev.target.clos
 const pf=window.onQuestionFoldersLoaded;window.onQuestionFoldersLoaded=function(rows){if(pf)pf.apply(this,arguments);cleanup(rows);setTimeout(()=>{if(typeof currentExam!=='undefined'&&currentExam)render(currentExam);if(typeof currentSubject!=='undefined'&&currentSubject)renderCh(currentExam,currentSubject);},0);};
 const pq=window.onQuestionBankLoaded;window.onQuestionBankLoaded=function(){if(pq)pq.apply(this,arguments);setTimeout(()=>{if(typeof currentExam!=='undefined'&&currentExam)render(currentExam);if(typeof currentSubject!=='undefined'&&currentSubject)renderCh(currentExam,currentSubject);},0);};
 const css=document.createElement('style');css.textContent='#rrbF3Dialog{display:none;position:fixed;inset:0;z-index:99999;background:#0008;align-items:center;justify-content:center;padding:18px}#rrbF3Dialog.open{display:flex}#rrbF3Dialog section{width:min(420px,100%);background:var(--card,#fff);color:var(--text,#111);border-radius:16px;padding:18px}#rrbF3Dialog input{width:100%;box-sizing:border-box;padding:12px;background:var(--input-bg,#fff);color:var(--text,#111);border:1px solid var(--line,#aaa);border-radius:9px}#rrbF3Btns{display:flex;gap:8px;justify-content:flex-end;margin-top:14px}#rrbF3Btns button,#rrbF3Body button{padding:10px 14px;border:0;border-radius:9px;background:var(--line,#ddd);color:var(--text,#111)}#rrbF3Btns .primary{background:#2563eb;color:#fff}#rrbF3Btns .danger,#rrbF3Body .danger{background:#dc2626;color:white}.rrb-f3-dot{border:0;background:transparent;color:inherit;font-size:22px}';document.head.appendChild(css);
-setTimeout(()=>{if(cache().length)cleanup(cache());},500);window.__rrbQuestionDrivenFoldersV4=true;
+setTimeout(()=>{if(cache().length)cleanup(cache());},500);window.__rrbQuestionDrivenFoldersV3=true;
 })();
 </script>
 """
