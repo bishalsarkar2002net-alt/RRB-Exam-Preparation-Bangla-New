@@ -6,6 +6,7 @@ on:
   push:
     branches:
       - restore-ui-gmail-folder-v3
+      - reset-subject-chapter-folders-preserve-questions
   workflow_dispatch:
 jobs:
   build:
