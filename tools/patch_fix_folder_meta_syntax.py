@@ -10,3 +10,5 @@ if count:
     print(f"PASS: repaired {count} malformed folder metadata callback(s).")
 else:
     print("PASS: no malformed folder metadata callback found.")
+
+# Trigger a fresh workflow run after adding this repair step to build-apk.yml.
