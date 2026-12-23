@@ -5,7 +5,7 @@ if 'id="rrb-question-driven-folder-v3"' in h:
  print("Question-driven folder model already installed")
  raise SystemExit(0)
 js=r"""
-<script id="rrb-question-driven-folder-v4">
+<script id="rrb-question-driven-folder-v3">
 (function(){
 'use strict';
 const $=id=>document.getElementById(id), n=()=>window.RRBAuth||null;
