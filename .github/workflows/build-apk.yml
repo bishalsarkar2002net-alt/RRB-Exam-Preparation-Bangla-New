@@ -7,6 +7,7 @@ on:
     branches:
       - restore-ui-gmail-folder-v3
       - reset-subject-chapter-folders-preserve-questions
+      - reset-all-exam-content-from-1.0.713
   workflow_dispatch:
 jobs:
   build:
