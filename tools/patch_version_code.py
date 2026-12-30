@@ -4,9 +4,8 @@ import re
 
 p = Path("app/build.gradle")
 s = p.read_text(encoding="utf-8")
-run_number = int(os.environ.get("GITHUB_RUN_NUMBER", "3"))
-version_code = 1000 + run_number
-version_name = f"1.0.{run_number}"
+version_code = 1714
+version_name = "1.0.714"
 
 s, n1 = re.subn(r"versionCode\s+\d+", f"versionCode {version_code}", s, count=1)
 if n1 != 1:
